@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Arm look-dev</title>
+<style>body{margin:0;background:#0b0d1c}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const W = 560, H = 440;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x10132a);
+scene.fog = new THREE.Fog(0x10132a, 70, 160);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.45;
+
+// Workshop lighting: warm bulb key, cool monsoon rim from behind, a low fill.
+const key = new THREE.SpotLight(0xffc58a, 1100, 140, 0.6, 0.6, 1.6); key.position.set(-18, 34, 26); key.target.position.set(6, 6, 0);
+scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(0x7fb8ff, 1.6); rim.position.set(22, 18, -30); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0x5a6aa8, 0x1a1208, 0.5));
+// bench: dark worn wood with a lighter edge
+const bench = new THREE.Mesh(new THREE.BoxGeometry(70, 2, 30), new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.75 }));
+bench.position.y = -1; scene.add(bench);
+// soft contact shadow
+const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d');
+const gr = sg.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); sg.fillStyle = gr; sg.fillRect(0, 0, 128, 128);
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(18, 14), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02; scene.add(shadow);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, null));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.4, 0.35, 1.15));
+composer.addPass(new OutputPass());
+composer.addPass(new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, t: { value: 0 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    void main(){ vec4 c = texture2D(tDiffuse, vUv);
+      vec2 d = vUv - .5; float v = smoothstep(.85, .25, length(d * vec2(1.1, 1.)));
+      c.rgb *= mix(.55, 1., v);
+      c.rgb += (h(vUv * 917.) - .5) * .035;
+      c.rgb = mix(c.rgb, c.rgb * vec3(1.04, .99, .95), .6);
+      gl_FragColor = c; }`,
+}));
+
+const gltf = await new GLTFLoader().loadAsync('/src/assets/arm.glb');
+const parts = {}; gltf.scene.traverse((o) => { if (o.isMesh || o.isGroup) parts[o.name] = o; });
+const take = (n) => { const o = parts[n]; if (!o) return null; o.parent && o.parent.remove(o); o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); return o; };
+
+function buildArm(mk) {
+  const L1 = mk === 1 ? 20 : 8, L2 = mk === 1 ? 0.001 : 12;
+  const root = new THREE.Group();
+  const add = (parent, slot) => { const o = take(`mk${mk}_${slot}`); if (o) parent.add(o); return o; };
+  add(root, 'base');
+  const yaw = new THREE.Group(); root.add(yaw); add(yaw, 'yaw');
+  const sh = new THREE.Group(); sh.position.y = 6; yaw.add(sh); add(sh, 'shoulder');
+  const ub = add(sh, 'upperBody'); if (ub) ub.scale.x = L1 / 10;
+  const el = new THREE.Group(); el.position.x = L1; sh.add(el);
+  if (mk > 1) { add(el, 'elbow'); const fb = add(el, 'foreBody'); if (fb) fb.scale.x = (L2 - 2.4) / 10; }
+  const wr = new THREE.Group(); wr.position.x = Math.max(L2 - 2.4, 0); el.add(wr); add(wr, 'wrist');
+  const fing = [];
+  if (mk > 1) {
+    const proto = take(`mk${mk}_finger`);
+    [1, -1].forEach((s) => { const p = new THREE.Group(); p.position.set(0.5, s * 0.9, 0); const f = proto.clone(); if (s < 0) f.scale.y = -1; p.add(f); wr.add(p); fing.push({ p, s }); });
+  }
+  return { root, yaw, sh, el, fing, pose(base, shoulder, elbow, grip) {
+    const d = THREE.MathUtils.degToRad; yaw.rotation.y = d(base); sh.rotation.z = d(shoulder); el.rotation.z = d(elbow);
+    fing.forEach(({ p, s }) => (p.rotation.z = -s * d(35 - grip * 0.38))); } };
+}
+const arms = [1, 2, 3, 4].map(buildArm);
+arms.forEach((a) => scene.add(a.root));
+
+const out = document.createElement('canvas'); out.width = W * 4; out.height = H * 2;
+const og = out.getContext('2d');
+const views = [
+  { pos: [-20, 22, 44], look: [7, 9, 0], fov: 32, pose: [-20, 45, -60, 10] },
+  { pos: [8, 30, 52], look: [6, 9, 0], fov: 30, pose: [35, 30, -35, 0] },
+];
+for (let v = 0; v < 2; v++) for (let i = 0; i < 4; i++) {
+  arms.forEach((a, j) => (a.root.visible = j === i));
+  const a = arms[i], vw = views[v];
+  if (i === 0) a.pose(vw.pose[0], vw.pose[1] - 15, 0, 0); else a.pose(...vw.pose);
+  const cam = new THREE.PerspectiveCamera(vw.fov, W / H, 1, 400); cam.position.set(...vw.pos); cam.lookAt(...vw.look);
+  composer.passes[0].camera = cam;
+  composer.render();
+  og.drawImage(renderer.domElement, i * W, v * H);
+}
+window.__sheet = out.toDataURL('image/jpeg', 0.9);
+window.__done = true;
+</script></body></html>

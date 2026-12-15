@@ -1,0 +1,444 @@
+// DOM layer over the canvas: HUD, dialogue, tray, design log, hints, story panels, transitions.
+import gsap from 'gsap';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+export const h = (tag, attrs = {}, ...kids) => {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
+  return el;
+};
+const ICON = {
+  bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFC83D" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>',
+  speak: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFF8EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
+  music: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFF8EC" stroke-width="2" stroke-linecap="round"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>',
+  steps: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FFC83D" stroke-width="2"><path d="M7 4c2 0 3 2 3 5s-1 4-3 4-3-1-3-4 1-5 3-5z"/><path d="M17 9c2 0 3 2 3 5s-1 4-3 4-3-1-3-4 1-5 3-5z"/></svg>',
+};
+
+export class UI {
+  constructor(app, { audio, speech }) {
+    this.app = app; this.audio = audio; this.speech = speech;
+    this.faces = {};
+    this.overlay = $('#overlay', app);
+    this.pins = h('div', { class: 'layer', id: 'pins' });
+    this.overlay.append(this.pins);
+    this.buildHud();
+    this.say_ = h('div', { id: 'say', class: 'hidden', role: 'status', 'aria-live': 'polite' });
+    this.tray = h('div', { id: 'tray' });
+    this.toast_ = h('div', { id: 'toast', class: 'hidden', role: 'status' });
+    this.hintBox = h('div', { id: 'hint', class: 'hidden', role: 'note' });
+    this.cardLayer = h('div', { class: 'layer' });
+    this.goalEl = h('div', { id: 'goal', class: 'hidden', role: 'status', 'aria-live': 'polite' });
+    this.buildLog();
+    this.story = h('div', { id: 'story', class: 'hidden' });
+    this.wipe = h('div', { id: 'wipe' });
+    this.levelup = h('div', { id: 'levelup', class: 'hidden' });
+    this.overlay.append(this.say_, this.tray, this.goalEl, this.cardLayer, this.log, this.hintBox, this.toast_, this.story, this.levelup, this.wipe, this.hud);
+    this.pinned = [];
+  }
+
+  buildHud() {
+    this.hud = h('div', { id: 'hud', class: 'hidden' });
+    this.mkHex = h('div', { class: 'hex none' }, '—');
+    this.mkName = h('b', {}, "VAJRABAHU'S ARM");
+    this.mkSub = h('small', {}, 'No arm yet');
+    this.barFill = h('i', { style: 'width:100%' });
+    this.kmText = h('span', { class: 'km' }, '30.0 km');
+    this.hintBtn = h('button', { class: 'pill', 'aria-label': 'Hint' });
+    this.hintBtn.innerHTML = `${ICON.bulb}<span>Hint</span><span class="pips"><i></i><i></i><i></i></span>`;
+    this.readBtn = h('button', { class: 'pill', 'aria-label': 'Read aloud', title: 'Read aloud' });
+    this.readBtn.innerHTML = ICON.speak;
+    this.soundBtn = h('button', { class: 'pill off', 'aria-label': 'Sound on', title: 'Sound' });
+    this.soundBtn.innerHTML = ICON.music;
+    this.soundBtn.onclick = () => { const on = this.audio.toggle(); this.soundBtn.classList.toggle('off', !on); };
+    this.logCount = h('span', { class: 'count' }, '0');
+    this.logBtn = h('button', { class: 'pill', 'aria-label': 'Design log', title: 'Design log' }, h('span', {}, 'Log'), this.logCount);
+    this.logBtn.onclick = () => this.log.classList.toggle('open');
+    this.logBtn.style.display = 'none';   // shown once the log has an entry
+    this.readBtn.onclick = () => this.speech.repeat();
+    const steps = h('span'); steps.innerHTML = ICON.steps;
+    this.hud.append(
+      (this.mkBox = h('div', { class: 'mk' }, this.mkHex, h('div', { class: 'mktxt' }, this.mkName, this.mkSub))),
+      h('div', { class: 'dist' }, steps, h('span', { class: 'lbl' }, 'LOHDAITYA'), h('div', { class: 'bar' }, this.barFill), this.kmText),
+      h('div', { class: 'hudbtns' }, this.hintBtn, this.logBtn, this.readBtn, this.soundBtn),
+    );
+  }
+  showHud(on = true) { this.hud.classList.toggle('hidden', !on); }
+  setMk(mk, sub) {
+    this.mkHex.textContent = mk || '—';
+    this.mkHex.classList.toggle('none', !mk);
+    if (sub) this.mkSub.textContent = sub;
+    if (mk && mk !== this._mk) {
+      gsap.fromTo(this.mkHex, { scale: 1.6, rotate: -20 }, { scale: 1, rotate: 0, duration: 0.6, ease: 'back.out(2)' });
+      // The name and stats only show when the arm changes; the rest of the time, just the hex.
+      this.mkBox.classList.add('show'); clearTimeout(this._mkT); this._mkT = setTimeout(() => this.mkBox.classList.remove('show'), 4000);
+    }
+    this._mk = mk;
+  }
+  setDistance(km, start = 30) {
+    this.kmText.textContent = `${km.toFixed(1)} km`;
+    this.barFill.style.width = `${Math.max(0, Math.min(1, km / start)) * 100}%`;
+  }
+  // The distance bar flinches when Lohdaitya stomps.
+  hudHit() {
+    const bar = this.barFill.parentElement;
+    bar.classList.add('hit'); clearTimeout(this._hit); this._hit = setTimeout(() => bar.classList.remove('hit'), 700);
+    gsap.fromTo(this.hud, { y: 0 }, { y: 3, duration: 0.05, yoyo: true, repeat: 7, clearProps: 'y' });
+  }
+  setHintPips(n) { [...this.hintBtn.querySelectorAll('.pips i')].forEach((p, i) => p.classList.toggle('on', i < n)); }
+
+  buildLog() {
+    this.log = h('div', { id: 'log' });
+    this.logRows = h('div', { class: 'rows' });
+    this.log.append(h('div', { class: 'lt' }, 'DESIGN LOG'), this.logRows);
+    this.logN = 0;
+  }
+  addLog(key, text, kind = 'note', peek = true) {
+    const icon = kind === 'ok' ? '✓ ' : kind === 'warn' ? '⚠ ' : kind === 'need' ? '📌 ' : '• ';
+    const row = h('div', { class: `row ${kind}` }, h('div', { class: 'k' }, key), h('div', {}, h('b', {}, icon), text));
+    this.logRows.prepend(row);
+    this.logCount.textContent = String(++this.logN);
+    if (this.log.style.display !== 'none') this.logBtn.style.display = '';
+    gsap.fromTo(this.logCount, { scale: 1.5 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' });
+    if (peek && !this.log.classList.contains('open')) {
+      this.log.classList.add('open');
+      clearTimeout(this._peek);
+      this._peek = setTimeout(() => this.log.classList.remove('open'), 2200);
+    }
+  }
+  // The Log button only appears once there is something in the log.
+  hideLog(hidden) { this.log.style.display = hidden ? 'none' : ''; this.logBtn.style.display = hidden || !this.logN ? 'none' : ''; }
+
+  // Dialogue: speaker + one line, read aloud, revealed word by word. Resolves after a beat (or a tap).
+  say(who, text, { wait = true, face } = {}) {
+    const tok = (this._sayTok = (this._sayTok || 0) + 1);
+    gsap.killTweensOf(this.say_, 'opacity');
+    this.say_.classList.remove('hidden');
+    this.say_.innerHTML = '';
+    const faceUrl = face || this.faces[who];
+    if (faceUrl) this.say_.append(h('div', { class: 'face', style: `background-image:url(${faceUrl})` }));
+    const txt = h('div', { class: 'txt' });
+    text.split(' ').forEach((w, i) => { const s = h('span', {}, w); txt.append(s, ' '); });
+    this.say_.append(h('div', {}, h('div', { class: 'who' }, who.toUpperCase()), txt));
+    gsap.fromTo(this.say_, { y: 16, opacity: 0, scale: 0.98 }, { y: 0, opacity: 1, scale: 1, duration: 0.35, ease: 'power3.out' });
+    gsap.to(txt.querySelectorAll('span'), { opacity: 1, y: 0, duration: 0.25, stagger: 0.035, ease: 'power2.out' });
+    this.speech.say(text);
+    const ms = Math.max(1800, text.split(' ').length * 330 + 900);
+    if (this.onSay) this.onSay(who, ms);
+    // Once read, the line fades away so it doesn't sit on screen; the goal card carries what to do.
+    setTimeout(() => { if (this._sayTok === tok) gsap.to(this.say_, { opacity: 0, duration: 0.5, onComplete: () => { if (this._sayTok === tok) this.say_.classList.add('hidden'); } }); }, ms + 2600);
+    if (!wait) return Promise.resolve();
+    return new Promise((res) => {
+      const done = () => { clearTimeout(t); this.say_.removeEventListener('click', done); res(); };
+      const t = setTimeout(done, ms);
+      this.say_.addEventListener('click', done);
+    });
+  }
+  // ---- Tutorial coach ---------------------------------------------------------
+  // The first time each kind of action is needed, the screen dims around the exact control,
+  // a hand shows the gesture (tap or drag), and one short line says what it does. It ends the
+  // moment the player does it (or calls done()). Each lesson shows once per student.
+  coach(target, { key, text, gesture = 'tap', dx = 110, dy = 0, r = 54, place = 'above' } = {}) {
+    const seen = (this.coached = this.coached || new Set());
+    if (key && seen.has(key)) return { done() {} };
+    if (key) seen.add(key);
+    this.endCoach && this.endCoach();
+    this.hush();   // one voice at a time: the coach line replaces any dialogue on screen
+    const el = typeof target === 'function' ? null : target;
+    const where = () => {
+      if (typeof target === 'function') return target();
+      const b = el.getBoundingClientRect(), o = this.overlay.getBoundingClientRect(), k = this.overlay.offsetWidth / (o.width || 1);
+      return { x: (b.left - o.left + b.width / 2) * k, y: (b.top - o.top + b.height / 2) * k };
+    };
+    const dim = h('div', { class: 'coach-dim', style: 'pointer-events:none' });
+    const hand = h('div', { class: 'coach-hand', style: 'pointer-events:none' });
+    hand.innerHTML = '<svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><path d="M18 26V9a3 3 0 0 1 6 0v12l2-.4V8a3 3 0 0 1 6 0v13l2 .3V11a3 3 0 0 1 6 0v18c0 9-5 15-13 15-6 0-9-3-12-8l-6-9a3 3 0 0 1 5-3z" fill="#fff8ec" stroke="#23284a" stroke-width="2.2" stroke-linejoin="round"/></svg>';
+    const tip = h('div', { class: 'coach-tip', style: 'pointer-events:none' }, h('b', {}, gesture === 'drag' ? 'DRAG' : gesture === 'type' ? 'TYPE' : 'TAP'), text);
+    this.overlay.append(dim, hand, tip);
+    const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.35 });
+    if (gesture === 'drag') tl.fromTo(hand, { x: 0, y: 0, scale: 1 }, { scale: 0.9, duration: 0.25 }).to(hand, { x: dx, y: dy, duration: 0.8, ease: 'power2.inOut' }).to(hand, { x: -dx * 0.6, y: -dy * 0.6, duration: 1.0, ease: 'power2.inOut' }).to(hand, { x: 0, y: 0, scale: 1, duration: 0.5 });
+    else tl.fromTo(hand, { scale: 1 }, { scale: 0.82, duration: 0.22, ease: 'power2.in' }).to(hand, { scale: 1, duration: 0.3, ease: 'back.out(3)' }).to({}, { duration: 0.6 });
+    const place_ = () => {
+      const p = where(); if (!p) return;
+      dim.style.background = `radial-gradient(circle at ${p.x}px ${p.y}px, transparent ${r}px, rgba(5,6,16,.62) ${r + 34}px)`;
+      hand.style.left = (p.x - 14) + 'px'; hand.style.top = (p.y + 4) + 'px';
+      const W = this.overlay.clientWidth;
+      tip.style.left = Math.max(16, Math.min(W - 336, p.x - 160)) + 'px';
+      if (place === 'below') { tip.style.top = (p.y + r + 46) + 'px'; tip.style.bottom = 'auto'; }
+      else { tip.style.top = 'auto'; tip.style.bottom = (this.overlay.clientHeight - p.y + r + 14) + 'px'; }
+    };
+    place_();
+    gsap.ticker.add(place_);
+    gsap.fromTo([dim, tip], { opacity: 0 }, { opacity: 1, duration: 0.4 });
+    let over = false;
+    const done = () => {
+      if (over) return; over = true;
+      gsap.ticker.remove(place_); tl.kill();
+      document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey, true);
+      gsap.to([dim, hand, tip], { opacity: 0, duration: 0.3, onComplete: () => { dim.remove(); hand.remove(); tip.remove(); } });
+      if (this.endCoach === done) this.endCoach = null;
+    };
+    const onDown = (e) => { if (!el || el.contains(e.target)) done(); };
+    const onKey = (e) => { if (gesture === 'drag' && /^(a|d|w|s|arrow)/i.test(e.key)) done(); if (gesture === 'type' && el && el.contains(e.target)) done(); };
+    document.addEventListener('pointerdown', onDown, true); document.addEventListener('keydown', onKey, true);
+    this.endCoach = done;
+    return { done };
+  }
+
+  hush() { this._sayTok = (this._sayTok || 0) + 1; this.say_.classList.add('hidden'); }
+
+  toast(text, ms = 2600) {
+    this.toast_.textContent = text;
+    this.toast_.classList.remove('hidden');
+    gsap.fromTo(this.toast_, { y: -12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3 });
+    clearTimeout(this._toast);
+    this._toast = setTimeout(() => gsap.to(this.toast_, { opacity: 0, duration: 0.3, onComplete: () => this.toast_.classList.add('hidden') }), ms);
+  }
+  showHint(tier, text) {
+    this.hintBox.innerHTML = '';
+    this.hintBox.append(h('div', { class: 't' }, `HINT ${tier} OF 3 · −0.5 km`), h('p', {}, text));
+    this.hintBox.classList.remove('hidden');
+    // Dock under the goal card when there is one, so the two read as a pair and never overlap.
+
+    gsap.fromTo(this.hintBox, { y: -10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3 });
+    this.speech.say(text);
+    clearTimeout(this._hint);
+    this._hint = setTimeout(() => this.hintBox.classList.add('hidden'), 9000);
+  }
+
+  setTray(...nodes) {
+    this.tray.className = '';
+    this.tray.innerHTML = '';
+    nodes.flat().forEach((n) => n && this.tray.append(n));
+    if (nodes.length) gsap.fromTo(this.tray.children, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, stagger: 0.05, ease: 'power3.out' });
+  }
+  clearTray() { this.tray.innerHTML = ''; }
+  button(label, onClick, cls = '') { return h('button', { class: `btn ${cls}`, onclick: onClick }, label); }
+  waitButton(label, cls = '') {
+    return new Promise((res) => this.setTray(this.button(label, () => { this.audio.click(); res(); }, cls)));
+  }
+
+  // Centered card with choices; resolves with the picked index.
+  card(title, body, options, { cls = '' } = {}) {
+    return new Promise((res) => {
+      const card = h('div', { class: `card ${cls}` });
+      if (title) card.append(h('h2', {}, title));
+      if (body) card.append(typeof body === 'string' ? h('p', {}, body) : body);
+      const list = h('div', { class: 'choices' });
+      options.forEach((o, i) => list.append(h('button', { class: 'choice', onclick: () => { this.audio.click(); close(i); } }, o)));
+      if (options.length) card.append(list);
+      this.cardLayer.append(card);
+      gsap.fromTo(card, { opacity: 0, y: 20, xPercent: -50, yPercent: -50 }, { opacity: 1, y: 0, xPercent: -50, yPercent: -50, duration: 0.4, ease: 'power3.out' });
+      card.style.transform = 'none';
+      const close = (i) => gsap.to(card, { opacity: 0, y: -10, duration: 0.25, onComplete: () => { card.remove(); res(i); } });
+      if (title || body) this.speech.say([title, typeof body === 'string' ? body : ''].join('. '));
+    });
+  }
+  customCard(node) {
+    const card = h('div', { class: 'card', style: 'max-width:none' }, node);
+    this.cardLayer.append(card);
+    gsap.fromTo(card, { opacity: 0, y: 20, xPercent: -50, yPercent: -50 }, { opacity: 1, y: 0, xPercent: -50, yPercent: -50, duration: 0.4, ease: 'power3.out' });
+    card.style.transform = 'none';
+    return { el: card, close: () => new Promise((r) => gsap.to(card, { opacity: 0, duration: 0.25, onComplete: () => { card.remove(); r(); } })) };
+  }
+
+  // Labels pinned to 3D points, re-projected every render.
+  pin(text, getWorld, cls = '') {
+    const el = h('div', { class: `pin ${cls}` }, text);
+    this.pins.append(el);
+    const p = { el, getWorld };
+    this.pinned.push(p);
+    return { el, set: (t, c) => { el.textContent = t; if (c != null) el.className = `pin ${c}`; }, remove: () => { el.remove(); this.pinned = this.pinned.filter((q) => q !== p); } };
+  }
+  // What to do right now. Steps tick off as the player does them; the next step is highlighted.
+  goal(title, steps = []) {
+    this.goalEl.innerHTML = '';
+    if (!title) { this.goalEl.classList.add('hidden'); return null; }
+    const items = steps.map((t, i) => h('li', { 'data-n': String(i + 1) }, t));
+    const gk = h('div', { class: 'gk' }, 'GOAL');
+    this.goalEl.append(gk, h('div', { class: 'gt' }, title));
+    if (items.length) this.goalEl.append(h('ol', {}, items));
+    this.goalEl.classList.remove('hidden');
+    gsap.fromTo(this.goalEl, { x: 24, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'power3.out' });
+    const mark = (i, on = true) => {
+      const li = items[i];
+      if (li && li.classList.contains('done') !== on) { li.classList.toggle('done', on); if (on) gsap.fromTo(li, { x: -6 }, { x: 0, duration: 0.35, ease: 'back.out(3)' }); }
+      const next = items.find((x) => !x.classList.contains('done'));
+      items.forEach((x) => x.classList.toggle('now', x === next));
+      // Only the current step shows; the label says where you are.
+      gk.textContent = items.length > 1 ? (next ? `STEP ${items.indexOf(next) + 1}/${items.length}` : 'DONE') : 'GOAL';
+      if (on && i >= 0 && next) gsap.fromTo(next, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35 });
+    };
+    mark(-1);
+    return { mark, tick: (i) => mark(i, true), title: (t) => { this.goalEl.querySelector('.gt').textContent = t; } };
+  }
+  // A spinning target ring pinned to a point in the 3D scene (not clickable).
+  marker(getWorld) {
+    const el = h('div', { class: 'target' });
+    this.pins.append(el);
+    const p = { el, getWorld, center: true };
+    this.pinned.push(p);
+    return { el, remove: () => { el.remove(); this.pinned = this.pinned.filter((q) => q !== p); } };
+  }
+  hotspot(getWorld, onClick, label) {
+    const el = h('button', { class: 'hot', 'aria-label': label, onclick: onClick });
+    this.pins.append(el);
+    const p = { el, getWorld, center: true };
+    this.pinned.push(p);
+    return { el, done: () => el.classList.add('done'), remove: () => { el.remove(); this.pinned = this.pinned.filter((q) => q !== p); } };
+  }
+  updatePins(stage) {
+    for (const p of this.pinned) {
+      const s = stage.toScreen(p.getWorld());
+      p.el.style.left = s.x + 'px'; p.el.style.top = s.y + 'px';
+    }
+  }
+  clearPins() { this.pins.innerHTML = ''; this.pinned = []; }
+
+  // Full-screen story panels in 2.5D: each panel is a stack of layers (clean plate, cut-out characters, FX)
+  // that move at different depths under a slow camera move, with idle motion so the scene feels alive.
+  async panels(list, { skipFrom = 1 } = {}) {
+    const st = this.story;
+    st.classList.remove('hidden');
+    st.innerHTML = '';
+    const cam = h('div', { style: 'position:absolute;inset:-6%;will-change:transform' });
+    const rain = h('canvas', { class: 'rain', width: 640, height: 360 });
+    const glow = h('div', { style: 'position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:screen;opacity:0' });
+    const bars = h('div', { class: 'bars' });
+    const box = h('div', { class: 'box' });
+    const capTxt = h('span');
+    const dots = h('span', { class: 'dots' }, list.map(() => h('i')));
+    const skip = h('button', { class: 'pill', style: 'height:38px' }, 'Skip');
+    const cap = h('div', { class: 'cap' }, capTxt, h('span', { style: 'display:flex;gap:16px;align-items:center' }, dots, skip));
+    st.append(cam, glow, rain, bars, box, cap);
+    let skipped = false;
+    skip.onclick = () => { skipped = true; };
+    const stopRain = this.rain(rain);
+    let px = 0, py = 0;
+    const move = (e) => { px = e.clientX / innerWidth - 0.5; py = e.clientY / innerHeight - 0.5; };
+    addEventListener('pointermove', move);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (let i = 0; i < list.length && !skipped; i++) {
+      const p = list[i];
+      skip.style.visibility = i >= skipFrom ? 'visible' : 'hidden';
+      [...dots.children].forEach((d, j) => d.classList.toggle('on', j === i));
+      if (p.flash) { if (p.sfx) p.sfx(); await this.flash(); continue; }
+      cam.querySelectorAll('div').forEach((d) => gsap.killTweensOf(d));
+      cam.innerHTML = '';
+      const layers = (p.layers || [{ img: p.img, depth: 0 }]).filter((L) => L.img || L.sprite).map((L) => {
+        const el = L.sprite
+          ? this.sprite(L.sprite, { height: L.height || 640, aspect: L.aspect || 0.64, fps: L.fps || 10, style: L.style || `left:calc(50% - ${Math.round((L.height || 640) * (L.aspect || 0.64) / 2)}px);bottom:4%` })
+          : h('div', { style: `position:absolute;inset:0;background:url(${L.img}) ${p.pos || 'center'} / cover no-repeat;transform-origin:${L.origin || '50% 100%'}` });
+        cam.append(el);
+        return { el, L };
+      });
+      rain.style.display = p.rain ? 'block' : 'none';
+      glow.style.background = p.glow ? `radial-gradient(circle at ${p.glow.at || '80% 30%'}, ${p.glow.color || 'rgba(242,163,58,.55)'}, transparent 45%)` : 'none';
+      box.style.display = p.box ? 'block' : 'none';
+      box.textContent = p.box || '';
+      capTxt.innerHTML = '';
+      if (p.who) capTxt.append(h('b', {}, p.who.toUpperCase()), p.line);
+      const ms = p.ms || 8000, dur = ms / 1000;
+      gsap.fromTo(cam, { opacity: 0 }, { opacity: 1, duration: 0.6 });
+      const c0 = p.cam || {};
+      gsap.fromTo(cam, { scale: c0.from || 1.0, x: c0.x0 || 0, y: c0.y0 || 0 }, { scale: c0.to || 1.07, x: c0.x1 || 0, y: c0.y1 || 0, duration: dur, ease: c0.ease || 'sine.inOut' });
+      if (p.glow && !reduced) gsap.fromTo(glow, { opacity: 0.25 }, { opacity: p.glow.peak || 0.7, duration: p.glow.speed || 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      if (!reduced) layers.forEach(({ el, L }) => this.animate(el, L, dur));
+      // depth parallax from the pointer
+      const par = () => layers.forEach(({ el, L }) => { el.style.translate = `${(-px * 30 * (L.depth || 0)).toFixed(1)}px ${(-py * 16 * (L.depth || 0)).toFixed(1)}px`; });
+      if (p.line) this.speech.say(p.line);
+      if (p.sfx) p.sfx();
+      await new Promise((res) => {
+        const t0 = performance.now();
+        const tick = () => { if (!reduced) par(); if (skipped || performance.now() - t0 > ms) return res(); requestAnimationFrame(tick); };
+        tick();
+      });
+    }
+    removeEventListener('pointermove', move);
+    stopRain();
+    gsap.killTweensOf(glow);
+    return { hide: () => new Promise((r) => gsap.to(st, { opacity: 0, duration: 0.6, onComplete: () => { st.classList.add('hidden'); st.style.opacity = 1; r(); } })), el: st, cap, capTxt, skipped };
+  }
+  // A looping sprite-sheet character (Ludo sheets: cols × rows, transparent). Steps frames at fps,
+  // ping-pong so loops never pop. Returns the element; it stops itself when removed from the page.
+  sprite(url, { cols = 4, rows = 4, frames = cols * rows, fps = 10, height = 420, aspect = 0.64, style = '', pingpong = true } = {}) {
+    const el = h('div', { class: 'sprite', style: `position:absolute;height:${height}px;width:${Math.round(height * aspect)}px;background:url(${url}) 0 0 / ${cols * 100}% ${rows * 100}% no-repeat;pointer-events:none;${style}` });
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let f = 0, dir = 1, last = 0;
+    const show = (i) => { el.style.backgroundPosition = `${((i % cols) / (cols - 1)) * 100}% ${(Math.floor(i / cols) / (rows - 1)) * 100}%`; };
+    show(0);
+    if (reduced) return el;
+    const tick = (t) => {
+      if (!el.isConnected && last) return;
+      if (t - last >= 1000 / fps) {
+        last = t;
+        f += dir;
+        if (f >= frames) { if (pingpong) { dir = -1; f = frames - 2; } else f = 0; }
+        if (f < 0) { dir = 1; f = 1; }
+        show(f);
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    return el;
+  }
+  // Idle motion presets for a layer.
+  animate(el, L, dur) {
+    const a = L.anim;
+    if (!a) return;
+    if (a === 'breathe') gsap.to(el, { scaleY: 1.008, duration: 2.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    if (a === 'strain') gsap.to(el, { scaleY: 1.007, scaleX: 0.997, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    if (a === 'sway') gsap.to(el, { rotate: 0.6, duration: 2.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    if (a === 'drive') gsap.fromTo(el, { x: 0 }, { x: L.dx || -120, duration: dur, ease: 'power1.inOut' });
+    if (a === 'step') { gsap.to(el, { y: -10, rotate: -0.7, duration: 0.8, yoyo: true, repeat: -1, ease: 'power2.inOut' }); }
+    if (a === 'climb') gsap.fromTo(el, { y: 40 }, { y: -30, duration: dur, ease: 'power1.inOut' });
+    if (a === 'rise') gsap.fromTo(el, { y: 26 }, { y: 0, duration: dur * 0.6, ease: 'power2.out' });
+    if (a === 'cheer') gsap.to(el, { y: -6, duration: 0.45, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  }
+  flash() {
+    const f = h('div', { style: 'position:absolute;inset:0;background:#fff;z-index:5' });
+    this.story.append(f);
+    return new Promise((r) => gsap.fromTo(f, { opacity: 1 }, { opacity: 0, duration: 1.4, ease: 'power2.in', onComplete: () => { f.remove(); r(); } }));
+  }
+  rain(canvas) {
+    const g = canvas.getContext('2d');
+    const drops = Array.from({ length: 140 }, () => ({ x: Math.random() * 700, y: Math.random() * 360, v: 6 + Math.random() * 6 }));
+    let on = true;
+    const loop = () => {
+      if (!on) return;
+      g.clearRect(0, 0, 640, 360);
+      g.strokeStyle = 'rgba(190,210,255,0.45)'; g.lineWidth = 1;
+      g.beginPath();
+      for (const d of drops) { g.moveTo(d.x, d.y); g.lineTo(d.x - 3, d.y + 12); d.y += d.v; d.x -= 1.5; if (d.y > 370) { d.y = -10; d.x = Math.random() * 700; } }
+      g.stroke();
+      requestAnimationFrame(loop);
+    };
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) loop();
+    return () => { on = false; };
+  }
+
+  // Screen change: a navy panel sweeps across with a teal edge.
+  async transition(mid) {
+    this.audio.whoosh();
+    this.wipe.style.visibility = 'visible';
+    await gsap.fromTo(this.wipe, { xPercent: -101, x: 0 }, { xPercent: 0, x: 0, duration: 0.45, ease: 'power3.in' });
+    if (mid) await mid();
+    await gsap.to(this.wipe, { xPercent: 101, x: 0, duration: 0.5, ease: 'power3.out' });
+    this.wipe.style.visibility = 'hidden';
+  }
+  async levelUp(mk, line) {
+    this.levelup.innerHTML = '';
+    const b = h('div', { class: 'badge' }, h('div', {}, h('b', {}, mk), h('small', {}, 'LEVEL UP')));
+    this.levelup.append(b);
+    this.levelup.classList.remove('hidden');
+    this.audio.chime();
+    await gsap.fromTo(b, { scale: 2.4, rotate: -25, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 0.55, ease: 'back.out(1.8)' });
+    await gsap.to(b, { scale: 0.4, x: -560, y: -300, opacity: 0, duration: 0.6, delay: 0.7, ease: 'power3.in' });
+    this.levelup.classList.add('hidden');
+  }
+}

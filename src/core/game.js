@@ -1,0 +1,337 @@
+// Mission flow: screens run as async scripts; the game owns the clock, hints, evidence and the shared set.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import gsap from 'gsap';
+import { CONFIG, SCREENS } from '../config.js';
+import { contactShadow, card as makeCard } from './stage.js';
+import { h } from './ui.js';
+import { World } from './world.js';
+import mandiGlb from '../assets/mandi.glb?url';
+import mandiLights from '../assets/mandi_lights.json';
+
+const DISTRICTS = { mandi: { glb: mandiGlb, lights: mandiLights } };
+
+export class Game {
+  constructor({ stage, rig, ui, audio, speech, ev, A }) {
+    Object.assign(this, { stage, rig, ui, audio, speech, ev, A });
+    this.km = CONFIG.distance.startKm;
+    this.clockOn = false; this.bounces = 0; this.hintsTotal = 0;
+    this.plate = document.querySelector('#plate');
+    this.vign = document.querySelector('#vign');
+    this.set = new THREE.Group();
+    stage.scene.add(this.set);
+    this.buildBench();
+    this.linkLook();
+    this.initWeather();
+    stage.scene.add(rig.root);
+    rig.root.visible = false;
+    this.world = new World(stage, A);
+    this.sprites = [];
+    // Whoever is speaking animates: Meera's talk loop plays for the length of her line.
+    ui.onSay = (who, ms) => {
+      const m = this.cast && this.cast.meera;
+      if (!m || who !== 'Dr Meera' || !A.sheet_meera_talk) return;
+      m.userData.setSheet(A.sheet_meera_talk);
+      clearTimeout(this._talkT);
+      this._talkT = setTimeout(() => m.userData.setSheet(A.sheet_meera_idle), ms);
+    };
+    this.lights = stage.scene.children.filter((o) => o.isLight);
+    this.lightsDay = this.lights.map((l) => ({ l, i: l.intensity, c: l.color.clone(), p: l.position.clone() }));
+    this.ui.hintBtn.onclick = () => this.useHint();
+    this.keys = {};
+    addEventListener('keydown', (e) => { this.keys[e.key.toLowerCase()] = true; if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 't') this.teacher(); });
+    addEventListener('keyup', (e) => { this.keys[e.key.toLowerCase()] = false; });
+    setInterval(() => this.tickClock(), 1000);
+    gsap.ticker.add(() => this.ui.updatePins(stage));
+    // Plate parallax: the painted backdrop drifts against camera moves (2.5D depth).
+    gsap.ticker.add(() => {
+      const c = stage.camera.position;
+      this.plate.style.transform = `translate(${(-c.x * 0.35).toFixed(1)}px, ${(c.y * 0.25).toFixed(1)}px) scale(1.12)`;
+    });
+  }
+
+  // The Mk badge and the arm's hardware move together.
+  linkLook() {
+    const set = this.ui.setMk.bind(this.ui);
+    // 'Rig' is Dr Meera's lab test rig: Mk2-style hobby servos, one motor per joint, which is what a DOF is.
+    this.ui.setMk = (mk, sub) => { set(mk, sub); const n = mk === 'Rig' ? 2 : parseInt(String(mk || '').replace(/\D/g, ''), 10); if (n) this.rig.setLook(n); };
+  }
+  buildBench() {
+    // A worn wooden workbench: planks with a little colour variation, a steel lip, and bolts.
+    this.bench = new THREE.Group();
+    const wood = [0x5a3d29, 0x4e3423, 0x5f412b, 0x4a3121, 0x563a27, 0x4f3524];
+    wood.forEach((c, i) => {
+      const p = new THREE.Mesh(new RoundedBoxGeometry(150, 3, 9.8, 2, 0.35), new THREE.MeshStandardMaterial({ color: c, roughness: 0.82 }));
+      p.position.set(10, -1.5, -33 + i * 10);
+      this.bench.add(p);
+    });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0ad, metalness: 0.9, roughness: 0.35 });
+    const lip = new THREE.Mesh(new RoundedBoxGeometry(151, 3.8, 1.2, 2, 0.3), steel);
+    lip.position.set(10, -1.9, 22.4);
+    this.bench.add(lip);
+    for (let x = -60; x <= 80; x += 20) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 6), steel); b.rotation.x = Math.PI / 2; b.position.set(x, -1.6, 23.1); this.bench.add(b); }
+    this.bench.add(contactShadow(26, 18, 0.45));
+    this.bench.visible = false;
+    this.stage.scene.add(this.bench);
+  }
+
+  // ---- atmosphere ----------------------------------------------------------
+  // Rain streaks on a canvas over outdoor scenes; fewer drops and 30 fps on low-tier devices.
+  initWeather() {
+    const cv = document.querySelector('#weather'), g = cv.getContext('2d');
+    const low = !this.stage.high, N = low ? 90 : 220;
+    const fit = () => { cv.width = low ? 640 : 1280; cv.height = low ? 360 : 720; };
+    fit();
+    const drops = Array.from({ length: N }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, v: 0.7 + Math.random() * 0.6, l: 10 + Math.random() * 16 }));
+    let last = 0;
+    const loop = (t) => {
+      requestAnimationFrame(loop);
+      if (!this.raining || this.stage.reduced) return;
+      if (low && t - last < 33) return; last = t;
+      const s = cv.width / 1280;
+      g.clearRect(0, 0, cv.width, cv.height);
+      g.strokeStyle = 'rgba(185,205,255,0.32)'; g.lineWidth = Math.max(1, s * 1.2);
+      g.beginPath();
+      for (const d of drops) {
+        g.moveTo(d.x, d.y); g.lineTo(d.x - d.l * 0.22 * s, d.y + d.l * s);
+        d.y += 18 * d.v * s; d.x -= 4 * d.v * s;
+        if (d.y > cv.height) { d.y = -20; d.x = Math.random() * cv.width * 1.2; }
+      }
+      g.stroke();
+    };
+    requestAnimationFrame(loop);
+    this.weather = cv;
+    // film grain tile, made once
+    const n = document.createElement('canvas'); n.width = n.height = 128;
+    const ng = n.getContext('2d'), img = ng.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) { const v = Math.random() * 255; img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+    ng.putImageData(img, 0, 0);
+    document.querySelector('#grain').style.background = `url(${n.toDataURL()})`;
+  }
+  rain(on) { this.raining = on; if (this.weather) this.weather.classList.toggle('on', on); }
+
+  // ---- the set -------------------------------------------------------------
+  setPlate(url, { blur = 0, dim = 0 } = {}) {
+    if (url && this.inWorld) this.leaveWorld();
+    // Outdoor monsoon scenes get rain; indoor ones stay dry.
+    this.rain(!!url && [this.A.s4_mandi, this.A.s7_rickshaw, this.A.s9_clinic, this.A.s10_gate, this.A.gate_clean, this.A.s11_ghat, this.A.ghat_clean].includes(url));
+    this.plate.style.backgroundImage = url ? `url(${url})` : 'none';
+    this.plate.style.filter = `blur(${blur}px) brightness(${1 - dim})`;
+  }
+  // The workshop is Meera's handcart in the night mandi: the arm lives on the bench on her cart.
+  // Falls back to the painted lab only if the 3D district cannot load.
+  lab({ blur = 5, dim = 0.08 } = {}) {
+    this.bench.visible = true;
+    this.rig.root.visible = true;
+    if (this.noWorld) { this.setPlate(this.A.lab, { blur, dim }); return Promise.resolve(false); }
+    return this.enterWorld('mandi').then((ok) => {
+      if (!ok) { this.noWorld = true; this.setPlate(this.A.lab, { blur, dim }); }
+      return ok;
+    });
+  }
+  // Dr Meera stands by her cart in every workshop scene; she talks while her lines play.
+  meera() {
+    const m = this.person('meera_idle', { pos: [-125, -90, 18], height: 168, aspect: 0.42, tint: 0xffe0c0, rim: 0x86c2ff }, 'meera');
+    if (this.A.sheet_meera_talk) this.world.sheet(this.A.sheet_meera_talk, 4, 4);
+    return m;
+  }
+  // Mk upgrade: punch in on the new part, fly it in and snap it on, then pull back out.
+  async ceremony(part) {
+    const { stage, rig } = this;
+    const c = stage.camera, back = { pos: [c.position.x, c.position.y, c.position.z], look: [stage.target.x, stage.target.y, stage.target.z], fov: c.fov };
+    rig.root.updateMatrixWorld(true);
+    const obj = part === 'elbow' ? rig.elbow : part === 'shoulder' ? rig.shoulder : rig.wrist;
+    const v = obj.getWorldPosition(new THREE.Vector3()).lerp(rig.shoulderWorld(), 0.35);
+    stage.shot({ pos: [v.x - 15, v.y + 10, v.z + 44], look: [v.x + 2, v.y + 1, v.z], fov: 30 }, 0.6, 'power2.inOut');
+    await new Promise((r) => setTimeout(r, 300));
+    await rig.ceremony(part, this.audio);
+    await stage.shot(back, 0.7, 'power2.inOut');
+  }
+  // ---- the night world ---------------------------------------------------
+  // A baked 3D district replaces the painted plate. The arm's real-time lights switch to the street's
+  // colours: warm string-light key from above, cold sodium-and-sky rim, little ambient.
+  async enterWorld(name, opts = {}) {
+    if (this.inWorld === name) return true;
+    const d = DISTRICTS[name];
+    if (!d) return false;
+    try { await this.world.load(name, d.glb, d.lights); } catch (e) { console.error('WORLD', e); return false; }
+    this.inWorld = name;
+    this.setPlate(null);
+    this.rain(false);
+    const c = this.stage.camera; c.near = 1; c.far = 40000; c.updateProjectionMatrix();
+    const [hemi, key, rim] = this.lights;
+    hemi && (hemi.intensity = 0.35, hemi.color.set(0x7d88c8));
+    key && (key.intensity = 2.2, key.color.set(0xffc98a), key.position.set(-20, 80, 30));
+    rim && (rim.intensity = 2.8, rim.color.set(0x8fb8ff), rim.position.set(50, 25, -60));
+    this.stage.scene.environmentIntensity = 0.5;   // only the arm and bench use it; the street is baked
+    this.ledScale(0.6);
+    if (this.stage.bloom) { this.stage.bloom.threshold = 1.6; this.stage.bloom.strength = 0.45; }
+    this.world.show(name, opts);
+    this.world.setThreat(this.km);
+    return true;
+  }
+  leaveWorld() {
+    if (!this.inWorld) return;
+    this.inWorld = null;
+    this.world.hide();
+    this.sprites.forEach((s) => s.userData.dispose());
+    this.sprites = []; this.cast = {};
+    const c = this.stage.camera; c.near = 0.5; c.far = 2000; c.updateProjectionMatrix();
+    this.lightsDay.forEach(({ l, i, c: col, p }) => { l.intensity = i; l.color.copy(col); l.position.copy(p); });
+    this.stage.scene.environmentIntensity = 0.45;
+    this.ledScale(1);
+    if (this.stage.bloom) { this.stage.bloom.threshold = 1.9; this.stage.bloom.strength = 0.35; }
+  }
+  // At night the arm's LED rings would bloom into blobs; run them softer while in the world.
+  ledScale(k) {
+    const looks = this.rig.looks; if (!looks) return;
+    Object.values(looks).forEach((L) => Object.values(L).flat().forEach((hd) => hd && hd.traverse && hd.traverse((m) => {
+      if (!m.isMesh || m.material.name !== 'led') return;
+      m.material.userData.ei0 = 2.6 * k; m.material.emissiveIntensity = 2.6 * k;
+    })));
+    this.stage.invalidate();
+  }
+  // A Ludo sprite standing in the world.
+  person(sheet, opts, key) {
+    this.cast = this.cast || {};
+    if (key && this.cast[key]) return this.cast[key];
+    const url = this.A['sheet_' + sheet] || this.A[sheet];
+    if (!url) return null;
+    const s = this.world.sprite(url, opts);
+    this.world.group.add(s);
+    this.sprites.push(s);
+    if (key) this.cast[key] = s;
+    return s;
+  }
+
+  // Task views: vignette in, rain out (it reads as noise over a precise task).
+  focus(on = true) { this.vign.classList.toggle('on', on); if (this.world && this.world.rain) { this.world.rain.visible = !on && !!this.inWorld; this.stage.invalidate(); } }
+  clearSet() {
+    this.focus(false);
+    this.set.clear();
+    this.ui.clearPins();
+    this.rig.clearGhosts();
+    this.rig.overlays.clear();
+    this.rig._ring = null;
+    this.stage.invalidate();
+  }
+  // A picture card standing in the scene: people and dioramas (2.5D).
+  addCard(url, { h: height = 10, aspect = 0.4, x = 0, y = 0, z = 0, shadow = true } = {}) {
+    const m = makeCard(url, this.stage, { w: height * aspect, h: height, x, y, z });
+    this.set.add(m);
+    if (shadow) { const s = contactShadow(height * aspect * 1.2, 3, 0.3); s.position.set(x, y + 0.03, z); this.set.add(s); }
+    return m;
+  }
+
+  // ---- cameras -------------------------------------------------------------
+  // "Wonder" shots are perspective and free; "measure" shots are a near-orthographic side view.
+  wonder(dur = 1.8) { return this.stage.shot({ pos: [-26, 24, 62], look: [6, 7, 0], fov: 30 }, dur); }
+  measure({ cx = 6, cy = 8, span = 34 } = {}, dur = 1.8) {
+    this.focus(true);
+    const fov = 12, dist = (span / 2) / Math.tan(THREE.MathUtils.degToRad(fov / 2)) * 1.05;
+    return this.stage.shot({ pos: [cx, cy, dist], look: [cx, cy, 0], fov }, dur);
+  }
+  closeOn(v, dist = 22, dur = 0.8) { return this.stage.shot({ pos: [v.x - dist * 0.35, v.y + dist * 0.25, v.z + dist], look: [v.x, v.y, v.z], fov: 30 }, dur, 'power2.inOut'); }
+
+  // ---- clock & distance ----------------------------------------------------
+  startClock() { this.clockOn = true; this.ui.showHud(true); }
+  // Lohdaitya stomps: a deep boom, the world shakes, the distance bar flinches. Every 5 km he gains.
+  stomp() {
+    this.audio.stomp();
+    this.stage.shake(0.6, 0.7);
+    this.ui.hudHit();
+    if (this.stage.reduced) return;
+    const p = this.plate, story = document.querySelector('#story:not(.hidden)');
+    let n = 0;
+    const iv = setInterval(() => {
+      const a = 7 * (1 - n / 10), x = (Math.random() - 0.5) * a, y = (Math.random() - 0.5) * a;
+      p.style.translate = `${x}px ${y}px`; if (story) story.style.translate = `${x}px ${y}px`;
+      if (++n > 10) { clearInterval(iv); p.style.translate = ''; if (story) story.style.translate = ''; }
+    }, 45);
+  }
+  tickClock() {
+    if (!this.clockOn || document.hidden) return;
+    if (this._band == null) this._band = Math.floor(this.km / 5);
+    this.km -= CONFIG.distance.perMinKm / 60;
+    if (this.inWorld) this.world.setThreat(this.km);
+    const band = Math.floor(this.km / 5);
+    if (band < this._band) { this._band = band; this.stomp(); }
+    else if (band > this._band) this._band = band;
+    this.secs = (this.secs || 0) + 1;
+    if (this.secs % 10 === 0) this.audio.drum();
+    if (this.km <= 0) {
+      this.km += CONFIG.distance.bounceKm; this.bounces++;
+      this.ui.toast('Lohdaitya stops to tear down an empty flyover. +3 km.');
+      this.ev.event('distance_bounce', { bounces: this.bounces });
+    }
+    this.ui.setDistance(this.km);
+  }
+
+  // ---- hints ---------------------------------------------------------------
+  // tiers: [{ text, show?() }] x3. After hint 3 plus one more failed try, assist() plays the fix.
+  setHints(tiers, assist) { this.hints = { tiers, assist, used: 0, failsAfter3: 0 }; this.ui.setHintPips(0); }
+  clearHints() { this.hints = null; this.ui.setHintPips(0); }
+  useHint() {
+    const H = this.hints;
+    if (!H) { this.ui.toast('No hint needed here. Take your time.'); return; }
+    if (H.used >= 3) { this.ui.showHint(3, H.tiers[2].text); return; }
+    const t = H.tiers[H.used++];
+    this.km -= CONFIG.distance.hintKm; this.hintsTotal++;
+    this.ui.setDistance(this.km); this.ui.setHintPips(H.used);
+    this.ui.showHint(H.used, t.text);
+    if (t.show) t.show();
+    this.ev.hint(this.ev.data.screen, H.used);
+    this.ev.event('hint_used', { tier: H.used });
+  }
+  // Call on each wrong try. Returns true if the assist took over.
+  async fail() {
+    const H = this.hints;
+    if (!H) return false;
+    if (!H.used) this.ui.coach(this.ui.hintBtn, { key: 'hint', place: 'below', r: 46, text: 'Stuck? Tap Hint for a clue. You get three, each one a bit bigger.' });
+    if (H.used >= 3 && ++H.failsAfter3 >= 1 && H.assist) {
+      this.ev.assisted(this.ev.data.screen);
+      this.ev.event('assisted');
+      await this.ui.say('Dr Meera', "Here's the fix. Watch why it works.");
+      await H.assist();
+      return true;
+    }
+    return false;
+  }
+
+  // ---- drive input: sliders + keyboard --------------------------------------
+  slider(label, { min, max, step = 1, value, unit = '°', keys, fmt, onInput }) {
+    const v = h('span', { class: 'v' });
+    const input = h('input', { type: 'range', min, max, step, value, 'aria-label': label });
+    const show = () => (v.textContent = fmt ? fmt(+input.value) : `${(+input.value).toFixed(step < 1 ? 2 : 0)}${unit}`);
+    input.addEventListener('input', () => { show(); onInput(+input.value); });
+    show();
+    const wrap = h('label', { class: 'slider' }, h('span', {}, label, keys ? h('span', { class: 'v' }, `  ${keys}`) : null), input, v);
+    if (keys) {
+      const [dn, up] = keys.split('/').map((k) => k.trim().toLowerCase());
+      const loop = () => {
+        if (!wrap.isConnected) return;
+        let d = 0;
+        if (this.keys[up]) d += +step; if (this.keys[dn]) d -= +step;
+        if (d) { input.value = Math.min(max, Math.max(min, +input.value + d)); show(); onInput(+input.value); }
+        requestAnimationFrame(loop);
+      };
+      requestAnimationFrame(loop);
+    }
+    return { el: wrap, input, set: (x) => { input.value = x; show(); } };
+  }
+
+  teacher() {
+    const box = h('div', {},
+      h('h2', {}, 'Teacher menu'),
+      h('p', {}, `Screen ${this.ev.data.screen}. Events logged: ${this.ev.data.events.length}. Hints used: ${this.hintsTotal}.`),
+      h('div', { class: 'choices' },
+        h('button', { class: 'choice', onclick: () => this.ev.export() }, 'Export evidence (JSON)'),
+        h('button', { class: 'choice', onclick: () => { if (confirm('Reset this student’s progress?')) this.ev.reset(); } }, 'Reset progress'),
+        ...SCREENS.map((s) => h('button', { class: 'choice', onclick: () => { location.hash = s.id; location.reload(); } }, `Jump to ${s.id.toUpperCase()} · ${s.title}`)),
+        h('button', { class: 'choice', onclick: () => c.close() }, 'Close'),
+      ),
+    );
+    const c = this.ui.customCard(box);
+    c.el.style.maxHeight = '640px'; c.el.style.overflow = 'auto';
+  }
+}

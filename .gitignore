@@ -1,0 +1,8 @@
+node_modules/
+dist/
+raw/doc*/
+raw/world/*.png
+raw/world/*_raw.glb
+__pycache__/
+*.blend1
+.DS_Store

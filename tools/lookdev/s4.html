@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>S4 indie mock</title>
+<style>
+@font-face { font-family: Chakra; src: url(/node_modules/@fontsource/chakra-petch/files/chakra-petch-latin-600-normal.woff2); font-weight: 600; }
+@font-face { font-family: Chakra; src: url(/node_modules/@fontsource/chakra-petch/files/chakra-petch-latin-700-normal.woff2); font-weight: 700; }
+@font-face { font-family: Nunito; src: url(/node_modules/@fontsource/nunito/files/nunito-latin-700-normal.woff2); font-weight: 700; }
+@font-face { font-family: Nunito; src: url(/node_modules/@fontsource/nunito/files/nunito-latin-800-normal.woff2); font-weight: 800; }
+@font-face { font-family: Mono; src: url(/node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2); }
+* { box-sizing: border-box; }
+body { margin: 0; width: 1280px; height: 720px; overflow: hidden; background: #07080f; font-family: Nunito; color: #fff8ec; }
+#plate { position: absolute; inset: -20px; background: url(/src/assets/lab.webp) center/cover; filter: blur(5px) brightness(.42) saturate(1.2) hue-rotate(-8deg); }
+#rain { position: absolute; inset: 0; pointer-events: none; opacity: .5; }
+#gl { position: absolute; inset: 0; }
+#vig { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 62% 70% at 48% 54%, rgba(8,9,18,0) 30%, rgba(8,9,18,.55) 70%, rgba(8,9,18,.92) 100%); }
+/* --- HUD --- */
+.hud { position: absolute; left: 0; right: 0; top: 0; height: 64px; display: flex; align-items: center; padding: 0 22px; gap: 18px; }
+.mk { width: 54px; height: 54px; clip-path: polygon(25% 4%,75% 4%,100% 50%,75% 96%,25% 96%,0 50%); background: linear-gradient(160deg,#ffd35a,#e59a0c); color: #1a1d28; font: 700 17px Chakra; display: grid; place-items: center; box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); }
+.threat { margin-left: auto; display: flex; align-items: center; gap: 10px; background: rgba(15,17,30,.82); border: 1px solid rgba(240,100,74,.5); border-radius: 10px; padding: 6px 12px; }
+.threat b { font: 700 12px Chakra; letter-spacing: .16em; color: #ff7a5c; }
+.threat .bar { width: 210px; height: 10px; background: #2b1a1d; border-radius: 3px; overflow: hidden; position: relative; }
+.threat .bar i { position: absolute; inset: 0 22% 0 0; background: repeating-linear-gradient(-45deg,#f0644a 0 8px,#c83f2a 8px 16px); }
+.threat .km { font: 500 15px Mono; color: #ffd1c4; }
+.iconbtn { width: 40px; height: 40px; border-radius: 10px; background: rgba(15,17,30,.82); border: 1px solid rgba(255,248,236,.18); display: grid; place-items: center; font: 700 12px Chakra; color: #ffd35a; }
+/* --- mission banner --- */
+.mission { position: absolute; left: 50%; top: 76px; translate: -50% 0; display: flex; align-items: stretch; filter: drop-shadow(0 8px 18px rgba(0,0,0,.5)); }
+.mission .tag { background: #ffc83d; color: #1a1d28; font: 700 13px Chakra; letter-spacing: .14em; padding: 9px 14px 9px 18px; clip-path: polygon(0 0,100% 0,88% 100%,0 100%); }
+.mission .body { background: rgba(18,20,36,.94); border: 1px solid rgba(255,200,61,.45); border-left: 0; padding: 6px 18px 7px 16px; margin-left: -10px; clip-path: polygon(3% 0,100% 0,100% 100%,0 100%); }
+.mission .t { font: 800 17px Nunito; } .mission .s { font: 700 13px Nunito; color: #ffd98a; }
+/* --- dialogue (comic) --- */
+.say { position: absolute; left: 26px; top: 146px; width: 400px; display: flex; gap: 0; }
+.say .face { flex: none; width: 92px; height: 92px; border: 4px solid #ffc83d; border-radius: 8px; background: #2a2f52 url(/src/assets/meera_front.webp) 50% 8% / 210% no-repeat; box-shadow: 4px 4px 0 #0b0c18; z-index: 1; }
+.say .box { margin: 14px 0 0 -6px; background: #fff8ec; color: #1a1d28; border-radius: 6px 14px 14px 14px; padding: 10px 14px 12px 18px; box-shadow: 4px 4px 0 #0b0c18; position: relative; }
+.say .who { position: absolute; top: -13px; left: 14px; background: #1a1d28; color: #ffc83d; font: 700 11px Chakra; letter-spacing: .14em; padding: 3px 9px; border-radius: 4px; }
+.say .txt { font: 700 15.5px/1.4 Nunito; }
+/* --- target tag --- */
+.tgt { position: absolute; font: 500 13px Mono; color: #1a1d28; background: #ffc83d; padding: 3px 8px; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+.tgt:after { content: ''; position: absolute; left: 50%; bottom: -6px; border: 6px solid transparent; border-top-color: #ffc83d; border-bottom: 0; translate: -50% 0; }
+/* --- console --- */
+.console { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; width: 860px; height: 150px; border-radius: 16px; background: linear-gradient(180deg,#3a3f52 0%,#262a39 18%,#1d2030 100%); box-shadow: 0 18px 40px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12), inset 0 -3px 0 rgba(0,0,0,.4); display: flex; align-items: center; gap: 22px; padding: 22px 26px 16px; }
+.console:before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 9px; border-radius: 16px 16px 0 0; background: repeating-linear-gradient(-45deg,#ffc83d 0 12px,#1d2030 12px 24px); opacity: .9; }
+.screw { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%,#9aa0b3,#4a4f62); }
+.screw:after { content: ''; position: absolute; left: 1px; right: 1px; top: 4px; height: 1px; background: #2a2d3a; rotate: 35deg; }
+.ctl { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 12px; row-gap: 6px; align-items: center; }
+.plate { grid-column: 1 / 3; font: 700 12px Chakra; letter-spacing: .16em; color: #c9ced8; display: flex; gap: 8px; align-items: center; }
+.plate kbd { font: 600 11px Mono; color: #1d2030; background: #c9ced8; border-radius: 3px; padding: 0 5px; }
+.lever { position: relative; width: 210px; height: 34px; border-radius: 17px; background: #0e1018; box-shadow: inset 0 3px 6px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.08); }
+.lever .ticks { position: absolute; inset: 9px 20px; background: repeating-linear-gradient(90deg,rgba(255,255,255,.18) 0 1px,transparent 1px 17px); }
+.lever .knob { position: absolute; top: -9px; width: 42px; height: 52px; border-radius: 12px; background: radial-gradient(circle at 40% 28%,#ff8a6e,#e0472c 55%,#9e2914); box-shadow: 0 6px 10px rgba(0,0,0,.55), inset 0 -4px 0 rgba(0,0,0,.25); }
+.lever .knob:after { content: ''; position: absolute; left: 12px; right: 12px; top: 16px; height: 18px; background: repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 2px,transparent 2px 5px); border-radius: 3px; }
+.lcd { font: 500 17px Mono; color: #6dffd9; background: #061612; border-radius: 6px; padding: 4px 10px; box-shadow: inset 0 2px 6px rgba(0,0,0,.8); text-shadow: 0 0 8px rgba(109,255,217,.6); min-width: 76px; text-align: right; }
+.readout { display: flex; flex-direction: column; gap: 6px; margin-left: auto; align-items: flex-end; }
+.readout .lcd { font-size: 15px; text-align: left; white-space: nowrap; }
+.readout .lcd.big { font-size: 20px; color: #ffd35a; text-shadow: 0 0 10px rgba(255,211,90,.6); background: #171305; }
+.mush { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mush .btn { width: 74px; height: 74px; border-radius: 50%; background: radial-gradient(circle at 38% 30%,#ff9b84,#e3402a 50%,#8e2312); box-shadow: 0 7px 0 #5c160b, 0 12px 18px rgba(0,0,0,.55); }
+.mush .lbl { font: 700 10.5px Chakra; letter-spacing: .1em; color: #1d2030; background: #c9ced8; border-radius: 3px; padding: 2px 6px; white-space: nowrap; }
+</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<div id="plate"></div><canvas id="rain" width="1280" height="720"></canvas><div id="gl"></div><div id="vig"></div>
+<div class="hud"><div class="mk">Mk1</div>
+  <div class="threat"><b>LOHDAITYA</b><div class="bar"><i></i></div><span class="km">23.4 km</span></div>
+  <div class="iconbtn">HINT</div><div class="iconbtn">LOG</div><div class="iconbtn">♪</div></div>
+<div class="mission"><div class="tag">MISSION 01</div><div class="body"><div class="t">Reach Anaya with the tip</div><div class="s">Swing the arm with the levers. Watch the distance.</div></div></div>
+<div class="say"><div class="face"></div><div class="box"><div class="who">DR MEERA</div><div class="txt">8.2 cm. That's the closest Mk1 can ever get. Why can't it get closer?</div></div></div>
+<div class="tgt" id="tA">ANAYA · 12 cm</div>
+<div class="console">
+  <i class="screw" style="left:10px;top:16px"></i><i class="screw" style="right:10px;top:16px"></i><i class="screw" style="left:10px;bottom:10px"></i><i class="screw" style="right:10px;bottom:10px"></i>
+  <div class="ctl"><div class="plate">BASE · TURN <kbd>A</kbd><kbd>D</kbd></div><div class="lever"><div class="ticks"></div><div class="knob" style="left:96px"></div></div><div class="lcd">−4°</div></div>
+  <div class="ctl"><div class="plate">SHOULDER · LIFT <kbd>W</kbd><kbd>S</kbd></div><div class="lever"><div class="ticks"></div><div class="knob" style="left:22px"></div></div><div class="lcd">−19°</div></div>
+  <div class="readout"><div class="lcd big">TIP→ANAYA 8.2 cm</div><div class="lcd">TRIES 4 · BEST 8.2</div></div>
+  <div class="mush"><div class="btn"></div><div class="lbl">IT CAN'T REACH</div></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+const W = 1280, H = 720;
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+document.getElementById('gl').append(renderer.domElement);
+const scene = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.4;
+const key = new THREE.SpotLight(0xffc58a, 1300, 140, 0.6, 0.6, 1.6); key.position.set(-14, 36, 30); key.target.position.set(8, 4, 0); scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(0x7fb8ff, 2.2); rim.position.set(26, 20, -30); scene.add(rim);
+scene.add(new THREE.HemisphereLight(0x5a6aa8, 0x1a1208, 0.45));
+// workbench: worn planks with a steel edge
+const wood = new THREE.MeshStandardMaterial({ color: 0x4a3222, roughness: 0.8 });
+for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.BoxGeometry(90, 2, 4.9), wood.clone()); p.material.color.offsetHSL(0, 0, (i % 2 ? -0.03 : 0.02)); p.position.set(4, -1, -12 + i * 5); scene.add(p); }
+const edge = new THREE.Mesh(new THREE.BoxGeometry(90, 2.4, 0.8), new THREE.MeshStandardMaterial({ color: 0x8a8f9c, metalness: 0.9, roughness: 0.35 })); edge.position.set(4, -1, 15); scene.add(edge);
+const gltf = await new GLTFLoader().loadAsync('/src/assets/arm.glb');
+const P = {}; gltf.scene.traverse((o) => (P[o.name] = o));
+const take = (n) => { const o = P[n]; o.parent.remove(o); o.position.set(0, 0, 0); return o; };
+const root = new THREE.Group(); scene.add(root); root.add(take('mk1_base'));
+const yaw = new THREE.Group(); root.add(yaw); yaw.add(take('mk1_yaw'));
+const sh = new THREE.Group(); sh.position.y = 6; yaw.add(sh); sh.add(take('mk1_shoulder'));
+const ub = take('mk1_upperBody'); ub.scale.x = 2; sh.add(ub);
+const el = new THREE.Group(); el.position.x = 20; sh.add(el); el.add(take('mk1_wrist'));
+yaw.rotation.y = THREE.MathUtils.degToRad(-4); sh.rotation.z = THREE.MathUtils.degToRad(-19);
+// ghost trails of earlier swings
+const gm = new THREE.LineBasicMaterial({ color: 0xfff3e0, transparent: true, opacity: 0.35 });
+[[-10, 60], [-25, 40]].forEach(([a0, a1]) => { const pts = []; for (let a = a0; a <= a1; a += 3) { const r = THREE.MathUtils.degToRad(a); pts.push(new THREE.Vector3(Math.cos(r) * 20.6, 6 + Math.sin(r) * 20.6, 0)); } scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), gm)); });
+// Anaya as a cut-out card, lit by the scene
+const tex = await new THREE.TextureLoader().loadAsync('/src/assets/anaya_crouch.webp'); tex.colorSpace = THREE.SRGBColorSpace;
+const ar = tex.image.width / tex.image.height, ch = 9.5;
+const card = new THREE.Mesh(new THREE.PlaneGeometry(ch * ar, ch), new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: 0.3, roughness: 0.9 }));
+card.position.set(11.6, ch / 2 - 0.3, 0.5); scene.add(card);
+// target ring at Anaya
+const ring = new THREE.Mesh(new THREE.RingGeometry(1.9, 2.25, 48), new THREE.MeshBasicMaterial({ color: 0xffc83d, transparent: true, opacity: 0.95 }));
+ring.position.set(11.3, 2, 1); scene.add(ring);
+const cam = new THREE.PerspectiveCamera(26, W / H, 1, 400); cam.position.set(-4, 19, 58); cam.lookAt(8, 6.5, 0);
+const comp = new EffectComposer(renderer);
+comp.addPass(new RenderPass(scene, cam));
+comp.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.45, 0.4, 1.1));
+comp.addPass(new OutputPass());
+comp.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); c.rgb += (h(vUv * 917.) - .5) * .03 * c.a; gl_FragColor = c; }` }));
+comp.render();
+const v = new THREE.Vector3(11.6, 10.6, 0).project(cam);
+const tA = document.getElementById('tA'); tA.style.left = `${(v.x + 1) / 2 * W - 50}px`; tA.style.top = `${(1 - v.y) / 2 * H - 34}px`;
+// monsoon rain streaks over the window light
+const rc = document.getElementById('rain').getContext('2d'); rc.strokeStyle = 'rgba(170,200,255,.35)'; rc.lineWidth = 1;
+for (let i = 0; i < 260; i++) { const x = Math.random() * W, y = Math.random() * H, l = 10 + Math.random() * 18; rc.beginPath(); rc.moveTo(x, y); rc.lineTo(x - l * 0.25, y + l); rc.stroke(); }
+await document.fonts.ready;
+window.__done = true;
+</script></body></html>
