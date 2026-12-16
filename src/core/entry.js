@@ -7,6 +7,7 @@
 // is drawn on a canvas once, and nothing allocates per frame.
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { makeLoh, preloadLoh } from './loh3d.js';
 
 const GROUND = -90;
 // The baked lane is only ~4.5 m wide and ends at z = -2800, so the 25 m giant lands in the open junction
@@ -172,7 +173,20 @@ const flatQuad = (size, tex, { color = 0xffffff, opacity = 1, additive = true, f
 };
 
 // Start loading the sheet early (S1 calls this on entering the world) so the dive never shows a blank card.
-export function preloadEntry(g) { if (g.A.sheet_loh_land) g.world.sheet(g.A.sheet_loh_land, 4, 4); }
+export function preloadEntry(g) { preloadLoh(); if (g.A.sheet_loh_land) g.world.sheet(g.A.sheet_loh_land, 4, 4); }
+// The rigged robot's shots: framed for a ~20 m 3D body (the sprite's frames had margin around him).
+const SHOT3D = {
+  impact: { pos: [-900, 1700, -2300], look: [300, 550, -5000], fov: 46 },
+  riseA: { pos: [-700, 300, -3100], look: [300, 900, -5000], fov: 52 },
+  riseB: { pos: [-700, 60, -3050], look: [300, 1100, -5000], fov: 50 },
+};
+// sheet frame (continuous) → clip and time: 0-2 the dive (looping fall), 3-9 the crouched landing, 10-15 the rise
+function clipAt(f, t) {
+  if (f < 2.999) return ['fall', t % 1];
+  if (f < 9.999) return ['land', Math.min(0.5, (f - 3) / 7 * 0.5)];
+  return ['rise', Math.min(1.6, (f - 10) / 5.999 * 1.6)];
+}
+const shadowTex = () => canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(0.55, 'rgba(0,0,0,.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
 
 // Plays the entry and resolves when it ends or is skipped. Returns { end() }: the landed Lohdaitya and
 // his crater stay until S1 calls end(); then the standing billboard and setThreat() take over again.
@@ -182,16 +196,31 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
   const S = A.sheet_loh_land
     ? { url: A.sheet_loh_land, cols: 4, rows: 4, frames: 16, H: 2800, aspect: 490.75 / 499.75, eye: (f) => EYE[f], foot: (f) => FOOT[f] }
     : { url: A.lohdaitya_cut, cols: 1, rows: 1, frames: 1, H: 2700, aspect: 0.8, eye: () => [0.661, 0.23], foot: () => 0 };
+  // The rigged 3D robot if it loads in time; the painted sheet otherwise.
+  const R3 = await Promise.race([makeLoh({ env: stage.envNight }), new Promise((r) => setTimeout(() => r(null), 4000))]);
+  const SH = R3 ? { ...SHOT, ...SHOT3D } : SHOT;
+  if (R3) { S.H = 2000; S.aspect = 0.8; }
   const W = S.H * S.aspect;
   world.lohShow(false);
   if (world.rain) world.rain.visible = true;
   const fog = stage.scene.fog, fog0 = fog ? fog.density : 0;
 
   // Lohdaitya for the entry: the landing sheet, frames chosen by the timeline.
-  const loh = world.sprite(S.url, { cols: S.cols, rows: S.rows, frames: S.frames, fps: 0, height: S.H, aspect: S.aspect, pos: FROM.toArray(), tint: 0xa898a8, rim: 0xff7a5a, fogScale: 0.42 });
-  const [shadow, card] = loh.children;
-  if (loh.userData.contact) loh.userData.contact.visible = false;   // he is airborne; his own shadow grows below
-  const tint = card.material.uniforms.tint.value, tintStreet = tint.clone(), tintHot = new THREE.Color(1.5, 0.95, 0.75);
+  let loh, shadow, card, tint, tintStreet, tintHot, shadowT = null;
+  if (R3) {
+    loh = new THREE.Group(); loh.add(R3.group);
+    shadowT = shadowTex();
+    shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shadowT, transparent: true, depthWrite: false, opacity: 0 }));
+    shadow.scale.setScalar(2200); loh.add(shadow);
+    card = R3.group;
+    loh.userData.frame = () => {}; loh.userData.dispose = () => { R3.dispose(); shadow.geometry.dispose(); shadow.material.dispose(); shadowT.dispose(); loh.removeFromParent(); };
+  } else {
+    loh = world.sprite(S.url, { cols: S.cols, rows: S.rows, frames: S.frames, fps: 0, height: S.H, aspect: S.aspect, pos: FROM.toArray(), tint: 0xa898a8, rim: 0xff7a5a, fogScale: 0.42 });
+    [shadow, card] = loh.children;
+    if (loh.userData.contact) loh.userData.contact.visible = false;   // he is airborne; his own shadow grows below
+    tint = card.material.uniforms.tint.value; tintStreet = tint.clone(); tintHot = new THREE.Color(1.5, 0.95, 0.75);
+  }
+  loh.position.copy(FROM);
   world.group.add(loh);
 
   // Everything else that exists only for the entry lives in one group, disposed in one go.
@@ -232,20 +261,28 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
     P.lerpVectors(FROM, LAND, st.u);
     loh.position.copy(P);
     const f = Math.max(0, Math.min(S.frames - 1, Math.floor(st.frame + 1e-4)));
-    if (f !== lastF) { loh.userData.frame(f); lastF = f; }
-    card.rotation.set(0, Math.atan2(cam.position.x - P.x, cam.position.z - P.z), st.roll * DEG);
-    card.scale.set(st.sx, st.sy, 1);
-    tint.copy(tintStreet).lerp(tintHot, st.hot);      // lit by his own trail while he burns in
-    loh.userData.fogScale = 0.42 - 0.3 * st.hot;      // and less lost in the haze up there
-    card.position.y = -S.foot(f) * S.H * st.sy;
+    if (R3) {
+      const [clip, t] = clipAt(st.frame, tl.time());
+      R3.pose(clip, t);
+      card.rotation.set(0, -0.4, st.roll * DEG * 0.6);   // faces down the lane, turned a little toward the lens (it sits to his right)
+      card.scale.set(st.sx, st.sy, st.sx);
+      R3.hot = st.hot; R3.fogScale = 0.42 - 0.3 * st.hot;
+    } else {
+      if (f !== lastF) { loh.userData.frame(f); lastF = f; }
+      card.rotation.set(0, Math.atan2(cam.position.x - P.x, cam.position.z - P.z), st.roll * DEG);
+      card.scale.set(st.sx, st.sy, 1);
+      tint.copy(tintStreet).lerp(tintHot, st.hot);      // lit by his own trail while he burns in
+      loh.userData.fogScale = 0.42 - 0.3 * st.hot;      // and less lost in the haze up there
+      card.position.y = -S.foot(f) * S.H * st.sy;
+    }
     // his shadow grows and darkens on the street as he comes down (0.9x his width at contact)
     const hgt = P.y - GROUND, k = 1 - Math.min(1, hgt / 6000);
-    shadow.position.y = -hgt + 0.6; shadow.scale.setScalar(0.25 + 0.57 * k); shadow.material.opacity = 0.6 * k * k;
+    shadow.position.y = -hgt + 0.6; shadow.scale.setScalar(R3 ? 2400 * (0.35 + 0.65 * k) : 0.25 + 0.57 * k); shadow.material.opacity = (R3 ? 0.75 : 0.6) * k * k;
     loh.updateMatrixWorld(true);
     const [ex, ey] = S.eye(f);
-    E.set((ex - 0.5) * W, (1 - ey) * S.H, 30).applyMatrix4(card.matrixWorld);
+    if (R3) { R3.eyeWorld(E); E.z += 20; C.copy(P).y += 0.55 * S.H * st.sy; }
+    else { E.set((ex - 0.5) * W, (1 - ey) * S.H, 30).applyMatrix4(card.matrixWorld); C.set(0, 0.55 * S.H, 0).applyMatrix4(card.matrixWorld); }
     world.eye(E, st.eye);
-    C.set(0, 0.55 * S.H, 0).applyMatrix4(card.matrixWorld);
     if (st.track) stage.target.copy(C);
     // fire trail: one ribbon along his velocity, turned to face the lens
     trail.visible = st.trail > 0.01;
@@ -259,7 +296,7 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
     }
     streak.visible = st.streak > 0.01;
     if (streak.visible) {
-      E.set((ex - 0.5) * W, (1 - ey) * S.H, 60).applyMatrix4(card.matrixWorld);
+      if (R3) { R3.eyeWorld(E); E.z += 60; } else E.set((ex - 0.5) * W, (1 - ey) * S.H, 60).applyMatrix4(card.matrixWorld);
       streak.position.copy(E); streak.lookAt(cam.position);
       streak.material.opacity = st.streak; streak.scale.set(0.6 + 0.4 * st.streak, 1, 1);
     }
@@ -274,20 +311,20 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
   const at = (t, fn) => tl.call(fn, null, t);
   const cut = (s) => stage.cut(s);
   // 0.0 SKY TEAR: low street angle, a red star tears out of the sky and grows.
-  at(0, () => { cut(SHOT.sky); if (!audio.cue('loh_skytear', { when: 0.45 })) { audio.riser(1.6); audio.rumble(2.4); } });   // the recording peaks into the impact
+  at(0, () => { cut(SH.sky); if (!audio.cue('loh_skytear', { when: 0.45 })) { audio.riser(1.6); audio.rumble(2.4); } });   // the recording peaks into the impact
   tl.set(st, { frame: 1 }, 0.12).set(st, { frame: 2 }, 0.24);   // wind-up into the dive pose, held for the fall
   tl.to(st, { eye: 420, duration: 0.4, ease: 'power2.out' }, 0);
   tl.to(st, { u: 0.3, duration: 1.2, ease: 'power1.in' }, 0);
   tl.to(st, { trail: 0.5, duration: 1.2, ease: 'none' }, 0);
   // 1.2 DESCENT: long lens from a rooftop, tracking his chest; under reduced motion a locked-off frame instead.
-  at(1.2, () => { cut(reduced ? { ...SHOT.rooftop, look: [300, 1300, LAND.z] } : SHOT.rooftop); st.track = !reduced; });
+  at(1.2, () => { cut(reduced ? { ...SH.rooftop, look: [300, 1300, LAND.z] } : SH.rooftop); st.track = !reduced; });
   tl.to(st, { u: 1, duration: 1.3, ease: 'power3.in' }, 1.2);
   tl.to(st, { roll: 0, duration: 1.3, ease: 'power2.inOut' }, 1.2);
   tl.to(st, { trail: 1, duration: 1.3, ease: 'power3.in' }, 1.2);
   // 2.5 IMPACT: ground-level wide, everything at once.
   at(2.5, () => {
     st.track = false; st.trail = 0; st.eye = 0;   // crouched: the painted chest glow carries it
-    cut(SHOT.impact);
+    cut(SH.impact);
     { stage.camera.updateMatrixWorld(); const p = stage.toScreen(LAND.clone().setY(GROUND + 700)); flashAt(p.x, p.y); }
     realtime.push(gsap.timeline()   // two frames at full heat, then a fast decay
       .set(flash, { opacity: reduced ? 0.45 : 1 })
@@ -311,7 +348,7 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
   tl.fromTo(dust.material.uniforms.uT, { value: 0 }, { value: 2.6, duration: 2.6, ease: 'none', immediateRender: false }, 2.5);
   tl.fromTo(debris.material.uniforms.uT, { value: 0 }, { value: 2.0, duration: 2.0, ease: 'none', immediateRender: false }, 2.5);
   if (!reduced) {
-    const [x, y, z] = SHOT.impact.pos;
+    const [x, y, z] = SH.impact.pos;
     tl.to(cam.position, { y: y - 12, z: z + 40, duration: 0.1, ease: 'power2.out' }, 2.5);   // recoil
     tl.to(cam.position, { y, z, duration: 0.6, ease: 'power2.out' }, 2.6);
   }
@@ -322,10 +359,10 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
   if (world.haloSmall) tl.fromTo(world.haloSmall.material.uniforms.kick, { value: 1 }, { value: 0, duration: 0.9, ease: 'power2.out', immediateRender: false }, 2.5);
   if (world.streakMesh) tl.fromTo(world.streakMesh.material.color, { r: 2.2, g: 2.2, b: 2.2 }, { r: 1, g: 1, b: 1, duration: 0.8, ease: 'power2.out', immediateRender: false }, 2.5);
   // 3.2 RISE: slow push-in to a low hero angle while he straightens up.
-  at(3.2, () => cut(reduced ? SHOT.riseB : SHOT.riseA));
+  at(3.2, () => cut(reduced ? SH.riseB : SH.riseA));
   if (!reduced) {
-    tl.to(cam.position, { x: SHOT.riseB.pos[0], y: SHOT.riseB.pos[1], z: SHOT.riseB.pos[2], duration: 3.3, ease: 'sine.inOut' }, 3.2);
-    tl.to(cam, { fov: SHOT.riseB.fov, duration: 3.3, ease: 'sine.inOut' }, 3.2);
+    tl.to(cam.position, { x: SH.riseB.pos[0], y: SH.riseB.pos[1], z: SH.riseB.pos[2], duration: 3.3, ease: 'sine.inOut' }, 3.2);
+    tl.to(cam, { fov: SH.riseB.fov, duration: 3.3, ease: 'sine.inOut' }, 3.2);
   }
   tl.to(st, { sy: 1, duration: 1.6, ease: 'sine.inOut' }, 3.2);
   tl.fromTo(st, { frame: 10 }, { frame: 15.999, duration: 1.0, ease: 'none', immediateRender: false }, 3.6);   // the rise, ~6 fps, holds on 15

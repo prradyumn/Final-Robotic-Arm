@@ -129,7 +129,7 @@ function title() {
       h('p', {}, 'Navnagar needs its hero back. You are his engineer.'),
       h('div', { style: 'display:flex;flex-direction:column;gap:14px;align-items:center' }, name, sound, h('div', { style: 'display:flex;gap:14px' }, resume, start), night),
       h('p', { style: 'font-size:13px;margin-top:26px' }, 'Keyboard works everywhere · Read-aloud on every line · Teacher menu: Ctrl+Shift+T · QA level jump: Q'),
-      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 7 · VISUAL PASS · 16 DEC'),
+      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 8 · 3D LOHDAITYA · 16 DEC'),
     ));
   scr.style.backgroundImage = `radial-gradient(ellipse at center, rgba(35,40,74,.55), rgba(11,13,28,.95)), url(${A.s1_lohdaitya || A.lab})`;
   scr.style.backgroundSize = 'cover';
