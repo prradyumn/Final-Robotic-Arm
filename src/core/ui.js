@@ -53,7 +53,7 @@ export class UI {
     this.hintBtn.innerHTML = `${ICON.bulb}<span>Hint</span><span class="pips"><i></i><i></i><i></i></span>`;
     this.readBtn = h('button', { class: 'pill', 'aria-label': 'Read aloud', title: 'Read aloud' });
     this.readBtn.innerHTML = ICON.speak;
-    this.soundBtn = h('button', { class: 'pill off', 'aria-label': 'Sound on', title: 'Sound' });
+    this.soundBtn = h('button', { class: `pill${this.audio && this.audio.on ? "" : " off"}`, 'aria-label': 'Sound on', title: 'Sound' });
     this.soundBtn.innerHTML = ICON.music;
     this.soundBtn.onclick = () => { const on = this.audio.toggle(); this.soundBtn.classList.toggle('off', !on); this.speech.enabled = on; if (!on) this.speech.stop(); };
     this.logCount = h('span', { class: 'count' }, '0');

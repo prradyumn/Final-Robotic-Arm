@@ -50,6 +50,6 @@ An interactive Grade 9 SKAI mission game (ConveGenius) built from a 22-page brie
 - Press **Q** (outside text boxes) for a level list. A jump reloads the page and starts that screen fresh behind one click, keeping sound on if it was on (`src/core/qa.js`).
 
 ## Audio (ElevenLabs)
-- Full pass done 16 Dec: 49 voiced lines (every fixed character line) + 18 recorded cues incl. a rain loop. Sound starts off; the title or in-game sound button turns on SFX *and* voices. A voiced line holds the dialogue until it finishes.
+- Full pass done 16 Dec: 49 voiced lines (every fixed character line) + 18 recorded cues incl. a rain loop. Sound is **on by default** (Prady, 16 Dec, overriding the brief's sound-off start); the first click or key press unlocks audio, and switching it off (title or HUD button) is remembered in localStorage `skai_sound`. A voiced line holds the dialogue until it finishes.
 - Recorded cues in `src/audio/sfx`, voice lines in `src/audio/vo` (mapped by exact line text in `VOICE`, audio.js). All takes, prompts, voice ids and ffmpeg lines: `raw/audio/README.md`. Generations spend credits: estimate first.
 

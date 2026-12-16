@@ -75,7 +75,7 @@ async function play(fromId) {
 function title() {
   const resumeAt = location.hash.slice(1) || (ev.data.events.length ? ev.data.screen : null);
   const name = h('input', { class: 'num', style: 'width:320px;font-family:Nunito;font-size:20px', placeholder: 'Your name', value: ev.data.student || '', 'aria-label': 'Your name' });
-  const sound = h('button', { class: 'pill', style: 'margin:0 auto 18px' }, 'Sound: off');
+  const sound = h('button', { class: 'pill', style: 'margin:0 auto 18px' }, `Sound: ${audio.on ? 'on' : 'off'}`);
   sound.onclick = () => { const on = audio.toggle(); sound.textContent = `Sound: ${on ? 'on' : 'off'}`; ui.soundBtn.classList.toggle('off', !on); speech.enabled = on; };
   let drift = null;
   const go = (id) => {

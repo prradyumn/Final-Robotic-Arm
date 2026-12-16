@@ -1,7 +1,9 @@
 // Sounds are synthesised live with Web Audio, plus a few recorded ones (src/audio/, made with ElevenLabs,
 // sources and takes in raw/audio/). Recordings load only once sound is turned on; until one has loaded,
 // or if it fails, its synthesised stand-in plays, so a cue never goes silent.
-// Sound stays off until the student taps "Sound on" (brief); captions carry every cue.
+// Sound is on from the start (Prady, 16 Dec); the player can switch it off, and that choice is remembered.
+// Browsers only let audio start after a click or key press, so the first one (usually Start) unlocks it.
+// Captions carry every cue either way.
 const SAMPLES = { loh_skytear: 'sfx/loh_skytear.mp3', loh_impact: 'sfx/loh_impact.mp3', loh_eye: 'sfx/loh_eye.mp3' };
 // Recorded versions of the everyday cues: audio.click() etc. play these once loaded, else the synth below.
 const RECORDED = { click: 0.7, good: 0.8, soft: 0.7, buzz: 0.8, drum: 0.9, chime: 0.8, whoosh: 0.6, crowd: 0.8,
@@ -60,11 +62,15 @@ export const VOICE = {
   "Now build it for real.": 'vo/meera_s13_build.mp3',
   "Your build card has your map and your pins. Bring it to the kit session.": 'vo/meera_s13_card.mp3',
 };
+const PREF = 'skai_sound';
+const soundPref = () => { try { return localStorage.getItem(PREF) !== '0'; } catch { return true; } };
 const audioUrl = (f) => new URL(`../audio/${f}`, import.meta.url).href;
 
 export class Audio {
   constructor() {
-    this.on = false; this.ctx = null;
+    this.on = soundPref(); this.ctx = null;
+    const unlock = () => { removeEventListener('pointerdown', unlock, true); removeEventListener('keydown', unlock, true); if (this.on) this.ensure(); };
+    addEventListener('pointerdown', unlock, true); addEventListener('keydown', unlock, true);
     for (const [k, gain] of Object.entries(RECORDED)) {
       const synth = this[k].bind(this);
       this[k] = (...a) => { if (!this.on) return; if (!this.cue(k, { gain: k === 'chime' && a[0] != null ? Math.min(1, a[0] * 2.4) : gain })) synth(...a); };
@@ -107,7 +113,7 @@ export class Audio {
     s.connect(g); g.connect(this.master); s.start(t);
     return true;
   }
-  toggle() { this.on = !this.on; if (this.on) { this.ensure(); this.chime(0.25); } else this.rain(false); return this.on; }
+  toggle() { this.on = !this.on; try { localStorage.setItem(PREF, this.on ? '1' : '0'); } catch {} if (this.on) { this.ensure(); this.chime(0.25); } else this.rain(false); return this.on; }
   env(node, t, a, peak, d) {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -208,7 +214,7 @@ export class Audio {
 
 // Read-aloud with the device's own voice (works offline on most devices).
 export class Speech {
-  constructor() { this.last = ''; this.auto = true; this.voice = null;
+  constructor() { this.last = ''; this.auto = true; this.voice = null; this.enabled = soundPref();
     const pick = () => { const v = speechSynthesis.getVoices(); this.voice = v.find((x) => /en[-_]IN/i.test(x.lang)) || v.find((x) => /^en/i.test(x.lang)) || null; };
     if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
   }
