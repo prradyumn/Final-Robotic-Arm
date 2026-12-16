@@ -1,0 +1,338 @@
+[
+[
+"vajra_s1_build",
+"Vajrabahu",
+"grave, determined",
+"Engineer. Build me an arm.",
+"Engineer. Build me an arm."
+],
+[
+"meera_s2_guess",
+"Dr Meera",
+"warm, encouraging",
+"Before we build anything, your first guess. There's no wrong answer.",
+"Before we build anything, your first guess. There's no wrong answer."
+],
+[
+"meera_s3_rig",
+"Dr Meera",
+"explaining, calm",
+"This is the test rig: one tenth size, built exactly like your kit.",
+"This is the test rig: one tenth size, built exactly like your kit."
+],
+[
+"meera_s3_base",
+"Dr Meera",
+"clear teacher",
+"The base turns left and right. One movement. One DOF.",
+"The base turns left and right. One movement. One D-O-F."
+],
+[
+"meera_s3_tap",
+"Dr Meera",
+"instructing",
+"Tap the shoulder, elbow and gripper. Then type the total.",
+"Tap the shoulder, elbow and gripper. Then type the total."
+],
+[
+"meera_s3_count",
+"Dr Meera",
+"gentle correction",
+"Count movements, not parts. The two gripper fingers move together.",
+"Count movements, not parts. The two gripper fingers move together."
+],
+[
+"anaya_s4_help",
+"Anaya",
+"scared child, calling out",
+"Vajrabahu bhaiya! I can't get out!",
+"Vajrabahu bhaiya! I can't get out!"
+],
+[
+"meera_s4_cart",
+"Dr Meera",
+"urgent but focused",
+"The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm’s scale.",
+"The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm's scale."
+],
+[
+"meera_s4_mk1",
+"Dr Meera",
+"urgent",
+"Mk1 is two joints and one stiff 20 cm beam. Reach her.",
+"Mark One is two joints and one stiff twenty-centimetre beam. Reach her."
+],
+[
+"meera_s4_nudge1",
+"Dr Meera",
+"hint, quick",
+"Try turning and lifting at the same time.",
+"Try turning and lifting at the same time."
+],
+[
+"meera_s4_nudge2",
+"Dr Meera",
+"thoughtful hint",
+"Look at your ghost paths. Do any of them come closer than 20 cm?",
+"Look at your ghost paths. Do any of them come closer than twenty centimetres?"
+],
+[
+"vajra_s4_cant",
+"Vajrabahu",
+"frustrated, low",
+"It moves. It just can't get there.",
+"It moves. It just can't get there."
+],
+[
+"vajra_s5_scared",
+"Vajrabahu",
+"quiet, vulnerable",
+"I couldn't reach her. That's what scares me now. Not the machine.",
+"I couldn't reach her. That's what scares me now. Not the machine."
+],
+[
+"vajra_s5_ans1",
+"Vajrabahu",
+"resolved",
+"Then let's find out exactly how it failed.",
+"Then let's find out exactly how it failed."
+],
+[
+"vajra_s5_ans2",
+"Vajrabahu",
+"grateful",
+"Good. That's all I'm asking.",
+"Good. That's all I'm asking."
+],
+[
+"vajra_s5_ans3",
+"Vajrabahu",
+"quiet determination",
+"She is. Next time, I want it to be me.",
+"She is. Next time, I want it to be me."
+],
+[
+"vajra_s5_hold",
+"Vajrabahu",
+"serious, gentle",
+"Whatever you build, it has to hold a child without hurting her.",
+"Whatever you build, it has to hold a child without hurting her."
+],
+[
+"meera_s5_bend",
+"Dr Meera",
+"hopeful",
+"A bend would change that.",
+"A bend would change that."
+],
+[
+"meera_s6_elbow",
+"Dr Meera",
+"brisk, pleased",
+"The printer's done. Here's an elbow. Slide it along the beam and watch the ring.",
+"The printer's done. Here's an elbow. Slide it along the beam and watch the ring."
+],
+[
+"meera_s6_ring",
+"Dr Meera",
+"explaining",
+"At 16 cm the ring covers 12 to 20. Anaya, yes. Her inhaler, no.",
+"At sixteen centimetres the ring covers twelve to twenty. Anaya, yes. Her inhaler, no."
+],
+[
+"vajra_s6_bend",
+"Vajrabahu",
+"moved, remembering",
+"That bend. That's what I had.",
+"That bend. That's what I had."
+],
+[
+"driver_s7_trapped",
+"Driver",
+"panicked shout",
+"Arre, the beam! I can’t get out!",
+"Arre, the beam! I can't get out!"
+],
+[
+"meera_s7_moment",
+"Dr Meera",
+"clear teacher, steady",
+"A joint is a lever’s pivot. Turning effect, the moment, is force × distance from the pivot. 1 N at 10 cm is 10 N·cm.",
+"A joint is a lever's pivot. Turning effect, the moment, is force times distance from the pivot. One newton at ten centimetres is ten newton-centimetres."
+],
+[
+"meera_s7_longer",
+"Dr Meera",
+"matter of fact",
+"Longer arm, bigger moment.",
+"Longer arm, bigger moment."
+],
+[
+"vajra_s7_closer",
+"Vajrabahu",
+"realising",
+"Closer to the shoulder... of course.",
+"Closer to the shoulder... of course."
+],
+[
+"meera_s8_servo",
+"Dr Meera",
+"explaining",
+"Mk3 lifts, but the joints drift. Each joint needs a servo that holds an exact angle.",
+"Mark Three lifts, but the joints drift. Each joint needs a servo that holds an exact angle."
+],
+[
+"meera_s8_holds",
+"Dr Meera",
+"satisfied",
+"Same signal, same angle. It holds.",
+"Same signal, same angle. It holds."
+],
+[
+"vajra_s9_firm",
+"Vajrabahu",
+"gentle reminder",
+"Remember Anaya. Firm, not crushing.",
+"Remember Anaya. Firm, not crushing."
+],
+[
+"meera_s9_safe",
+"Dr Meera",
+"confirming",
+"Safe close is 45°.",
+"Safe close is forty-five degrees."
+],
+[
+"meera_s10_connect",
+"Dr Meera",
+"purposeful",
+"Last job: connect his hand to yours. Joystick, Nano, servo.",
+"Last job: connect his hand to yours. Joystick, Nano, servo."
+],
+[
+"meera_s10_turn",
+"Dr Meera",
+"instructing",
+"Left stick X to A0, Nano D3 to the base servo. Your turn: the shoulder.",
+"Left stick X to A-zero, Nano D-three to the base servo. Your turn: the shoulder."
+],
+[
+"meera_s10_crate",
+"Dr Meera",
+"urgent, encouraging",
+"The rooftop clinic needs this crate. Ninety seconds. Retries are fine.",
+"The rooftop clinic needs this crate. Ninety seconds. Retries are fine."
+],
+[
+"vajra_s10_up",
+"Vajrabahu",
+"heroic, determined",
+"I'm going up. Keep the arm honest, Engineer.",
+"I'm going up. Keep the arm honest, Engineer."
+],
+[
+"vajra_s10_win1",
+"Vajrabahu",
+"relieved, climbing",
+"Elbow’s back. Going higher.",
+"Elbow's back. Going higher."
+],
+[
+"vajra_s10_win2",
+"Vajrabahu",
+"effort, climbing",
+"Hatch is off. Climbing.",
+"Hatch is off. Climbing."
+],
+[
+"vajra_s10_win3",
+"Vajrabahu",
+"relieved",
+"Grip’s alive. Nearly there.",
+"Grip's alive. Nearly there."
+],
+[
+"vajra_s10_win4",
+"Vajrabahu",
+"straining, triumphant",
+"In range. Reaching.",
+"In range. Reaching."
+],
+[
+"meera_s11_ask",
+"Dr Meera",
+"serious, probing",
+"The arm passed 3 tests today. He wants to wear it on patrol tonight. Is that enough testing?",
+"The arm passed three tests today. He wants to wear it on patrol tonight. Is that enough testing?"
+],
+[
+"meera_s11_r1",
+"Dr Meera",
+"proud",
+"That's an engineer's answer.",
+"That's an engineer's answer."
+],
+[
+"meera_s11_r2",
+"Dr Meera",
+"curious",
+"True. So what would you watch for tonight?",
+"True. So what would you watch for tonight?"
+],
+[
+"meera_s11_r3",
+"Dr Meera",
+"probing",
+"It did. What hasn't it faced yet?",
+"It did. What hasn't it faced yet?"
+],
+[
+"meera_s11_r4",
+"Dr Meera",
+"approving",
+"Cheap tests save heroes. Good call.",
+"Cheap tests save heroes. Good call."
+],
+[
+"meera_s11_r5",
+"Dr Meera",
+"neutral, curious",
+"Noted. Tell me what you'd check first.",
+"Noted. Tell me what you'd check first."
+],
+[
+"vajra_s12_too",
+"Vajrabahu",
+"wry, warm",
+"I thought so too.",
+"I thought so too."
+],
+[
+"vajra_s10_listens",
+"Vajrabahu",
+"calm, warm",
+"It listens now. To you, and to me.",
+"It listens now. To you, and to me."
+],
+[
+"vajra_s13_reach",
+"Vajrabahu",
+"heartfelt, grateful",
+"You didn't give me my strength back, Engineer. You gave me reach.",
+"You didn't give me my strength back, Engineer. You gave me reach."
+],
+[
+"meera_s13_build",
+"Dr Meera",
+"warm, energising",
+"Now build it for real.",
+"Now build it for real."
+],
+[
+"meera_s13_card",
+"Dr Meera",
+"warm sign-off",
+"Your build card has your map and your pins. Bring it to the kit session.",
+"Your build card has your map and your pins. Bring it to the kit session."
+]
+]

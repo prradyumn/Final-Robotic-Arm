@@ -3,14 +3,73 @@
 // or if it fails, its synthesised stand-in plays, so a cue never goes silent.
 // Sound stays off until the student taps "Sound on" (brief); captions carry every cue.
 const SAMPLES = { loh_skytear: 'sfx/loh_skytear.mp3', loh_impact: 'sfx/loh_impact.mp3', loh_eye: 'sfx/loh_eye.mp3' };
+// Recorded versions of the everyday cues: audio.click() etc. play these once loaded, else the synth below.
+const RECORDED = { click: 0.7, good: 0.8, soft: 0.7, buzz: 0.8, drum: 0.9, chime: 0.8, whoosh: 0.6, crowd: 0.8,
+  thud: 0.9, stomp: 1, groan: 0.8, splat: 0.9, splash: 0.9, snap: 0.9 };
+for (const k of [...Object.keys(RECORDED), 'rain']) SAMPLES[k] = `sfx/${k}.mp3`;
 // Voiced lines, by their exact text: the recording plays instead of the device's read-aloud voice.
+// Generated from raw/audio/vo_lines.json (see raw/audio/README.md); keys are the exact on-screen lines.
 export const VOICE = {
   "Lohdaitya's been hacked. It's walking to the old city.": 'vo/meera_s1_hacked.mp3',
+  "Engineer. Build me an arm.": 'vo/vajra_s1_build.mp3',
+  "Before we build anything, your first guess. There's no wrong answer.": 'vo/meera_s2_guess.mp3',
+  "This is the test rig: one tenth size, built exactly like your kit.": 'vo/meera_s3_rig.mp3',
+  "The base turns left and right. One movement. One DOF.": 'vo/meera_s3_base.mp3',
+  "Tap the shoulder, elbow and gripper. Then type the total.": 'vo/meera_s3_tap.mp3',
+  "Count movements, not parts. The two gripper fingers move together.": 'vo/meera_s3_count.mp3',
+  "Vajrabahu bhaiya! I can't get out!": 'vo/anaya_s4_help.mp3',
+  "The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm’s scale.": 'vo/meera_s4_cart.mp3',
+  "Mk1 is two joints and one stiff 20 cm beam. Reach her.": 'vo/meera_s4_mk1.mp3',
+  "Try turning and lifting at the same time.": 'vo/meera_s4_nudge1.mp3',
+  "Look at your ghost paths. Do any of them come closer than 20 cm?": 'vo/meera_s4_nudge2.mp3',
+  "It moves. It just can't get there.": 'vo/vajra_s4_cant.mp3',
+  "I couldn't reach her. That's what scares me now. Not the machine.": 'vo/vajra_s5_scared.mp3',
+  "Then let's find out exactly how it failed.": 'vo/vajra_s5_ans1.mp3',
+  "Good. That's all I'm asking.": 'vo/vajra_s5_ans2.mp3',
+  "She is. Next time, I want it to be me.": 'vo/vajra_s5_ans3.mp3',
+  "Whatever you build, it has to hold a child without hurting her.": 'vo/vajra_s5_hold.mp3',
+  "A bend would change that.": 'vo/meera_s5_bend.mp3',
+  "The printer's done. Here's an elbow. Slide it along the beam and watch the ring.": 'vo/meera_s6_elbow.mp3',
+  "At 16 cm the ring covers 12 to 20. Anaya, yes. Her inhaler, no.": 'vo/meera_s6_ring.mp3',
+  "That bend. That's what I had.": 'vo/vajra_s6_bend.mp3',
+  "Arre, the beam! I can’t get out!": 'vo/driver_s7_trapped.mp3',
+  "A joint is a lever’s pivot. Turning effect, the moment, is force × distance from the pivot. 1 N at 10 cm is 10 N·cm.": 'vo/meera_s7_moment.mp3',
+  "Longer arm, bigger moment.": 'vo/meera_s7_longer.mp3',
+  "Closer to the shoulder... of course.": 'vo/vajra_s7_closer.mp3',
+  "Mk3 lifts, but the joints drift. Each joint needs a servo that holds an exact angle.": 'vo/meera_s8_servo.mp3',
+  "Same signal, same angle. It holds.": 'vo/meera_s8_holds.mp3',
+  "Remember Anaya. Firm, not crushing.": 'vo/vajra_s9_firm.mp3',
+  "Safe close is 45°.": 'vo/meera_s9_safe.mp3',
+  "Last job: connect his hand to yours. Joystick, Nano, servo.": 'vo/meera_s10_connect.mp3',
+  "Left stick X to A0, Nano D3 to the base servo. Your turn: the shoulder.": 'vo/meera_s10_turn.mp3',
+  "The rooftop clinic needs this crate. Ninety seconds. Retries are fine.": 'vo/meera_s10_crate.mp3',
+  "I'm going up. Keep the arm honest, Engineer.": 'vo/vajra_s10_up.mp3',
+  "Elbow’s back. Going higher.": 'vo/vajra_s10_win1.mp3',
+  "Hatch is off. Climbing.": 'vo/vajra_s10_win2.mp3',
+  "Grip’s alive. Nearly there.": 'vo/vajra_s10_win3.mp3',
+  "In range. Reaching.": 'vo/vajra_s10_win4.mp3',
+  "The arm passed 3 tests today. He wants to wear it on patrol tonight. Is that enough testing?": 'vo/meera_s11_ask.mp3',
+  "That's an engineer's answer.": 'vo/meera_s11_r1.mp3',
+  "True. So what would you watch for tonight?": 'vo/meera_s11_r2.mp3',
+  "It did. What hasn't it faced yet?": 'vo/meera_s11_r3.mp3',
+  "Cheap tests save heroes. Good call.": 'vo/meera_s11_r4.mp3',
+  "Noted. Tell me what you'd check first.": 'vo/meera_s11_r5.mp3',
+  "I thought so too.": 'vo/vajra_s12_too.mp3',
+  "It listens now. To you, and to me.": 'vo/vajra_s10_listens.mp3',
+  "You didn't give me my strength back, Engineer. You gave me reach.": 'vo/vajra_s13_reach.mp3',
+  "Now build it for real.": 'vo/meera_s13_build.mp3',
+  "Your build card has your map and your pins. Bring it to the kit session.": 'vo/meera_s13_card.mp3',
 };
 const audioUrl = (f) => new URL(`../audio/${f}`, import.meta.url).href;
 
 export class Audio {
-  constructor() { this.on = false; this.ctx = null; }
+  constructor() {
+    this.on = false; this.ctx = null;
+    for (const [k, gain] of Object.entries(RECORDED)) {
+      const synth = this[k].bind(this);
+      this[k] = (...a) => { if (!this.on) return; if (!this.cue(k, { gain: k === 'chime' && a[0] != null ? Math.min(1, a[0] * 2.4) : gain })) synth(...a); };
+    }
+  }
   ensure() {
     if (!this.ctx) {
       this.ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -30,7 +89,10 @@ export class Audio {
     this.buffers = {};
     for (const [name, f] of Object.entries(SAMPLES)) {
       fetch(audioUrl(f)).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
-        .then((b) => this.ctx.decodeAudioData(b)).then((buf) => { this.buffers[name] = buf; })
+        .then((b) => this.ctx.decodeAudioData(b)).then((buf) => {
+          this.buffers[name] = buf;
+          if (name === 'rain' && this._rain && !this._rain.rec) { this.rain(false); this.rain(true); }   // swap the stand-in for the recording
+        })
         .catch((e) => console.warn('AUDIO sample missing, using the synth', name, e));
     }
   }
@@ -126,17 +188,20 @@ export class Audio {
   duckRain(depth = 0.2, dur = 1.6) {
     if (!this._rain) return;
     const g = this._rain.g.gain, t = this.ctx.currentTime;
-    g.cancelScheduledValues(t); g.setValueAtTime(0.09 * depth, t); g.linearRampToValueAtTime(0.09, t + dur);
+    const L = this._rain.level; g.cancelScheduledValues(t); g.setValueAtTime(L * depth, t); g.linearRampToValueAtTime(L, t + dur);
   }
   rain(on = true) {
     if (!this.on && on) return;
     if (on && !this._rain) {
       const c = this.ensure();
-      const s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true;
-      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400;
-      const g = c.createGain(); g.gain.value = 0.09;
+      // The recorded monsoon loop if it has loaded, else filtered noise. Same gain node, so duckRain works on both.
+      const rec = this.buffers && this.buffers.rain;
+      const s = c.createBufferSource(); s.buffer = rec || this.noiseBuf; s.loop = true;
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = rec ? 9000 : 1400;
+      const level = rec ? 0.55 : 0.09;
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.linearRampToValueAtTime(level, c.currentTime + 1.2);
       s.connect(f); f.connect(g); g.connect(this.master); s.start();
-      this._rain = { s, g };
+      this._rain = { s, g, level, rec: !!rec };
     } else if (!on && this._rain) { this._rain.s.stop(); this._rain = null; }
   }
 }
@@ -167,5 +232,12 @@ export class Speech {
     u.rate = 0.98;
     speechSynthesis.speak(u);
   }
+  // Resolves when the current recorded line has finished (at once if none is playing).
+  whenDone() {
+    const a = this.clip;
+    if (!a || a.paused || a.ended) return Promise.resolve();
+    return new Promise((r) => { const f = () => { a.removeEventListener('ended', f); a.removeEventListener('pause', f); r(); }; a.addEventListener('ended', f); a.addEventListener('pause', f); });
+  }
+  stop() { if (this.clip) { this.clip.pause(); this.clip = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   repeat() { this.enabled = true; this.speak(this.last); }
 }

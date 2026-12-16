@@ -23,3 +23,22 @@ ffmpeg -i raw/audio/impact_2.mp3 -t 5 -af "loudnorm=I=-14:TP=-1,afade=t=out:st=3
 ffmpeg -i raw/audio/eyesting_3.mp3 -af "loudnorm=I=-16:TP=-1.5" -ac 1 -ar 44100 -b:a 96k src/audio/sfx/loh_eye.mp3
 ffmpeg -i raw/audio/meera_s1_hacked_1.mp3 -af "loudnorm=I=-18:TP=-1.5" -ac 1 -ar 44100 -b:a 64k src/audio/vo/meera_s1_hacked.mp3
 ```
+
+## Full pass (16 Dec 2026)
+
+**Voice:** 48 character lines, 2 takes each (eleven_v4, same flow and cast). The list (id, speaker, direction, on-screen text, spoken form) is `vo_lines.json`;
+the on-screen text is the key in `VOICE` (audio.js), and the spoken form spells out units ("twenty centimetres", "forty-five degrees", "Mark One").
+Takes are in `vo/<id>_<n>.mp3`; picks are in `vo_picks.json`, chosen by speaking rate and silence and checked with whisper.cpp transcripts.
+Lines that are built at runtime (S4 "x cm: the closest Mk1 can ever get", S12 envelope, card text, hints) still use the device voice.
+
+```bash
+# re-encode one pick
+ffmpeg -i raw/audio/vo/<id>_<n>.mp3 -af "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.15,areverse,loudnorm=I=-18:TP=-1.5" -ac 1 -ar 44100 -b:a 64k src/audio/vo/<id>.mp3
+```
+
+**SFX:** 15 cues, 4 variations each (eleven_text_to_sound_v3), takes in `sfx/<name>_<n>.mp3`, picks in `sfx_picks.json`:
+click → 2, good → 3, soft → 2, buzz → 1, drum → 4, chime → 4, whoosh → 4, crowd → 3, thud → 2, stomp → 4, groan → 1, splat → 1, splash → 2, snap → 4, rain → 4.
+Each game file is trimmed and loudness-matched (UI cues −20 to −18 LUFS, hits −16). `rain.mp3` is a 9 s seamless loop: the last second is crossfaded into the first.
+`audio.click()` and the other cues play the recording once it has loaded, else the synth. `whirr()` stays synthesised because its pitch follows joint speed.
+
+Spend for this pass: about 1,900 credits voice + 480 SFX.

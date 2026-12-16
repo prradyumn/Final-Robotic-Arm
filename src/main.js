@@ -10,6 +10,7 @@ import { s1, s2, s3, s4, s5, s6 } from './screens/act1.js';
 import { s7, s8, s9 } from './screens/act3.js';
 import { s10, s11, s12, s13 } from './screens/act4.js';
 import { lohdaityaEntry, preloadEntry } from './core/entry.js';
+import { installQA, pendingQAJump } from './core/qa.js';
 
 // Every image in src/assets, by file name. Adding art: put the file in src/assets and list it here
 // (tools/process.py output names). Art that is not listed degrades to simpler layers, never a crash.
@@ -98,8 +99,8 @@ function title() {
       h('h1', {}, "Vajrabahu's Arm"),
       h('p', {}, 'Navnagar needs its hero back. You are his engineer.'),
       h('div', { style: 'display:flex;flex-direction:column;gap:14px;align-items:center' }, name, sound, h('div', { style: 'display:flex;gap:14px' }, resume, start), night),
-      h('p', { style: 'font-size:13px;margin-top:26px' }, 'Keyboard works everywhere · Read-aloud on every line · Teacher menu: Ctrl+Shift+T'),
-      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 5 · TUTORIAL · 15 DEC'),
+      h('p', { style: 'font-size:13px;margin-top:26px' }, 'Keyboard works everywhere · Read-aloud on every line · Teacher menu: Ctrl+Shift+T · QA level jump: Q'),
+      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 6 · SOUND + QA · 16 DEC'),
     ));
   scr.style.backgroundImage = `radial-gradient(ellipse at center, rgba(35,40,74,.55), rgba(11,13,28,.95)), url(${A.s1_lohdaitya || A.lab})`;
   scr.style.backgroundSize = 'cover';
@@ -127,4 +128,13 @@ async function lohEntryDev() {
     window.__lohReady = true;
   } else run();
 }
-loadArm().then(() => { rig.attachLooks(); stage.invalidate(); }).finally(() => (location.hash === '#lohentry' ? lohEntryDev() : title()));
+// QA: Q opens a level list; a jump reloads and lands here, behind one click (sound needs a click to start).
+installQA({ screens: SCREENS, current: () => (document.getElementById('title') ? 'title' : ev.data.screen), soundOn: () => audio.on });
+function qaStart(id, sound) {
+  if (sound && !audio.on) { audio.toggle(); ui.soundBtn.classList.remove('off'); speech.enabled = true; }
+  if (id === 'title') title();
+  else if (id === 'lohentry') lohEntryDev();
+  else play(id);
+}
+loadArm().then(() => { rig.attachLooks(); stage.invalidate(); })
+  .finally(() => { if (!pendingQAJump(qaStart)) location.hash === '#lohentry' ? lohEntryDev() : title(); });

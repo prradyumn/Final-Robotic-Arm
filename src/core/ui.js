@@ -55,7 +55,7 @@ export class UI {
     this.readBtn.innerHTML = ICON.speak;
     this.soundBtn = h('button', { class: 'pill off', 'aria-label': 'Sound on', title: 'Sound' });
     this.soundBtn.innerHTML = ICON.music;
-    this.soundBtn.onclick = () => { const on = this.audio.toggle(); this.soundBtn.classList.toggle('off', !on); };
+    this.soundBtn.onclick = () => { const on = this.audio.toggle(); this.soundBtn.classList.toggle('off', !on); this.speech.enabled = on; if (!on) this.speech.stop(); };
     this.logCount = h('span', { class: 'count' }, '0');
     this.logBtn = h('button', { class: 'pill', 'aria-label': 'Design log', title: 'Design log' }, h('span', {}, 'Log'), this.logCount);
     this.logBtn.onclick = () => this.log.classList.toggle('open');
@@ -135,7 +135,7 @@ export class UI {
     if (!wait) return Promise.resolve();
     return new Promise((res) => {
       const done = () => { clearTimeout(t); this.say_.removeEventListener('click', done); res(); };
-      const t = setTimeout(done, ms);
+      const t = setTimeout(() => this.speech.whenDone().then(done), ms);   // a voiced line is never cut off
       this.say_.addEventListener('click', done);
     });
   }
