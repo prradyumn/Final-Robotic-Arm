@@ -1,6 +1,7 @@
 # Arm look-dev in the night world: Mk1..Mk4 on the cart bench, hero (wonder) view and task (measure) view.
 import asyncio, os, pathlib
-DIST = (pathlib.Path(__file__).resolve().parents[2] / 'dist' / 'index.html').as_uri()
+import sys as _sys; _sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'tools')); from serve import game_url
+DIST = game_url()  # the game served over local HTTP (JS modules do not run from file://)
 from playwright.async_api import async_playwright
 async def main():
     async with async_playwright() as p:

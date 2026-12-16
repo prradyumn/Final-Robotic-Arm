@@ -2,17 +2,17 @@
 
 A 30-minute browser game (13 screens, 5 learning outcomes: robotics + structures). The learner engineers a robotic arm for Vajrabahu, from a scrap-built Mk1 to the hero Mk4, while the demolition robot Lohdaitya closes in.
 
-The whole game builds to **one offline HTML file** (`dist/index.html`, about 5 MB) that runs on low-end school devices.
+Plain HTML + CSS + JavaScript modules with three.js: **no build step, no install**. three.js and GSAP are copied into `vendor/`, so it also runs offline on low-end school devices.
 
 ## Run it
 
-```bash
-npm install
-npm run dev        # live dev server, open the URL it prints
-npm run build      # one-file build → dist/index.html
-```
+- **VS Code:** install the **Live Server** extension, open this folder, right-click `index.html` → **Open with Live Server** (or click **Go Live**).
+- **Terminal:** `npm start` (or `python3 -m http.server 5500`), then open http://localhost:5500
+- **GitHub Pages:** push, then Settings → Pages → Deploy from a branch → `main`, folder `/ (root)`. The game is at `https://<user>.github.io/<repo>/`.
 
-Useful URL hashes in dev or in the build:
+Double-clicking `index.html` (file://) does not work: browsers do not run JS modules from file://. The page says so instead of staying blank.
+
+Useful URL hashes:
 
 - `#s4` (any of `#s1`…`#s13`): jump straight to a screen
 - `#s9d`: jump straight to the S9 crate run (test shortcut)
@@ -23,12 +23,13 @@ Teacher menu in game: **Ctrl + Shift + T**.
 ## Project layout
 
 ```
-index.html              page shell: plate, vignette, rain, grain, 3D canvas, UI overlay
-vite.config.js          single-file build (everything inlined)
+index.html              page shell + import map (where `three` and `gsap` live): plate, vignette, rain, grain, 3D canvas, UI overlay
+vendor/                 three.js (core + the addons used) and GSAP, copied from npm by tools/vendor.mjs
 src/
-  main.js               start-up, asset map, title screen, play loop (screen by screen)
+  main.js               start-up, image list (IMAGES: add new art there), title screen, play loop
   config.js             all numbers the lessons depend on (lengths, limits, timings)
   style.css             all UI styles; the "GAME SKIN" block at the end is the indie look
+  fonts/                Chakra Petch, Nunito, JetBrains Mono (woff2)
   core/
     stage.js            Three.js renderer, cameras, render-on-demand, bloom (high tier), shake
     rig.js              the arm: pivots, IK-friendly angles, Mk1–Mk4 modelled parts, glow, sparks, ceremonies
@@ -43,6 +44,8 @@ src/
   assets/               processed art (WebP plates/layers, Ludo sprite sheets, arm.glb)
 raw/                    source art: Gemini exports, character sheet, arm_raw.glb
 tools/
+  serve.py              local HTTP server for the test scripts
+  vendor.mjs            refresh vendor/ after updating three or gsap: npm install && npm run vendor
   arm_build.py          builds the Mk1–Mk4 arm in Blender (bpy) → raw/arm_raw.glb
   arm_pack.sh           arm_build + gltfpack compression → src/assets/arm.glb
   process.py            Gemini images → plates, cut-out layers, sprite sheets
@@ -64,9 +67,8 @@ Each Mk level has named parts (`mk3_shoulder`, `mk4_upperBody` …) that the rig
 
 ```bash
 pip install playwright && python -m playwright install chromium
-npm run build
 python tools/smoke.py title s3@15 s4@14         # screenshots in /tmp, errors printed
 python tools/tests/s4play.py                    # plays S4 through to S5
 ```
 
-Set `CHROME_PATH` to use an installed Chrome instead of Playwright's Chromium.
+The scripts serve the repo themselves. Set `GAME_URL` to test a running server or GitHub Pages instead, and `CHROME_PATH` to use an installed Chrome.

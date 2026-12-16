@@ -1,6 +1,7 @@
 # World look-dev: load the district, place the cast, render fixed camera views with given grade values.
 import asyncio, os, pathlib, sys, json
-DIST = (pathlib.Path(__file__).resolve().parents[2] / 'dist' / 'index.html').as_uri()
+import sys as _sys; _sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'tools')); from serve import game_url
+DIST = game_url()  # the game served over local HTTP (JS modules do not run from file://)
 CHROME = os.environ.get('CHROME_PATH')
 TIER = os.environ.get('TIER', 'high')
 grades = json.loads(sys.argv[1]) if len(sys.argv) > 1 else [[1.6, 1.45]]

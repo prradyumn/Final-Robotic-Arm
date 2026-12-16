@@ -5,8 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vajrabahu's Arm · SKAI Mission · Grade 9</title>
 <meta name="claude:search" content="A 30-minute interactive robotics mission game for Grade 9: the learner engineers a robotic arm for a hero in a monsoon city, testing joints, torque, servo signals and joystick control. Pixar-style 3D characters in layered 2.5D story panels with a live 3D test rig, hints and a teacher evidence export. Also known as an educational browser game or STEM simulation.">
+<!-- No build step: the browser loads the ES modules in src/ directly. The import map says where the
+     two libraries live (vendor/, copied from npm by tools/vendor.mjs, so it also works offline). -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/build/three.module.js",
+    "three/examples/jsm/": "./vendor/three/examples/jsm/",
+    "three/addons/": "./vendor/three/examples/jsm/",
+    "gsap": "./vendor/gsap/index.js"
+  }
+}
+</script>
+<link rel="stylesheet" href="src/style.css">
 </head>
-<body>
+<body style="background:#0b0d1c">
 <div id="app" role="application" aria-label="Vajrabahu's Arm mission">
   <div id="plate"></div>
   <div id="vign"></div>
@@ -15,6 +28,14 @@
   <div id="gl"></div>
   <div id="overlay"></div>
 </div>
-<script type="module" src="/src/main.js"></script>
+<script type="module" src="src/main.js"></script>
+<script>
+  // Opened by double-click (file://)? Browsers do not run JS modules from there: say so instead of a blank page.
+  if (location.protocol === 'file:') document.body.insertAdjacentHTML('beforeend',
+    '<div style="position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#0b0d1c;color:#fff;font:18px/1.6 sans-serif;text-align:center;padding:24px">' +
+    '<div><b style="color:#ffc83d;font-size:22px">Open this game through a local server</b><br>' +
+    'In VS Code: right-click index.html → <b>Open with Live Server</b> (or click <b>Go Live</b>).<br>' +
+    'Or in a terminal in this folder: <code>python3 -m http.server 5500</code>, then open http://localhost:5500</div></div>');
+</script>
 </body>
 </html>

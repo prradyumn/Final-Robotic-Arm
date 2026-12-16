@@ -1,8 +1,8 @@
-@font-face { font-family: 'Chakra'; font-weight: 600; src: url('../node_modules/@fontsource/chakra-petch/files/chakra-petch-latin-600-normal.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Nunito'; font-weight: 400; src: url('../node_modules/@fontsource/nunito/files/nunito-latin-400-normal.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Nunito'; font-weight: 700; src: url('../node_modules/@fontsource/nunito/files/nunito-latin-700-normal.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Nunito'; font-weight: 800; src: url('../node_modules/@fontsource/nunito/files/nunito-latin-800-normal.woff2') format('woff2'); font-display: swap; }
-@font-face { font-family: 'Mono'; font-weight: 500; src: url('../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Chakra'; font-weight: 600; src: url('fonts/chakra-petch-latin-600-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Nunito'; font-weight: 400; src: url('fonts/nunito-latin-400-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Nunito'; font-weight: 700; src: url('fonts/nunito-latin-700-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Nunito'; font-weight: 800; src: url('fonts/nunito-latin-800-normal.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Mono'; font-weight: 500; src: url('fonts/jetbrains-mono-latin-500-normal.woff2') format('woff2'); font-display: swap; }
 
 :root {
   --navy: #23284a; --navy2: #2e3462; --cream: #fff8ec; --teal: #1fa898; --teal-dk: #137a6e;

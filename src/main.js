@@ -1,4 +1,3 @@
-import './style.css';
 import gsap from 'gsap';
 import { Stage } from './core/stage.js';
 import { Rig, loadArm } from './core/rig.js';
@@ -10,11 +9,22 @@ import { SCREENS } from './config.js';
 import { s1, s2, s3, s4, s5, s6 } from './screens/act1.js';
 import { s7, s8, s9 } from './screens/act3.js';
 import { s10, s11, s12, s13 } from './screens/act4.js';
+import { lohdaityaEntry, preloadEntry } from './core/entry.js';
 
-// Every image in src/assets, by file name. Missing art degrades to simpler layers, never a crash.
-const files = import.meta.glob('./assets/*.{webp,jpg,png}', { eager: true, query: '?url', import: 'default' });
+// Every image in src/assets, by file name. Adding art: put the file in src/assets and list it here
+// (tools/process.py output names). Art that is not listed degrades to simpler layers, never a crash.
+const IMAGES = [
+  'anaya_34.webp', 'anaya_crouch.webp', 'anaya_front.webp', 'floor_clean.webp', 'floor_fig.webp',
+  'gate_clean.webp', 'gate_fig.webp', 'ghat_clean.webp', 'ghat_fig.webp', 'hold_clean.webp',
+  'hold_fig.webp', 'hospital_clean.webp', 'hospital_fig.webp', 'lab.webp', 'lohdaitya_clean.webp',
+  'lohdaitya_cut.webp', 'lohdaitya_fig.webp', 'mandi_far_lm.webp', 'mandi_near_lm.webp', 'meera_34.webp',
+  'meera_front.webp', 's10_gate.webp', 's11_ghat.webp', 's1_bridge.webp', 's1_hold.webp',
+  's1_hospital.webp', 's1_lohdaitya.webp', 's4_mandi.webp', 's7_rickshaw.webp', 's9_clinic.webp',
+  'sheet_anaya_scared.webp', 'sheet_anaya_wave.webp', 'sheet_loh_land.webp', 'sheet_meera_idle.webp', 'sheet_meera_talk.webp', 'sheet_vajra_flex.webp',
+  'vajra_34.webp', 'vajra_floor.webp', 'vajra_front.webp', 'vajra_mk4.webp',
+];
 const A = {};
-for (const [p, url] of Object.entries(files)) A[p.split('/').pop().replace(/\.\w+$/, '')] = url;
+for (const f of IMAGES) A[f.replace(/\.\w+$/, '')] = new URL(`./assets/${f}`, import.meta.url).href;
 
 const app = document.getElementById('app');
 const fit = () => {
@@ -102,4 +112,19 @@ function title() {
     drift = gsap.to(stage.camera.position, { x: -120, y: 300, z: 760, duration: 22, ease: 'sine.inOut', yoyo: true, repeat: -1, onUpdate: () => stage.invalidate() });
   });
 }
-loadArm().then(() => { rig.attachLooks(); stage.invalidate(); }).finally(() => title());
+// Dev: #lohentry plays only Lohdaitya's S1 entry in the night mandi, for fast iteration.
+// With ?step it waits for window.__lohGo() and hands the timeline to the test, which drives the clock.
+async function lohEntryDev() {
+  await g.enterWorld('mandi');
+  g.bench.visible = true; rig.root.visible = false;
+  preloadEntry(g);
+  const t = A.sheet_loh_land ? g.world.sheet(A.sheet_loh_land, 4, 4) : g.world.sheet(A.lohdaitya_cut, 1, 1);
+  while (!(t.image && t.image.complete)) await new Promise((r) => setTimeout(r, 50));
+  const skip = new Promise((r) => (window.__lohSkip = r));
+  const run = () => lohdaityaEntry(g, (p) => Promise.race([p, skip])).then((r) => { window.__lohDone = r; });
+  if (new URLSearchParams(location.search).has('step')) {
+    window.__lohGo = () => { window.__lohStep = (tl) => { window.__lohTl = tl; }; run(); return gsap.globalTimeline.time(); };
+    window.__lohReady = true;
+  } else run();
+}
+loadArm().then(() => { rig.attachLooks(); stage.invalidate(); }).finally(() => (location.hash === '#lohentry' ? lohEntryDev() : title()));

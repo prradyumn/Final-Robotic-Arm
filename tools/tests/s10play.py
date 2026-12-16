@@ -1,6 +1,7 @@
 import asyncio
 import os, pathlib
-DIST = (pathlib.Path(__file__).resolve().parents[2] / 'dist' / 'index.html').as_uri()
+import sys as _sys; _sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'tools')); from serve import game_url
+DIST = game_url()  # the game served over local HTTP (JS modules do not run from file://)
 GAME = str(pathlib.Path(__file__).resolve().parents[2])
 CHROME = os.environ.get('CHROME_PATH')  # optional; Playwright's own Chromium is used when unset
 from playwright.async_api import async_playwright

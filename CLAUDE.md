@@ -9,7 +9,7 @@ An interactive Grade 9 SKAI mission game (ConveGenius) built from a 22-page brie
 - **Pedagogy first.** Every number on screen must be right (see `src/config.js`): Mk1 tip is exactly 20 cm from the shoulder; S4 can never get closer than 8 cm to Anaya (12 cm away); servo angle = (ms − 1) × 180 for 1–2 ms pulses every 20 ms; shoulder limit 18 N·cm, load 1.2 N (16 cm → 19.2 stalls, 14 cm → 16.8 lifts). Visuals must never contradict the maths.
 - **Every interaction is inevitably logical.** You touch the thing you control: drag the elbow on the arm (S6), tap a hang point under the arm (S7), levers move joints, pins connect to pins. Clickable things look clickable.
 - **Clean, never crowded.** One goal visible at a time (the banner shows only the current step), dialogue fades after it's read, the design log only slides in when used. Add an element only if it is needed right now.
-- **Light enough for low-end devices.** One offline HTML file; render on demand; bloom and full rain only on the high tier; no audio files (synthesised).
+- **Light enough for low-end devices.** No build step: plain ES modules + vendored three.js/GSAP, served as static files (Live Server, GitHub Pages); render on demand; bloom and full rain only on the high tier; sound is synthesised, plus a few small recorded cues/voice lines in `src/audio/` that load only when sound is on and fall back to the synth.
 - **Brief-locked lines** in the script doc stay word for word.
 
 ## Look (indie, not a clean simulation)
@@ -21,7 +21,7 @@ An interactive Grade 9 SKAI mission game (ConveGenius) built from a 22-page brie
 ## Working with Prady
 - He sets the ambition and guardrails, then reacts to frames. Pick the techniques yourself and push the quality.
 - Show contact sheets or screenshots before big changes or renders; confirm before deleting anything.
-- After changes: `npm run build`, run `tools/smoke.py` for the screens touched and the relevant `tools/tests/*` play-through, look at the screenshots, then deliver.
+- After changes: run `tools/smoke.py` (it serves the repo itself) for the screens touched and the relevant `tools/tests/*` play-through, look at the screenshots, then deliver.
 
 ## Open items (as of 15 Dec 2026)
 1. A dedicated 3D rooftop workshop scene for lab screens, with Lohdaitya on the skyline (eye glowing, growing as km drops).
@@ -38,3 +38,14 @@ An interactive Grade 9 SKAI mission game (ConveGenius) built from a 22-page brie
 - `g.enterWorld('mandi')` / `g.leaveWorld()` (setPlate leaves automatically). S4 is the first screen in the world, with a crane-down hero entry.
 - Sprites: Ludo Griffin 5 s, 16 frames 4×4, downscaled to 480 px frames → `src/assets/sheet_<name>.webp`.
 - Look-dev without playing: `python3 tools/tests/worldlook.py '[[gain,curve]]'`; flow capture: `tools/tests/worldshots.py high|low`.
+
+## Lohdaitya entry (S1)
+- `src/core/entry.js` → `lohdaityaEntry(g, beat)`: ~7 s hero entry (sky tear → rooftop track → impact → rise, eye ignites), then Meera's line. Returns `{ end() }`; S1 calls it before `setThreat(30)`.
+- The baked lane is ~4.5 m wide and closed by a ~10 m wall at z = −2780, so he lands in the junction beyond it (LAND z = −5000) on an entry-only ground plane; the impact camera looks down over the wall.
+- One paused master timeline + a real-time driver with a closed-form slow-mo warp (never tween a timeline's timeScale: it rewinds the playhead). Skip = kill both and settle.
+- Frames from `sheet_loh_land.webp` (4×4) chosen by the timeline (`sprite({ fps: 0 })` + `userData.frame(n)`); eye and foot offsets per frame are measured tables in entry.js.
+- Dev: `index.html#lohentry` plays only the entry; `?step` lets `tools/tests/lohentry.py` step GSAP's clock (it also patches `gsap.ticker.wake`, since new tweens wake a sleeping ticker) and checks Skip.
+
+## Audio (ElevenLabs)
+- Recorded cues in `src/audio/sfx`, voice lines in `src/audio/vo` (mapped by exact line text in `VOICE`, audio.js). All takes, prompts, voice ids and ffmpeg lines: `raw/audio/README.md`. Generations spend credits: estimate first.
+

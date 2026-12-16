@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import gsap from 'gsap';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import armUrl from '../assets/arm.glb?url';
+const armUrl = new URL('../assets/arm.glb', import.meta.url).href;
 
 // The modelled arm (tools/arm_build.py): named parts per Mk level, e.g. mk3_shoulder. Loaded once.
 let ARM = null;

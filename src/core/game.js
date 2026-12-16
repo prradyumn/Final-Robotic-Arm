@@ -6,10 +6,10 @@ import { CONFIG, SCREENS } from '../config.js';
 import { contactShadow, card as makeCard } from './stage.js';
 import { h } from './ui.js';
 import { World } from './world.js';
-import mandiGlb from '../assets/mandi.glb?url';
-import mandiLights from '../assets/mandi_lights.json';
 
-const DISTRICTS = { mandi: { glb: mandiGlb, lights: mandiLights } };
+// Each district: its baked GLB and its glow positions (JSON from tools/world/lights_json.py), loaded on first entry.
+const asset = (f) => new URL(`../assets/${f}`, import.meta.url).href;
+const DISTRICTS = { mandi: { glb: asset('mandi.glb'), lights: asset('mandi_lights.json') } };
 
 export class Game {
   constructor({ stage, rig, ui, audio, speech, ev, A }) {
@@ -154,7 +154,10 @@ export class Game {
     if (this.inWorld === name) return true;
     const d = DISTRICTS[name];
     if (!d) return false;
-    try { await this.world.load(name, d.glb, d.lights); } catch (e) { console.error('WORLD', e); return false; }
+    try {
+      if (typeof d.lights === 'string') d.lights = await fetch(d.lights).then((r) => { if (!r.ok) throw new Error(`${r.status} ${r.url}`); return r.json(); });
+      await this.world.load(name, d.glb, d.lights);
+    } catch (e) { console.error('WORLD', e); return false; }
     this.inWorld = name;
     this.setPlate(null);
     this.rain(false);

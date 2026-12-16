@@ -4,6 +4,7 @@ import gsap from 'gsap';
 import { CONFIG, reach } from '../config.js';
 import { h } from '../core/ui.js';
 import { wait, shuffle, ik, signal, inhaler, block } from './common.js';
+import { lohdaityaEntry, preloadEntry } from '../core/entry.js';
 
 const layered = (A, base, clean, fig, anim, extra = {}) =>
   A[clean] && A[fig] ? [{ img: A[clean], depth: 0.25 }, { img: A[fig], depth: 0.9, anim, ...extra }] : [{ img: A[base], depth: 0.3, anim: 'breathe' }];
@@ -27,6 +28,8 @@ export async function s1(g) {
   await g.enterWorld('mandi');
   g.bench.visible = true; g.rig.root.visible = false;
   g.world.setThreat(12);   // closer than the game's 30 km start, for the reveal
+  g.world.lohShow(false);  // not there yet: he drops out of the sky below
+  preloadEntry(g);
   g.world.haze(0.00018, 0.01);
   const vajra = g.person('vajra_34', { cols: 1, rows: 1, frames: 1, pos: [-45, -90, -330], height: 182, aspect: 0.36, tint: 0x8a8fb0, rim: 0xff6a4a }, 'vajra');
   gsap.to(vajra.scale, { y: 1.012, duration: 1.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });   // breathing
@@ -37,13 +40,14 @@ export async function s1(g) {
     caption('NAVNAGAR · 11:40 PM');
     await beat(stage.shot({ pos: [50, 110, 720], look: [20, 30, -1200], fov: 40 }, 6, 'sine.inOut'));
   }
+  let loh = null;
   if (!skipped) {
-    // Thud. Down the lane, something huge is walking.
-    audio.drum(); stage.shake(1.2, 0.6);
+    // Lohdaitya's entry: he falls out of the night sky onto the far end of the lane (core/entry.js).
     caption('');
     vajra.visible = false;
-    stage.cut({ pos: [100, 1400, 1500], look: [400, 1300, -4300], fov: 22 });
-    await beat(stage.shot({ pos: [150, 1100, 900], look: [400, 1500, -4300], fov: 24 }, 4.5, 'sine.inOut'));
+    loh = await lohdaityaEntry(g, beat);
+  }
+  if (!skipped) {
     setTimeout(() => { audio.drum(); stage.shake(0.8, 0.5); }, 1200);
     await beat(ui.say('Dr Meera', "Lohdaitya's been hacked. It's walking to the old city."));
   }
@@ -58,6 +62,8 @@ export async function s1(g) {
   caption('');
   await ui.say('Vajrabahu', 'Engineer. Build me an arm.', { wait: !skipped });
   ui.showHud(true); ui.setDistance(30);
+  if (loh) loh.end();      // the landed giant and his crater go; the standing billboard takes over
+  g.world.lohShow(true);
   g.world.setThreat(30);
   audio.drum();
   const go = signal();

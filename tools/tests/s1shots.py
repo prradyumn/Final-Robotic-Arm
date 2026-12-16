@@ -1,6 +1,7 @@
 # Film the S1 cold open into S2 and S3: a screenshot every ~1.8 s, clicking through lines and buttons.
 import asyncio, os, pathlib, sys
-DIST = (pathlib.Path(__file__).resolve().parents[2] / 'dist' / 'index.html').as_uri()
+import sys as _sys; _sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / 'tools')); from serve import game_url
+DIST = game_url()  # the game served over local HTTP (JS modules do not run from file://)
 TIER = sys.argv[1] if len(sys.argv) > 1 else 'high'
 N = int(sys.argv[2]) if len(sys.argv) > 2 else 16
 from playwright.async_api import async_playwright

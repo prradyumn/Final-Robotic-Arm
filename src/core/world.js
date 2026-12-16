@@ -40,9 +40,10 @@ function haloPoints(items, size, opacity = 0.9) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(items.flatMap((i) => i.col.toArray()), 3));
   g.setAttribute('size', new THREE.Float32BufferAttribute(items.map((i) => i.size || size), 1));
   const m = new THREE.ShaderMaterial({
-    uniforms: { map: { value: HALO }, vh: { value: 720 }, opacity: { value: opacity }, t: { value: 0 } },
-    vertexShader: `attribute float size; attribute vec3 color; varying vec3 vC; uniform float vh; uniform float t;
-      void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+    uniforms: { map: { value: HALO }, vh: { value: 720 }, opacity: { value: opacity }, t: { value: 0 }, kick: { value: 0 } },
+    vertexShader: `attribute float size; attribute vec3 color; varying vec3 vC; uniform float vh; uniform float t; uniform float kick;
+      void main(){ vC = color; vec3 p = position; p.y += kick * 6.0 * sin(t * 38.0 + position.x * 0.9 + position.z * 0.4);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
         float flick = 0.94 + 0.06 * sin(t * 7.0 + position.x * 0.13 + position.z * 0.07);
         gl_PointSize = size * flick * projectionMatrix[1][1] * vh * 0.5 / -mv.z; }`,
     fragmentShader: `uniform sampler2D map; uniform float opacity; varying vec3 vC;
@@ -133,7 +134,7 @@ export class World {
     Object.values(rows).forEach((r) => { if (r.length > 6) { const m = r[Math.floor(r.length / 2)]; streaks.push({ p: [m.p[0], m.p[1], m.p[2]], c: '#ffcf8a', w: 260, len: 700, k: 0.22 }); } });
     root.add(this.haloSmall = haloPoints(small, 26, 0.95));
     root.add(this.haloBig = haloPoints(big, 200, 0.85));
-    root.add(this.streaks(streaks));
+    root.add(this.streakMesh = this.streaks(streaks));
     if (name === 'mandi') this.cartWheels(root);
     // Lohdaitya: the painted robot, standing far down the city as a giant billboard. The baked block
     // stand-in stays hidden; the eye halo follows the painting's eye.
@@ -295,6 +296,17 @@ export class World {
     this.stage.invalidate();
   }
 
+  // Show or hide the standing Lohdaitya (S1 hides him until he drops out of the sky).
+  lohShow(on) { if (this.lohS) this.lohS.visible = on; this.eye(null, on ? 420 : 0); }
+  // Move and size the red eye halo: p is a world Vector3 (or null to keep it), size in cm.
+  eye(p, size) {
+    if (this.eyeIdx == null || !this.haloBig) return;
+    const a = this.haloBig.geometry.attributes;
+    if (p) { a.position.setXYZ(this.eyeIdx, p.x, p.y, p.z); a.position.needsUpdate = true; }
+    if (size != null && a.size.getX(this.eyeIdx) !== size) { a.size.setX(this.eyeIdx, size); a.size.needsUpdate = true; }
+    this.stage.invalidate();
+  }
+
   tick(time) {
     if (!this.group.visible) return;
     this.t = time;
@@ -337,18 +349,23 @@ export class World {
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(height * aspect * 1.1, height * 0.28), new THREE.MeshBasicMaterial({ map: HALO, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.4;
     const g = new THREE.Group(); g.add(shadow, card); g.position.set(...pos);
+    // Roll (card.rotation.z) and squash (card.scale) also work on these cards: the Euler order applies
+    // the roll in the card's own plane before the Y billboard turn, and the card's origin is at the feet.
     let f = Math.floor(Math.random() * frames), last = 0;
     card.onBeforeRender = (r, scene, cam) => {
       // turn to face the camera around the vertical axis only (stays upright)
       const wp = g.getWorldPosition(new THREE.Vector3());
       card.rotation.y = Math.atan2(cam.position.x - wp.x, cam.position.z - wp.z);
-      const fg = scene.fog; if (fg && fg.isFogExp2) { mat.uniforms.fogColor.value.copy(fg.color); mat.uniforms.fogDensity.value = fg.density * fogScale; } else mat.uniforms.fogDensity.value = 0;
+      const fg = scene.fog; if (fg && fg.isFogExp2) { mat.uniforms.fogColor.value.copy(fg.color); mat.uniforms.fogDensity.value = fg.density * (g.userData.fogScale ?? fogScale); } else mat.uniforms.fogDensity.value = 0;
       const now = performance.now();
-      if (now - last > 1000 / fps) {
+      if (fps > 0 && now - last > 1000 / fps) {
         last = now; f = (f + 1) % frames;
         mat.uniforms.off.value.set((f % cols) / cols, 1 - (Math.floor(f / cols) + 1) / rows);
       }
     };
+    // fps <= 0: frames are chosen by the caller (deterministic, steps with the GSAP clock).
+    g.userData.frame = (n) => { f = n % frames; mat.uniforms.off.value.set((f % cols) / cols, 1 - (Math.floor(f / cols) + 1) / rows); };
+    if (fps <= 0) g.userData.frame(0);
     g.userData.setSheet = (url) => { if (!url) return; const t = this.sheet(url, cols, rows); mat.uniforms.map.value = t; mat.uniforms.rep.value = t.repeat; };
     this.stage.hold();             // sprites animate: keep the loop drawing while any exist
     g.userData.dispose = () => { this.stage.release(); g.parent && g.parent.remove(g); };
