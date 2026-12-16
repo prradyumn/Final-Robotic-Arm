@@ -131,15 +131,15 @@ export async function s10(g) {
     {
       inst: instReach,
       setup: async () => { rig.setMode('mk4', 8); rig.root.position.x = rootX + 3; const r = reach(8, 12); rig.ring(r.inner, r.outer); if (rig._ring) clipToMonitor(rig._ring.material); },
-      // the core is inside the 4 cm hole: folded as far as it goes, the hand still stops short of it
-      play: async (w) => { core.visible = true; core.position.copy(rig.planeToWorld(2.6, 1.5)); stage.invalidate(); w.set(4, 20, 3); const s = ik(8, 12, 5.5 * Math.cos(Math.PI / 6), 5.5 * Math.sin(Math.PI / 6)); if (s) await rig.set({ shoulder: s.shoulder, elbow: s.elbow, grip: 0 }, 1); await wait(800); },
+      // the core is inside the 4 cm hole: folded as far as it goes, the hand still hangs well above it
+      play: async (w) => { core.visible = true; core.position.copy(rig.planeToWorld(3, 0)); stage.invalidate(); w.set(4, 20, 3); const s = ik(8, 12, 7 * Math.cos(0.7), 7 * Math.sin(0.7)); if (s) await rig.set({ shoulder: s.shoulder, elbow: s.elbow, grip: 0 }, 1); await wait(800); },
       seen: '⚠ Core 3 cm from the shoulder · the hand can’t touch it',
       q: 'Vajrabahu stands right against the core. It is 3 cm from the shoulder, and the hand can’t touch it. What helps?',
       opts: ['A stronger shoulder servo', 'A longer forearm', 'Step back, so the core sits inside the reach ring'],
       key: 2,
       run: [async (w) => { w.set(4, 20, 3); await wait(1300); },
         async (w) => { rig.setMode('mk4', 8); rig.setLengths(8, 14); rig.ring(6, 22); w.set(6, 22, 3); await wait(1800); rig.setLengths(8, 12); rig.ring(4, 20); w.set(4, 20, 3); },
-        async (w) => { w.set(4, 20, 10); await gsap.to(core.position, { x: rig.planeToWorld(10, 1.5).x, duration: 1, onUpdate: () => stage.invalidate() }); const s = ik(8, 12, 10, 1.5); await rig.set({ shoulder: s.shoulder, elbow: s.elbow, grip: 45 }, 1); }],
+        async (w) => { w.set(4, 20, 10); await gsap.to(core.position, { x: rig.planeToWorld(10, 0).x, duration: 1, onUpdate: () => stage.invalidate() }); const s = ik(8, 12, 10, 0); await rig.set({ shoulder: s.shoulder, elbow: s.elbow, grip: 45 }, 1); }],
       why: ['Strength doesn’t change reach. Still out of range.', 'A longer forearm makes the hole bigger: 14 − 8 = 6 cm.', ''],
       fixed: 'Core 10 cm from the shoulder: inside the 4–20 cm ring.',
       hints: ['Look at the reach ring.', 'Is 3 cm inside the shaded ring?', 'Remember S6: the ring has a hole in the middle.'],
