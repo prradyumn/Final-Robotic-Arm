@@ -147,6 +147,8 @@ export async function s10(g) {
     },
   ];
   const core = new THREE.Mesh(new THREE.SphereGeometry(1.2, 32, 16), new THREE.MeshStandardMaterial({ color: 0xf0644a, emissive: 0xf0644a, emissiveIntensity: 1.2 }));
+  // a marker in the feed: drawn on top, so the folded arm never hides where the core is
+  core.material.depthTest = false; core.renderOrder = 5;
   core.visible = false; g.set.add(core);
   const rootX = rig.root.position.x;
 

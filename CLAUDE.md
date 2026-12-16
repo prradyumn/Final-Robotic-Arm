@@ -86,3 +86,5 @@ An interactive Grade 9 SKAI mission game (ConveGenius) built from a 22-page brie
 - The fault-4 reach ring is clipped to the monitor (material `clippingPlanes` + `renderer.localClippingEnabled`), cleared at the end.
 - `twinNerve(g, { lens, card })` opens the funny-bone lens small inside the monitor in S10 so the robot stays in view.
 - Tests select choices with `.decide .choice`.
+- The monitor lives in `#app` just before `#gl`, never in `#plate` (the plate is scaled 1.12 and drifts for parallax). Monitor and strip are anchored to the centre (`calc(50% - 616px)`) so they stay on the rig on wide windows; the ring clip is measured from the DOM rects.
+- Fault 4: the rig shifts 3 cm right (restored at the end) so the folded arm stays in the feed; the core is drawn on top (`depthTest: false`). `rig.ring()` positions in root-local space.
