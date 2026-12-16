@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { CONFIG, moment, servoAngle, SHEET_ASPECT } from '../config.js';
 import { h } from '../core/ui.js';
 import { wait, shuffle, ik, signal, crate, block, ibeam, clinic } from './common.js';
+import { twinMoment, twinSignal } from './twin.js';
 
 // ---------------------------------------------------------------- S7 Lift the beam: Mk3
 function meter(ui) {
@@ -148,6 +149,7 @@ export async function s7(g) {
   gsap.ticker.remove(follow);
   M.remove(); formula.remove(); distPin.remove();
   spots.forEach((s) => { s.b.remove(); ui.pinned = ui.pinned.filter((q) => q !== s.p); });
+  await twinMoment(g);   // the same rule at your own shoulder
   await g.ceremony('shoulder');
   rig.sweep();
   await ui.levelUp('Mk3');
@@ -162,9 +164,8 @@ export async function s8(g) {
   const { ui, ev, rig, audio, A } = g;
   await ui.transition(() => {
     g.clearSet();
-    rig.root.visible = false; g.bench.visible = false;
-    g.setPlate(A.lab, { blur: 12, dim: 0.35 });
     ui.setMk('Mk3', '3 DOF · strong');
+    return g.backdrop();
   });
   const NS = 'http://www.w3.org/2000/svg';
   const svg = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
@@ -330,7 +331,7 @@ const PICK = { x: 11.0, y: -4.8 };  // 12 cm from the shoulder
 const DROP = { x: 14.6, y: 6.5 };   // 16 cm from the shoulder (clinic roof)
 export async function s9(g) {
   const { ui, ev, rig, stage, audio, A } = g;
-  await ui.transition(() => { g.clearSet(); rig.root.visible = false; g.bench.visible = false; g.setPlate(A.lab, { blur: 12, dim: 0.35 }); ui.setMk('Mk3', '4 DOF · being wired'); });
+  await ui.transition(() => { g.clearSet(); ui.setMk('Mk3', '4 DOF · being wired'); return g.backdrop(); });
   const steps = ['A · Chain', 'B · Wire', 'C · Map', 'D · Run'].map((t) => h('span', { class: 'chip', style: 'font-family:Nunito;font-weight:800;height:38px' }, t));
   const stepper = h('div', { style: 'position:absolute;left:40px;bottom:40px;display:flex;gap:6px' }, steps);
   ui.cardLayer.append(stepper);
@@ -375,6 +376,7 @@ export async function s9(g) {
   }
   ev.event('chain_ordered', { attempts: aTries });
   audio.good(); await wait(500); await cardA.close();
+  await twinSignal(g);   // brain → nerve → muscle
 
   // B · wire the shoulder (base is the worked example)
   stepOn(1);
@@ -394,9 +396,27 @@ export async function s9(g) {
     lab(x + (x < 200 ? 34 : x > 600 ? -50 : x < 400 ? -30 : 30), y + 4, k.replace('LX', 'L-X').replace('LY', 'L-Y').replace('RX', 'R-X').replace('RY', 'R-Y'));
   }
   const wire = (a, b, color = '#1FA898', dash) => { const [x1, y1] = PINS[a], [x2, y2] = PINS[b]; const p = sv('path', { d: `M${x1} ${y1} C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`, stroke: color, 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round' }); if (dash) p.setAttribute('stroke-dasharray', '8 6'); wires.append(p); const L = p.getTotalLength ? 600 : 0; p.style.strokeDasharray = dash ? '8 6' : `${L}`; if (!dash) gsap.fromTo(p, { strokeDashoffset: L }, { strokeDashoffset: 0, duration: 0.7 }); return p; };
+  // Sparks where a wire seats on a pin: a white-hot flash and a spray of short streaks (red fizzle + smoke when wrong).
+  const spark = (k, bad = false, delay = 0) => gsap.delayedCall(delay, () => {
+    const [x, y] = PINS[k], gS = sv('g', { style: 'pointer-events:none' }); board.append(gS);
+    const flash = sv('circle', { cx: x, cy: y, r: 6, fill: bad ? '#ff6a4a' : '#fff6d8' }); gS.append(flash);
+    gsap.fromTo(flash, { attr: { r: 4 }, opacity: 1 }, { attr: { r: bad ? 16 : 22 }, opacity: 0, duration: 0.35, ease: 'power2.out' });
+    for (let i = 0; i < (bad ? 6 : 12); i++) {
+      const a = Math.random() * Math.PI * 2, d = 18 + Math.random() * 34, l = sv('line', { x1: x, y1: y, x2: x, y2: y, stroke: bad ? '#ff5a3a' : (i % 3 ? '#FFC83D' : '#fffbe8'), 'stroke-width': 2.2, 'stroke-linecap': 'round' });
+      gS.append(l);
+      const ex = x + Math.cos(a) * d, ey = y + Math.sin(a) * d + 10;   // they fall a little
+      gsap.fromTo(l, { attr: { x1: x, y1: y, x2: x, y2: y }, opacity: 1 }, { attr: { x1: x + Math.cos(a) * d * 0.6, y1: y + Math.sin(a) * d * 0.6 + 4, x2: ex, y2: ey }, opacity: 0, duration: 0.3 + Math.random() * 0.25, ease: 'power2.out' });
+    }
+    if (bad) for (let i = 0; i < 3; i++) {
+      const c = sv('circle', { cx: x, cy: y, r: 5, fill: 'rgba(120,120,130,.55)' }); gS.append(c);
+      gsap.to(c, { attr: { cy: y - 30 - i * 10, cx: x + (i - 1) * 8, r: 11 }, opacity: 0, duration: 1 + i * 0.2, ease: 'sine.out' });
+    }
+    audio.snap();
+    gsap.delayedCall(1.4, () => gS.remove());
+  });
   const cardB = ui.customCard(h('div', { style: 'width:820px' }, h('h2', {}, 'Wire the shoulder'), h('p', { id: 'wtxt' }, 'Watch Dr Meera wire the base first.'), board));
   await wait(600);
-  wire('LX', 'A0'); await wait(700); wire('D3', 'Base'); await wait(500);
+  wire('LX', 'A0'); spark('LX'); spark('A0', false, 0.45); await wait(700); wire('D3', 'Base'); spark('D3'); spark('Base', false, 0.45); await wait(500);
   wire('RX', 'A2', '#8E93B8', true); wire('RY', 'A3', '#8E93B8', true); wire('D6', 'Elbow', '#8E93B8', true); wire('D9', 'Gripper', '#8E93B8', true);
   await ui.say('Dr Meera', 'Left stick X to A0, Nano D3 to the base servo. Your turn: the shoulder.');
   cardB.el.querySelector('#wtxt').textContent = 'Tap a pin, then the pin it connects to. Make the two shoulder wires.';
@@ -415,8 +435,8 @@ export async function s9(g) {
     pinEls[first].setAttribute('fill', '#FFC83D'); first = null;
     const match = need.find((n) => (n[0] === pair[0] && n[1] === pair[1]) || (n[0] === pair[1] && n[1] === pair[0]));
     bTries++;
-    if (match && !made.includes(match)) { wire(match[0], match[1]); made.push(match); audio.good(); }
-    else { const p = wire(pair[0], pair[1], '#F0644A'); audio.soft(); ui.toast('Wrong pin: the shoulder servo stays still.'); gsap.to(p, { opacity: 0, delay: 1.2, onComplete: () => p.remove() }); if (await g.fail()) break; }
+    if (match && !made.includes(match)) { wire(match[0], match[1]); spark(match[0]); spark(match[1], false, 0.45); made.push(match); audio.good(); }
+    else { const p = wire(pair[0], pair[1], '#F0644A'); spark(pair[1], true, 0.35); audio.soft(); ui.toast('Wrong pin: the shoulder servo stays still.'); gsap.to(p, { opacity: 0, delay: 1.2, onComplete: () => p.remove() }); if (await g.fail()) break; }
   }
   ev.event('wiring_correct', { attempts: bTries });
   await wait(700); await cardB.close();

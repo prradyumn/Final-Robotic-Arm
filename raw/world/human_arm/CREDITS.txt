@@ -1,0 +1,28 @@
+HUMAN ARM — SOURCES AND COMMERCIAL REUSE
+
+MPFB 2 / MakeHuman Community, HM08 base body mesh, young-adult shape
+targets, upper/lower-arm shape targets, original UV layout, game-engine
+skin-weight data used as a starting point, and fingernail paint mask.
+CC0 1.0 Universal, including commercial reuse.
+Source revision 232321450cb8f1090efb30dd70465c6749dc94d6.
+https://github.com/makehumancommunity/mpfb2/tree/232321450cb8f1090efb30dd70465c6749dc94d6/src/mpfb/data
+https://github.com/makehumancommunity/mpfb2/blob/232321450cb8f1090efb30dd70465c6749dc94d6/LICENSE.md
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Henry Gray, Anatomy of the Human Body, 20th U.S. edition, 1918.
+Public-domain illustrations and descriptive anatomy used as reference.
+https://commons.wikimedia.org/wiki/File:Arm_shoulder_gray.png
+https://commons.wikimedia.org/wiki/File:Gray205_left_scapula_lateral_view_-_Glenoid_tubercles.png
+https://commons.wikimedia.org/wiki/File:Collum_anatomicum_humeri.PNG
+https://en.wikipedia.org/wiki/Radius_(bone)
+https://en.wikipedia.org/wiki/Humeroulnar_joint
+
+Original for this project: retargeted arm skin, anatomy meshes, bottle,
+game skeleton and animation, surface texture artwork, shading, and the
+rendered pose sheet. The pose sheet uses system-font glyphs rendered to
+pixels. Font files and reference images are absent from the asset.
+
+Asset built and rendered with Blender. File checked using the Khronos
+glTF Validator. Software and validator code are absent from the asset.
+https://www.blender.org/
+https://github.com/KhronosGroup/glTF-Validator

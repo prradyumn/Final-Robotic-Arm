@@ -34,6 +34,13 @@ function woodTexture() {
   return t;
 }
 
+const rgb = (c) => ({ r: c.r, g: c.g, b: c.b });
+// Single-painting characters that talk through the sprite puppet (see world.sprite): face points in the
+// picture's uv (v up), measured on the 258 x 720 painting.
+const PUPPETS = {
+  vajra_34: { who: 'Vajrabahu', rig: { mouth: [0.62, 0.8306, 0.07, 0.0069], eyes: [[0.5426, 0.8785, 0.04, 0.009], [0.688, 0.8785, 0.036, 0.009]], lid: 0.0145, neck: [0.581, 0.78], px: [258, 720] } },
+};
+
 export class Game {
   constructor({ stage, rig, ui, audio, speech, ev, A }) {
     Object.assign(this, { stage, rig, ui, audio, speech, ev, A });
@@ -51,13 +58,18 @@ export class Game {
     this.world = new World(stage, A);
     this.sprites = [];
     // Whoever is speaking animates: Meera's talk loop plays for the length of her line.
+    // Vajrabahu (a single painting) talks through the sprite puppet; every speaker's portrait bobs with the voice.
     ui.onSay = (who, ms) => {
+      this.speaker = who; this.speakUntil = performance.now() + ms;
+      this.audio.duckMusic(ms / 1000);
       const m = this.cast && this.cast.meera;
       if (!m || who !== 'Dr Meera' || !A.sheet_meera_talk) return;
       m.userData.setSheet(A.sheet_meera_talk);
-      clearTimeout(this._talkT);
-      this._talkT = setTimeout(() => m.userData.setSheet(A.sheet_meera_idle), ms);
+      const tok = (this._talkTok = (this._talkTok || 0) + 1);
+      Promise.all([new Promise((r) => setTimeout(r, Math.min(ms, 2500))), ui.speech.whenDone()])   // as long as her recorded line
+        .then(() => { if (this._talkTok === tok) m.userData.setSheet(A.sheet_meera_idle); });
     };
+    gsap.ticker.add((t) => this.puppets(t));
     this.lights = stage.scene.children.filter((o) => o.isLight);
     this.lightsDay = this.lights.map((l) => ({ l, i: l.intensity, c: l.color.clone(), p: l.position.clone() }));
     this.ui.hintBtn.onclick = () => this.useHint();
@@ -167,7 +179,7 @@ export class Game {
   setPlate(url, { blur = 0, dim = 0 } = {}) {
     if (url && this.inWorld) this.leaveWorld();
     // Outdoor monsoon scenes get rain; indoor ones stay dry.
-    this.rain(!!url && [this.A.s4_mandi, this.A.s7_rickshaw, this.A.s9_clinic, this.A.s10_gate, this.A.gate_clean, this.A.s11_ghat, this.A.ghat_clean].includes(url));
+    this.rain(!!url && (this.dayK || 0) < 0.75 && [this.A.s4_mandi, this.A.s7_rickshaw, this.A.s9_clinic, this.A.s10_gate, this.A.gate_clean, this.A.s11_ghat, this.A.ghat_clean].includes(url));
     this.plate.style.backgroundImage = url ? `url(${url})` : 'none';
     this.plate.style.filter = `blur(${blur}px) brightness(${1 - dim})`;
   }
@@ -179,9 +191,34 @@ export class Game {
     if (this.noWorld) { this.setPlate(this.A.lab, { blur, dim }); return Promise.resolve(false); }
     return this.enterWorld('mandi').then((ok) => {
       if (!ok) { this.noWorld = true; this.setPlate(this.A.lab, { blur, dim }); }
-      else this.mood('lab');
+      else { this.mood('lab'); this.world.blur(Math.min(3, blur * 0.4)); }   // the street goes soft behind the bench
       return ok;
     });
+  }
+  // Night → dawn (k 0..1, set per screen from config DAWN): the world's sky, rain and lights, a warm wash
+  // over everything, warmer and brighter fill on the arm; the rain sound stops with the rain.
+  dawn(k, dur = 3) {
+    this.dayK = k;
+    this.world.timeOfDay(k, dur);
+    gsap.to('#dawn', { opacity: 0.55 * k, duration: Math.max(0.01, dur), ease: 'sine.inOut' });
+    if (this.inWorld) this.dayLights(dur);
+    if (k >= 0.75) { this.audio.rain(false); if (this.raining) this.rain(false); }
+  }
+  dayLights(dur = 0) {
+    const k = this.dayK || 0, [hemi, key] = this.lights;
+    if (hemi) { gsap.to(hemi, { intensity: 0.35 + 0.5 * k, duration: Math.max(0.01, dur) }); gsap.to(hemi.color, { ...rgb(new THREE.Color(0x7d88c8).lerp(new THREE.Color(0xe0b8a0), k)), duration: Math.max(0.01, dur) }); }
+    if (key) gsap.to(key.color, { ...rgb(new THREE.Color(0xffc98a).lerp(new THREE.Color(0xffd8b0), k)), duration: Math.max(0.01, dur) });
+  }
+  // Card screens (S8, S9 wiring): the workshop stays behind the cards — Meera's cart in the 3D mandi, soft,
+  // dimmed, Lohdaitya still on the skyline. The painted lab only if the world can't load.
+  async backdrop() {
+    const ok = await this.lab({ blur: 12, dim: 0.35 });
+    this.rig.root.visible = false;
+    if (!ok) return;
+    this.meera();
+    this.world.blur(3.2, 0);
+    this.focus(true);
+    this.stage.cut({ pos: [90, 14, 430], look: [-40, -5, 18], fov: 36 });
   }
   // Two looks for the street: 'street' (the full night mandi) and 'lab' (the workbench moments: the district
   // dims so the lamp-lit arm on the bench is the brightest thing on screen). Screens set the haze themselves.
@@ -234,11 +271,13 @@ export class Game {
     if (this.stage.bloom) { this.stage.bloom.threshold = 1.6; this.stage.bloom.strength = 0.45; }
     this.world.show(name, opts);
     this.world.setThreat(this.km);
+    this.dayLights(0);
     return true;
   }
   leaveWorld() {
     if (!this.inWorld) return;
     this.inWorld = null;
+    this.world.blur(0, 0);
     this.world.hide();
     this.sprites.forEach((s) => s.userData.dispose());
     this.sprites = []; this.cast = {};
@@ -264,15 +303,36 @@ export class Game {
     if (key && this.cast[key]) return this.cast[key];
     const url = this.A['sheet_' + sheet] || this.A[sheet];
     if (!url) return null;
-    const s = this.world.sprite(url, opts);
+    const s = this.world.sprite(url, PUPPETS[sheet] ? { ...opts, puppet: PUPPETS[sheet].rig } : opts);
+    if (PUPPETS[sheet]) s.userData.who = PUPPETS[sheet].who;
     this.world.group.add(s);
     this.sprites.push(s);
     if (key) this.cast[key] = s;
     return s;
   }
 
+  // Puppets: the jaw follows the speaker's voice, a blink every few seconds, the head drifts a little.
+  puppets(t) {
+    const talkNow = this.speaker && performance.now() < (this.speakUntil || 0);
+    let lvl = this.ui.speech.level(t);
+    if (talkNow && !lvl && !this.audio.on) lvl = Math.max(0, 0.3 + 0.45 * Math.sin(t * 15) * Math.sin(t * 4.1));   // sound off: still talks while the line shows
+    const face = this.ui.say_ && this.ui.say_.querySelector('.face');
+    if (face) face.style.transform = talkNow || lvl ? `translateY(${(-2 * lvl).toFixed(2)}px) scale(${(1 + 0.03 * lvl).toFixed(3)})` : '';
+    if (!this.cast) return;
+    for (const s of Object.values(this.cast)) {
+      const u = s && s.userData.puppet; if (!u || !s.parent) continue;
+      const D = s.userData, mine = D.who === this.speaker && (talkNow || lvl > 0);
+      u.uOpen.value += ((mine ? lvl : 0) - u.uOpen.value) * 0.55;
+      if (D.nextBlink == null) D.nextBlink = t + 1.5 + Math.random() * 3;
+      if (t > D.nextBlink) { D.blinkAt = t; D.nextBlink = t + 2.4 + Math.random() * 3.6; }
+      const bt = t - (D.blinkAt ?? -9);
+      u.uBlink.value = bt < 0.17 ? Math.sin((bt / 0.17) * Math.PI) : 0;
+      u.uTilt.value = 0.02 * Math.sin(t * 0.55 + 1.3) + (mine ? 0.014 * Math.sin(t * 2.2) : 0);
+    }
+  }
+
   // Task views: vignette in, rain out (it reads as noise over a precise task).
-  focus(on = true) { this.vign.classList.toggle('on', on); if (this.world && this.world.rain) { this.world.rain.visible = !on && !!this.inWorld; this.stage.invalidate(); } }
+  focus(on = true) { this.vign.classList.toggle('on', on); if (this.world && this.world.rain) { this.world.rain.visible = !on && !!this.inWorld && !this.world.rainStopped; this.stage.invalidate(); } }
   clearSet() {
     this.focus(false);
     this.set.clear();
@@ -305,6 +365,7 @@ export class Game {
   // Lohdaitya stomps: a deep boom, the world shakes, the distance bar flinches. Every 5 km he gains.
   stomp() {
     this.audio.stomp();
+    if (this.inWorld) this.world.stride();   // the skyline robot takes a step
     this.stage.shake(0.6, 0.7);
     this.ui.hudHit();
     if (this.stage.reduced) return;
@@ -354,7 +415,8 @@ export class Game {
   async fail() {
     const H = this.hints;
     if (!H) return false;
-    if (!H.used) this.ui.coach(this.ui.hintBtn, { key: 'hint', place: 'below', r: 46, text: 'Stuck? Tap Hint for a clue. You get three, each one a bit bigger.' });
+    // Shown once per game, and it steps aside by itself after a few seconds (it dims the whole screen).
+    if (!H.used) { const c = this.ui.coach(this.ui.hintBtn, { key: 'hint', place: 'below', r: 46, text: 'Stuck? Tap Hint for a clue. You get three, each one a bit bigger.' }); setTimeout(() => c.done(), 6000); }
     if (H.used >= 3 && ++H.failsAfter3 >= 1 && H.assist) {
       this.ev.assisted(this.ev.data.screen);
       this.ev.event('assisted');

@@ -116,7 +116,7 @@ export class Stage {
 
   tick() {
     const now = performance.now();
-    const animating = gsap.globalTimeline.getChildren(true, true, false).some((t) => t.isActive());
+    const animating = gsap.globalTimeline.getChildren(true, true, false).some((t) => t.isActive() && t.data !== 'lens');   // the arm lens renders itself
     if (!(this.dirty || this.live || animating)) return;
     if (this.minFrame && now - this.last < this.minFrame) return;
     this.last = now;

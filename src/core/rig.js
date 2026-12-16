@@ -407,7 +407,7 @@ export class Rig {
     }
     this._ring.visible = true;
     const s = this.shoulderWorld();
-    this._ring.position.set(s.x, s.y, s.z - 2.2);
+    this._ring.position.copy(this.root.worldToLocal(new THREE.Vector3(s.x, s.y, s.z - 2.2)));
     return gsap.to(this._ringState, {
       inner: Math.max(inner, 0.05), outer, duration: 0.3, ease: 'power2.out',
       onUpdate: () => {

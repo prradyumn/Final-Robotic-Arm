@@ -42,5 +42,8 @@ export const SCREENS = [
   { id: 's13', t: 1770, title: 'Kit handoff', phase: 'Reflect' },
 ];
 
+// The night turns to dawn across the mission (0 storm-black → 1 sunrise): rain stops by 0.75, the lane's lights go out from 0.55.
+export const DAWN = { s1: 0, s2: 0, s3: 0, s4: 0, s5: 0.05, s6: 0.12, s7: 0.2, s8: 0.28, s9: 0.36, s10: 0.5, s11: 0.72, s12: 0.88, s13: 1 };
+
 // Frame aspect (width / height) of each Ludo sprite sheet cell; filled in by tools/process.py output.
 export const SHEET_ASPECT = { anaya_wave: 0.64, vajra_flex: 0.571 };

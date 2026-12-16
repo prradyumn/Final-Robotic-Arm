@@ -6,3 +6,5 @@ raw/world/*_raw.glb
 __pycache__/
 *.blend1
 .DS_Store
+raw/world/human_arm/human_arm_raw.glb
+raw/world/human_arm/human_arm_prepack.glb

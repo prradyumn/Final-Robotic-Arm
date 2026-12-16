@@ -1,0 +1,28 @@
+{
+  "per_mesh": {
+    "ARM_skin": 4686,
+    "BONE_clavicle": 312,
+    "BONE_scapula": 1014,
+    "BONE_humerus": 1724,
+    "BONE_ulna": 750,
+    "BONE_radius": 690,
+    "BONE_hand": 2640,
+    "CART_shoulder": 268,
+    "CART_elbow": 288,
+    "CART_radioulnar": 156,
+    "CART_wrist": 156,
+    "MUS_deltoid": 792,
+    "MUS_biceps": 720,
+    "MUS_brachialis": 312,
+    "MUS_triceps": 792,
+    "MUS_forearm_flexors": 1248,
+    "MUS_forearm_extensors": 1248,
+    "NERVE_ulnar": 464,
+    "PROP_bottle": 588
+  },
+  "total": 18848,
+  "materials": 8,
+  "skin_nonmanifold_edges": 0,
+  "skin_nonquad_faces": 0,
+  "max_influences": 4
+}

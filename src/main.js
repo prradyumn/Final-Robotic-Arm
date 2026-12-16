@@ -5,12 +5,14 @@ import { UI, h } from './core/ui.js';
 import { Audio, Speech } from './core/audio.js';
 import { Evidence } from './core/log.js';
 import { Game } from './core/game.js';
-import { SCREENS } from './config.js';
+import { SCREENS, DAWN } from './config.js';
 import { s1, s2, s3, s4, s5, s6 } from './screens/act1.js';
 import { s7, s8, s9 } from './screens/act3.js';
 import { s10, s11, s12, s13 } from './screens/act4.js';
 import { lohdaityaEntry, preloadEntry } from './core/entry.js';
 import { installQA, pendingQAJump } from './core/qa.js';
+import { Lens } from './core/human.js';
+import * as TWIN from './screens/twin.js';
 
 // Every image in src/assets, by file name. Adding art: put the file in src/assets and list it here
 // (tools/process.py output names). Art that is not listed degrades to simpler layers, never a crash.
@@ -85,6 +87,7 @@ async function play(fromId) {
   for (let i = Math.max(0, start); i < SCREENS.length; i++) {
     const s = SCREENS[i];
     grade(s.phase);
+    g.dawn(DAWN[s.id] ?? 0, i === start ? 0 : 3);
     if (s.phase !== lastPhase) {
       lastPhase = s.phase;
       const acts = [...new Set(SCREENS.map((x) => x.phase))];
@@ -129,7 +132,7 @@ function title() {
       h('p', {}, 'Navnagar needs its hero back. You are his engineer.'),
       h('div', { style: 'display:flex;flex-direction:column;gap:14px;align-items:center' }, name, sound, h('div', { style: 'display:flex;gap:14px' }, resume, start), night),
       h('p', { style: 'font-size:13px;margin-top:26px' }, 'Keyboard works everywhere · Read-aloud on every line · Teacher menu: Ctrl+Shift+T · QA level jump: Q'),
-      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 8 · 3D LOHDAITYA · 16 DEC'),
+      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 10 · ARM PARALLELS · 16 DEC'),
     ));
   scr.style.backgroundImage = `radial-gradient(ellipse at center, rgba(35,40,74,.55), rgba(11,13,28,.95)), url(${A.s1_lohdaitya || A.lab})`;
   scr.style.backgroundSize = 'cover';
@@ -141,6 +144,27 @@ function title() {
     stage.cut({ pos: [160, 420, 1050], look: [0, 40, -700], fov: 44 });
     drift = gsap.to(stage.camera.position, { x: -120, y: 300, z: 760, duration: 22, ease: 'sine.inOut', yoyo: true, repeat: -1, onUpdate: () => stage.invalidate() });
   });
+}
+// Dev: #armlens opens only the human-arm lens, for look-dev (window.__lens drives it).
+async function armLensDev() {
+  const lens = new Lens(ui.overlay, { high: stage.high });
+  window.__lens = lens;
+  await lens.load();
+  lens.open({ x: 760, y: 150, size: 420 });
+  await lens.frame({ x: 0.33, y: 0, z: 0, dist: 1.75 }, 0);
+  window.__lensReady = true;
+}
+// Dev: #twin-dof | -reach | -moment | -signal | -nerve runs one human-arm comparison on a plain set.
+async function twinDev(which) {
+  g.clearSet();
+  if (which === 'signal' || which === 'nerve') await g.backdrop(); else { await g.lab({ blur: 5 }); g.meera(); }
+  rig.setMode('mk4', 8); rig.set({ base: 0, shoulder: 35, elbow: -45, grip: 10 });
+  ui.setMk(which === 'dof' ? 'Rig' : which === 'reach' ? 'Mk2' : which === 'moment' ? 'Mk2' : 'Mk3', '');
+  if (which !== 'signal' && which !== 'nerve') { rig.root.visible = true; g.focus(true); stage.cut({ pos: [-17, 17, 40], look: [4, 9, 0], fov: 30 }); }
+  const run = { dof: () => TWIN.twinDOF(g, { pos: [-17, 17, 40], look: [4, 9, 0], fov: 30 }), reach: () => TWIN.twinReach(g), moment: () => TWIN.twinMoment(g), signal: () => TWIN.twinSignal(g), nerve: () => TWIN.twinNerve(g) }[which];
+  window.__twinReady = true;
+  await run();
+  window.__twinDone = true;
 }
 // Dev: #lohentry plays only Lohdaitya's S1 entry in the night mandi, for fast iteration.
 // With ?step it waits for window.__lohGo() and hands the timeline to the test, which drives the clock.
@@ -163,7 +187,9 @@ function qaStart(id, sound) {
   if (sound && !audio.on) { audio.toggle(); ui.soundBtn.classList.remove('off'); speech.enabled = true; }
   if (id === 'title') title();
   else if (id === 'lohentry') lohEntryDev();
+  else if (id === 'armlens') armLensDev();
+  else if (id.startsWith('twin-')) twinDev(id.slice(5));
   else play(id);
 }
 loadArm().then(() => { rig.attachLooks(); stage.invalidate(); })
-  .finally(() => { if (!pendingQAJump(qaStart)) location.hash === '#lohentry' ? lohEntryDev() : title(); });
+  .finally(() => { if (!pendingQAJump(qaStart)) location.hash === '#lohentry' ? lohEntryDev() : location.hash === '#armlens' ? armLensDev() : location.hash.startsWith('#twin-') ? twinDev(location.hash.slice(6)) : title(); });

@@ -1,0 +1,18 @@
+{
+  "units": "metres",
+  "shoulder_to_elbow": 0.3,
+  "elbow_to_wrist": 0.26,
+  "wrist_to_middle_fingertip": 0.190105,
+  "wrist_to_grip_centre": 0.07,
+  "elbow_to_biceps_insertion_along_forearm": 0.045,
+  "elbow_to_biceps_insertion_3d": 0.050448,
+  "shoulder_to_grip_rest": 0.617969,
+  "bottle_water_mass_kg": 0.5,
+  "bottle_weight_newtons": 4.9,
+  "shoulder_to_grip_hanging_elbow_90": 0.43535,
+  "relaxed_circumference": {
+    "upper_arm": 0.34857,
+    "forearm": 0.29951,
+    "wrist": 0.1789
+  }
+}

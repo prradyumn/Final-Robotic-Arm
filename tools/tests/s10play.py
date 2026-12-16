@@ -12,7 +12,7 @@ async def main():
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(DIST + '#s10'); await pg.wait_for_timeout(1200)
         await pg.locator('#title button.btn').first.click()
-        ch = pg.locator('.card .choice'); await ch.first.wait_for(timeout=60000); await pg.wait_for_timeout(800)
+        ch = pg.locator('.decide .choice'); await ch.first.wait_for(timeout=60000); await pg.wait_for_timeout(800)
         await pg.screenshot(path='/tmp/s10_a.jpg', type='jpeg', quality=72)
         bb = await ch.nth(1).bounding_box(); await pg.mouse.click(bb['x']+bb['width']/2, bb['y']+bb['height']/2)
         await pg.wait_for_timeout(2300)

@@ -398,6 +398,7 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
 
   return {
     skipped,
+    robot: R3 ? { R3, group: loh, shadow } : null,   // S1's hero beat moves and animates him after the landing
     end() {
       loh.userData.dispose();
       crater.removeFromParent(); crater.geometry.dispose(); crater.material.dispose(); craterT.dispose();

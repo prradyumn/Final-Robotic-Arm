@@ -5,6 +5,8 @@ import { CONFIG, reach } from '../config.js';
 import { h } from '../core/ui.js';
 import { wait, shuffle, ik, signal, inhaler, block } from './common.js';
 import { lohdaityaEntry, preloadEntry } from '../core/entry.js';
+import { flashback, heroBeat } from '../core/herobeat.js';
+import { twinDOF, twinReach, preloadArm } from './twin.js';
 
 const layered = (A, base, clean, fig, anim, extra = {}) =>
   A[clean] && A[fig] ? [{ img: A[clean], depth: 0.25 }, { img: A[fig], depth: 0.9, anim, ...extra }] : [{ img: A[base], depth: 0.3, anim: 'breathe' }];
@@ -51,17 +53,25 @@ export async function s1(g) {
     setTimeout(() => { audio.drum(); stage.shake(0.8, 0.5); }, 1200);
     await beat(ui.say('Dr Meera', "Lohdaitya's been hacked. It's walking to the old city."));
   }
+  // The memory of the bridge, then the present: his dead arm, Lohdaitya looming over the lane (core/herobeat.js).
+  let hero = null;
   if (!skipped) {
+    const out = await flashback(g, beat, caption);
     vajra.visible = true;
-    stage.cut({ pos: [75, -62, 40], look: [-45, 5, -330], fov: 31 });
-    caption('He held up the falling bridge until the bus got off. His right arm will never lift again.');
-    await beat(stage.shot({ pos: [45, -66, -40], look: [-45, 12, -330], fov: 29 }, 5.5, 'sine.inOut'));
+    hero = heroBeat(g, { robot: loh && loh.robot, vajra, caption });
+    if (out) out();
+    if (!skipped) await hero.play(beat);
   }
-  if (skipped) { vajra.visible = true; stage.cut({ pos: [45, -66, -40], look: [-45, 12, -330], fov: 29 }); caption(''); }
+  if (skipped) {
+    vajra.visible = true;
+    hero = hero || heroBeat(g, { robot: loh && loh.robot, vajra, caption });
+    hero.settle();
+  }
   skip.remove();
   caption('');
   await ui.say('Vajrabahu', 'Engineer. Build me an arm.', { wait: !skipped });
   ui.showHud(true); ui.setDistance(30);
+  if (hero) hero.stop();
   if (loh) loh.end();      // the landed giant and his crater go; the standing billboard takes over
   g.world.lohShow(true);
   g.world.setThreat(30);
@@ -137,6 +147,7 @@ export async function s2(g) {
 const HERO3 = { pos: [-17, 17, 40], look: [4, 9, 0], fov: 30 };
 export async function s3(g) {
   const { ui, ev, rig, stage, audio, A } = g;
+  preloadArm();   // the human arm for the comparison at the end
   await ui.transition(async () => {
     g.clearSet();
     const world = await g.lab({ blur: 5 });
@@ -223,6 +234,7 @@ export async function s3(g) {
   ui.addLog('S3 · rig', '4 joints, 4 DOF: base, shoulder, elbow, gripper.', 'ok');
   await wait(2200);
   def.close(); ui.clearTray(); ui.clearPins();
+  await twinDOF(g, HERO3);   // the same count on a human arm
 }
 
 // ---------------------------------------------------------------- S4 Mk1 field test
@@ -537,4 +549,5 @@ export async function s6(g) {
   await ui.say('Vajrabahu', "That bend. That's what I had.");
   ui.toast('The kit uses 8 cm.', 2600);
   await wait(1600);
+  await twinReach(g);   // where a human elbow sits, and which way it bends
 }

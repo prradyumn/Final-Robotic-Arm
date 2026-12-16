@@ -12,6 +12,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 const URL_GLB = new URL('../assets/lohdaitya.glb', import.meta.url).href;
 export const LOH_SCALE = 200;   // model units (body ~10 tall) → cm: a ~20 m giant, the painted sprite's size
 let cache = null;
+const X_AXIS = new THREE.Vector3(1, 0, 0), Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 export function preloadLoh() {
   if (!cache) cache = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(URL_GLB).catch((e) => { console.warn('lohdaitya.glb', e); cache = null; return null; });
@@ -50,6 +51,12 @@ export class Loh3D {
       this.actions[clip.name] = a;
     }
     this.eyeBone = root.getObjectByName('eye');
+    // Bones driven on top of the clips (head scan, claw flex): their rest pose is restored before each sample.
+    const bone = (n) => root.getObjectByName(n) || root.getObjectByName(n.replace(/\./g, ''));
+    this.headBone = bone('head');
+    this.clawBones = ['claw0.R', 'claw1.R', 'claw2.R'].map(bone).filter(Boolean);
+    this.rest = [this.headBone, ...this.clawBones].filter(Boolean).map((b) => [b, b.quaternion.clone()]);
+    this._q = new THREE.Quaternion();
     this.pose('idle', 0);
   }
   patch(sh) {
@@ -70,12 +77,19 @@ export class Loh3D {
   }
   // Sample one clip (or a blend of two) at an exact time.
   pose(a, ta, b = null, tb = 0, w = 0) {
+    for (const [bn, q0] of this.rest) bn.quaternion.copy(q0);
     for (const [n, act] of Object.entries(this.actions)) {
       const k = n === a ? 1 - w : n === b ? w : 0;
       act.setEffectiveWeight(k);
       if (k > 0) act.time = Math.min(n === a ? ta : tb, act.getClip().duration - 1e-4);
     }
     this.mixer.update(0);
+    this.root.updateMatrixWorld(true);
+  }
+  // After pose(): turn the head (radians, + = his left) and flex the claw (radians; + closes).
+  look(yaw = 0, claw = 0, phase = 0) {
+    if (this.headBone && yaw) this.headBone.quaternion.multiply(this._q.setFromAxisAngle(Y_AXIS, yaw));
+    if (claw) this.clawBones.forEach((c, i) => c.quaternion.multiply(this._q.setFromAxisAngle(X_AXIS, claw * Math.sin(phase + i * 0.7))));
     this.root.updateMatrixWorld(true);
   }
   duration(name) { return this.actions[name] ? this.actions[name].getClip().duration : 1; }

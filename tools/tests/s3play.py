@@ -17,6 +17,14 @@ async def main():
             bb = await pg.locator(f'.hot[aria-label="{k} joint"]').bounding_box(); await pg.mouse.click(bb['x']+bb['width']/2, bb['y']+bb['height']/2); await pg.wait_for_timeout(4500)
         print('done rings:', await pg.locator('.hot.done').count())
         await pg.fill('input.num', '4'); await pg.get_by_role('button', name='Check').click()
+        # The human-arm comparison: tap the four joints under the scan, then go on.
+        chips = pg.locator('.lens-chips .chip')
+        await chips.first.wait_for(timeout=30000)
+        for i in range(4):
+            await pg.locator('.lens-chips .chip:not(.done)').first.click(); await pg.wait_for_timeout(500)
+            await pg.wait_for_function(f"document.querySelectorAll('.lens-chips .chip.done').length >= {i + 1}", timeout=30000)
+            if i == 0: await pg.screenshot(path='/tmp/s3_twin.jpg', type='jpeg', quality=70)
+        got = pg.get_by_role('button', name='Got it'); await got.wait_for(timeout=30000); await got.click()
         await pg.wait_for_timeout(9000)
         print('screen now:', await pg.evaluate("() => (JSON.parse(localStorage.getItem('vajrabahu-arm-v1')||'{}')).screen"))
         await pg.screenshot(path='/tmp/s4after.jpg', type='jpeg', quality=70)

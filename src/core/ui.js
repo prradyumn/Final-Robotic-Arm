@@ -71,6 +71,7 @@ export class UI {
   }
   showHud(on = true) { this.hud.classList.toggle('hidden', !on); }
   setMk(mk, sub) {
+    this.audio.music({ Rig: 1, Mk1: 1, Mk2: 2, Mk3: 3, Mk4: 4 }[mk] || 0);   // the score grows with the arm
     this.mkHex.textContent = mk || '—';
     this.mkHex.classList.toggle('none', !mk);
     if (sub) this.mkSub.textContent = sub;

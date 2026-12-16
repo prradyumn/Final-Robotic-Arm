@@ -66,6 +66,9 @@ const PREF = 'skai_sound';
 const soundPref = () => { try { return localStorage.getItem(PREF) !== '0'; } catch { return true; } };
 const audioUrl = (f) => new URL(`../audio/${f}`, import.meta.url).href;
 
+// music layer levels: pad, bass, drums, melody
+const MUS_LEVEL = [0.11, 0.14, 0.1, 0.075];
+
 export class Audio {
   constructor() {
     this.on = soundPref(); this.ctx = null;
@@ -87,6 +90,7 @@ export class Audio {
       const d = this.noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       this.loadSamples();
+      if (this.musicLevel) this.music(this.musicLevel);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
     return this.ctx;
@@ -113,7 +117,7 @@ export class Audio {
     s.connect(g); g.connect(this.master); s.start(t);
     return true;
   }
-  toggle() { this.on = !this.on; try { localStorage.setItem(PREF, this.on ? '1' : '0'); } catch {} if (this.on) { this.ensure(); this.chime(0.25); } else this.rain(false); return this.on; }
+  toggle() { this.on = !this.on; try { localStorage.setItem(PREF, this.on ? '1' : '0'); } catch {} if (this.on) { this.ensure(); this.chime(0.25); this.music(this.musicLevel || 0); } else { this.rain(false); this.stopMusic(); } return this.on; }
   env(node, t, a, peak, d) {
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -191,6 +195,81 @@ export class Audio {
     });
   }
   // Drop the rain bed under a big hit, then let it come back.
+  // ---- music: four layers that join as the arm grows (Mk1 pad, Mk2 plucked bass, Mk3 soft drums,
+  // Mk4 bell melody). D minor, i–VI–III–VII, 84 bpm, scheduled ahead on the audio clock; ducks under voices.
+  music(level) {
+    this.musicLevel = level;
+    if (!this.on || !this.ctx) return;
+    if (!level) { if (this.mus) this.mus.layers.forEach((g) => g.gain.setTargetAtTime(0, this.ctx.currentTime, 1.5)); return; }
+    this.startMusic();
+    const t = this.ctx.currentTime;
+    this.mus.layers.forEach((g, i) => g.gain.setTargetAtTime(i < level ? MUS_LEVEL[i] : 0, t, 1.6));
+  }
+  startMusic() {
+    if (this.mus) return;
+    const ctx = this.ctx, bus = ctx.createGain();
+    bus.gain.value = 0.9; bus.connect(this.master);
+    const layers = [0, 1, 2, 3].map(() => { const g = ctx.createGain(); g.gain.value = 0; g.connect(bus); return g; });
+    this.mus = { bus, layers, next: ctx.currentTime + 0.15, step: 0 };
+    this.musTimer = setInterval(() => this.scheduleMusic(), 90);
+  }
+  stopMusic() {
+    if (!this.mus) return;
+    clearInterval(this.musTimer);
+    const m = this.mus; this.mus = null;
+    m.bus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.3);
+    setTimeout(() => m.bus.disconnect(), 1500);
+  }
+  duckMusic(sec = 3) {
+    if (!this.mus) return;
+    const g = this.mus.bus.gain, t = this.ctx.currentTime;
+    g.cancelScheduledValues(t); g.setTargetAtTime(0.5, t, 0.15); g.setTargetAtTime(0.9, t + sec, 0.8);
+  }
+  scheduleMusic() {
+    const m = this.mus; if (!m || this.ctx.state !== 'running') return;
+    const e8 = 60 / 84 / 2;
+    if (m.next < this.ctx.currentTime) m.next = this.ctx.currentTime + 0.05;   // tab was asleep: don't burst
+    while (m.next < this.ctx.currentTime + 0.35) { this.musicStep(m.step, m.next, e8); m.step++; m.next += e8; }
+  }
+  musicStep(i, t, e8) {
+    const ctx = this.ctx, L = this.mus.layers, lvl = this.musicLevel || 0;
+    const bar = Math.floor(i / 8) % 4, b8 = i % 8, root = [38, 34, 41, 36][bar];
+    const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
+    const voice = (type, freq, out, a, peak, d, f = 0) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0008, t + a + d);
+      if (f) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = f; o.connect(lp).connect(g); } else o.connect(g);
+      g.connect(out); o.start(t); o.stop(t + a + d + 0.05); return o;
+    };
+    const noise = (out, type, f, peak, d) => {
+      const n = ctx.createBufferSource(), bf = ctx.createBiquadFilter(), g = ctx.createGain();
+      n.buffer = this.noiseBuf; bf.type = type; bf.frequency.value = f;
+      g.gain.setValueAtTime(peak, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d);
+      n.connect(bf).connect(g).connect(out); n.start(t, Math.random()); n.stop(t + d + 0.02);
+    };
+    // 1 · pad: a slow swell over each bar (root, fifth, octave, minor/major third)
+    if (lvl > 0 && b8 === 0) for (const iv of [0, 7, 12, bar === 0 ? 15 : 16]) {
+      const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), d = e8 * 8;
+      o.type = 'sawtooth'; o.frequency.value = mtof(root + 12 + iv); o.detune.value = (Math.random() - 0.5) * 16;
+      lp.type = 'lowpass'; lp.frequency.value = 650;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + d * 0.35); g.gain.linearRampToValueAtTime(0.12, t + d * 0.8); g.gain.linearRampToValueAtTime(0, t + d + 0.35);
+      o.connect(lp).connect(g).connect(L[0]); o.start(t); o.stop(t + d + 0.4);
+    }
+    // 2 · bass: plucked root and octave on a syncopated eighth pattern
+    if (lvl > 1 && [1, 0, 0, 1, 0, 1, 1, 0][b8]) voice('triangle', mtof(root + (b8 === 5 ? 12 : 0)), L[1], 0.006, 0.6, 0.32, 520);
+    // 3 · drums: kick on 1 and the "and" of 3, a rim on 3, a shaker on every eighth
+    if (lvl > 2) {
+      if (b8 === 0 || b8 === 5) { const o = voice('sine', 120, L[2], 0.003, 0.9, 0.28); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.14); }
+      if (b8 === 4) { noise(L[2], 'bandpass', 1900, 0.45, 0.14); voice('triangle', 210, L[2], 0.002, 0.25, 0.08); }
+      noise(L[2], 'highpass', 6500, b8 % 2 ? 0.12 : 0.2, 0.05);
+    }
+    // 4 · melody: a bell on D minor pentatonic, chord tones on the strong beats
+    if (lvl > 3 && [1, 0, 1, 0, 1, 1, 0, 1][b8]) {
+      const P = [62, 65, 67, 69, 72, 74, 77], j = (bar * 2 + [0, 0, 2, 0, 1, 3, 0, 2][b8] + (Math.floor(i / 32) % 2) * 2) % P.length;
+      const f = mtof(P[j] + (root === 34 && j === 0 ? -2 : 0));
+      voice('sine', f, L[3], 0.004, 0.45, 0.9); voice('sine', f * 2.01, L[3], 0.004, 0.12, 0.4);
+    }
+  }
   duckRain(depth = 0.2, dur = 1.6) {
     if (!this._rain) return;
     const g = this._rain.g.gain, t = this.ctx.currentTime;
@@ -226,6 +305,8 @@ export class Speech {
     // A recorded line plays instead of the device voice; a clip that fails to play falls back to it.
     if (VOICE[text]) {
       const a = (this.clip = new window.Audio(audioUrl(VOICE[text])));
+      this.clipFile = VOICE[text].split('/').pop();
+      if (!this.lips) this.lips = fetch(audioUrl('vo/lips.json')).then((r) => r.json()).then((j) => (this.lips = j)).catch(() => (this.lips = {}));
       a.play().catch(() => { if (this.clip === a) { this.clip = null; this.synth(text); } });
       return;
     }
@@ -243,6 +324,18 @@ export class Speech {
     const a = this.clip;
     if (!a || a.paused || a.ended) return Promise.resolve();
     return new Promise((r) => { const f = () => { a.removeEventListener('ended', f); a.removeEventListener('pause', f); r(); }; a.addEventListener('ended', f); a.addEventListener('pause', f); });
+  }
+  // How open the speaker's mouth is right now (0..1): the recorded line's loudness envelope (lips.json),
+  // a plain flap for the device voice, 0 when silent.
+  level(t = performance.now() / 1000) {
+    const a = this.clip;
+    if (a && !a.paused && !a.ended) {
+      const env = this.lips && this.lips[this.clipFile];
+      if (typeof env === 'string') { const i = Math.floor(a.currentTime * 20); return i < env.length ? +env[i] / 9 : 0; }
+      return 0.35 + 0.35 * Math.sin(t * 17) * Math.sin(t * 5.3);
+    }
+    if ('speechSynthesis' in window && speechSynthesis.speaking) return Math.max(0, 0.3 + 0.45 * Math.sin(t * 15) * Math.sin(t * 4.1));
+    return 0;
   }
   stop() { if (this.clip) { this.clip.pause(); this.clip = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   repeat() { this.enabled = true; this.speak(this.last); }
