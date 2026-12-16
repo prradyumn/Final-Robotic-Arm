@@ -49,7 +49,40 @@ function upgrade(m) {
     emissive: m.emissive.clone(), emissiveIntensity: m.emissiveIntensity, normalMap: m.normalMap || null, envMapIntensity: 1.15,
   });
   for (const [k, v] of Object.entries(f)) { if (k === 'color') p.color.set(v); else p[k] = v; }
+  if (DETAIL[m.name]) addDetail(p, DETAIL[m.name]);
   return p;
+}
+
+// Surface detail without UVs (the arm has none): value noise in each part's own space, so it rides along
+// with the part. brush = machining streaks in the roughness of bare metal; grime = soft dirt in the paint.
+// Mk1 scrap is filthy, the Mk4 hero shell nearly clean. Three noise lookups per pixel, arm only.
+const DETAIL = {
+  alu: { brush: 1, grime: 0.12 }, steel: { brush: 1, grime: 0.1 }, darksteel: { brush: 0.6, grime: 0.3 }, iron: { brush: 0.5, grime: 0.6 },
+  brass: { brush: 0.4, grime: 0.15 }, rust: { brush: 0, grime: 0.9 }, wood: { brush: 0, grime: 0.5 }, yellow: { brush: 0, grime: 0.35 },
+  saffron: { brush: 0, grime: 0.08 }, servo: { brush: 0, grime: 0.2 }, navy: { brush: 0, grime: 0.15 }, coral: { brush: 0, grime: 0.2 },
+};
+const NOISE = `
+varying vec3 vOP;
+float dHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float dNoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(dHash(i), dHash(i + vec3(1,0,0)), f.x), mix(dHash(i + vec3(0,1,0)), dHash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(dHash(i + vec3(0,0,1)), dHash(i + vec3(1,0,1)), f.x), mix(dHash(i + vec3(0,1,1)), dHash(i + vec3(1,1,1)), f.x), f.y), f.z);
+}`;
+function addDetail(m, { brush, grime }) {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position * 0.001;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${NOISE}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        float gN = dNoise(vOP * 1.4) * 0.65 + dNoise(vOP * 4.7) * 0.35;
+        diffuseColor.rgb *= 1.0 - ${grime.toFixed(2)} * 0.38 * smoothstep(0.45, 0.85, gN);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        float rN = dNoise(vOP * 3.1);
+        float st = dNoise(vec3(vOP.x * 0.5, vOP.y * 38.0, vOP.z * 38.0));
+        roughnessFactor = clamp(roughnessFactor * (0.82 + 0.36 * rN) + ${brush.toFixed(2)} * (st - 0.5) * 0.3 + ${grime.toFixed(2)} * 0.18 * smoothstep(0.45, 0.85, gN), 0.18, 1.0);`);
+  };
+  m.customProgramCacheKey = () => `detail-${brush}-${grime}`;
 }
 
 const mat = (color, extra = {}) =>

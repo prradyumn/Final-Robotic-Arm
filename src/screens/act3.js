@@ -12,7 +12,7 @@ function meter(ui) {
   const lim = h('div', { style: 'position:absolute;left:-6px;right:-6px;bottom:60%;border-top:3px dashed #23284A' });
   const val = h('div', { class: 'mono', style: 'font-size:26px' }, '0.0');
   const tag = h('div', { style: 'font-weight:800;font-size:13px;text-align:center;line-height:1.3' }, 'limit 18 N·cm');
-  const el = h('div', { class: 'panelbox', style: 'position:absolute;left:24px;top:176px;width:150px;height:380px;flex-direction:column;justify-content:flex-start' },
+  const el = h('div', { class: 'panelbox', style: 'position:absolute;left:24px;top:228px;width:150px;height:350px;flex-direction:column;justify-content:flex-start' },
     h('div', { style: 'font:600 13px Chakra;letter-spacing:.08em' }, 'MOMENT METER'),
     h('div', { style: 'position:relative;width:46px;flex:1;border:2px solid #23284A;border-radius:10px;overflow:hidden;background:rgba(35,40,74,.06)' }, fill, lim),
     val, h('div', { style: 'font-size:12px;color:#555a7e' }, 'N·cm'), tag);

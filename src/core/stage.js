@@ -15,6 +15,25 @@ export function detectTier() {
   return mem <= 4 || cores <= 4 ? 'low' : 'high';
 }
 
+// What the arm's metal reflects at night: a dark street below, a warm sodium strip overhead, teal and magenta
+// neon off to the sides, a cool sky behind. Rendered once into a reflection map (no cost per frame).
+function nightEnvScene() {
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color(0x07080f);
+  const panel = (w, h, color, k, pos, rot = [0, 0, 0]) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide }));
+    m.position.set(...pos); m.rotation.set(...rot); sc.add(m);
+  };
+  panel(40, 40, 0x0c0e1c, 1, [0, -6, 0], [-Math.PI / 2, 0, 0]);            // wet street
+  panel(10, 2, 0xffb35c, 4, [-4, 8, 3], [Math.PI / 2, 0, 0]);               // sodium strip overhead (warm key)
+  panel(16, 6, 0xc8d4ff, 2.2, [3, 9, -2], [Math.PI / 2, 0, 0]);             // cool open sky overhead (keeps metal silver)
+  panel(3, 6, 0x2fe0cc, 5, [-9, 2, -3], [0, Math.PI / 2, 0]);               // teal neon, left
+  panel(3, 5, 0xff3fa0, 4, [9, 1.5, -4], [0, -Math.PI / 2, 0]);             // magenta neon, right
+  panel(30, 10, 0x2a3870, 2, [0, 4, -12]);                                // cool sky behind
+  panel(8, 3, 0xffd9a8, 3, [6, 5, 9], [0, Math.PI, 0]);                     // warm shop light, front
+  return sc;
+}
+
 export class Stage {
   constructor(host) {
     this.tier = detectTier();
@@ -42,7 +61,9 @@ export class Stage {
     this.scene.add(rim);
     // Reflections on every tier: the arm's metal reads as metal only with something to reflect.
     const pm = new THREE.PMREMGenerator(r);
-    this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.envRoom = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.envNight = pm.fromScene(nightEnvScene(), 0.03).texture;
+    this.scene.environment = this.envRoom;
     this.scene.environmentIntensity = 0.45;
     pm.dispose();
     // Glow on LEDs, sparks and hot metal: capable devices only.
@@ -76,6 +97,9 @@ export class Stage {
     this.renderer.setSize(w, h, false);
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
     this.camera.aspect = w / h;
+    // Shots are framed for 16:9. On a taller screen keep that horizontal view (zoom out) and show more
+    // above and below, so nothing framed at the sides is cut off; wider screens simply see more.
+    this.camera.zoom = Math.min(1, w / h / (16 / 9));
     this.camera.updateProjectionMatrix();
     this.invalidate();
   }

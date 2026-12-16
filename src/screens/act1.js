@@ -240,7 +240,7 @@ export async function s4(g) {
     // Night market: the arm stands on Meera's handcart in the lane; Anaya is trapped by the stall.
     world = await g.lab({ blur: 4 });
     if (world) {
-      g.world.haze(0.00022, 0.01);
+      g.world.haze(0.00022, 0.01); g.mood('street');   // the crane-down hero shot gets the full night street
       g.person('anaya_scared', { pos: [100, -90, -140], height: 92, aspect: 0.56, tint: 0xffd6a8, rim: 0x86c2ff }, 'anaya');
       meera = g.meera();
       stage.cut({ pos: [140, 560, 1150], look: [0, 40, -700], fov: 44 });
@@ -263,7 +263,7 @@ export async function s4(g) {
     stage.shot({ pos: [40, 5, 270], look: [-110, -12, 18], fov: 34 }, 1.3, 'power3.inOut');
     await ui.say('Dr Meera', 'The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm’s scale.');
     await stage.shot(PLAY, 1.4, 'power3.inOut');
-    g.world.haze(0.0007);
+    g.world.haze(0.0007); g.mood('lab');
   }
   ui.toast('Lab printer: 2 joints ready. The rest takes time.', 3200);
   await g.measure({ cx: 9.5, cy: 11, span: 34 }, 2.2);
@@ -474,7 +474,7 @@ export async function s6(g) {
   grab.addEventListener('pointerdown', (e) => { dragging = true; grab.setPointerCapture(e.pointerId); grab.classList.add('on'); });
   grab.addEventListener('pointermove', (e) => {
     if (!dragging) return;
-    const r = app.getBoundingClientRect(), k = 1280 / r.width, px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
+    const r = app.getBoundingClientRect(), k = app.offsetWidth / r.width, px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
     const th = THREE.MathUtils.degToRad(rig.angles.shoulder);
     const S = stage.toScreen(rig.shoulderWorld()), E = stage.toScreen(rig.planeToWorld(20 * Math.cos(th), 20 * Math.sin(th)));
     const vx = E.x - S.x, vy = E.y - S.y, t = ((px - S.x) * vx + (py - S.y) * vy) / (vx * vx + vy * vy);

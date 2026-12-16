@@ -11,6 +11,29 @@ import { World } from './world.js';
 const asset = (f) => new URL(`../assets/${f}`, import.meta.url).href;
 const DISTRICTS = { mandi: { glb: asset('mandi.glb'), lights: asset('mandi_lights.json') } };
 
+// Wood grain, drawn once: long wavy grain lines and a few knots, used as colour and roughness on the planks.
+function woodTexture() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = '#8a8a8a'; x.fillRect(0, 0, 1024, 64);
+  for (let y = 0; y < 64; y += 1) {
+    const v = 138 + 18 * Math.sin(y * 0.9 + Math.sin(y * 0.23) * 3) + (Math.random() - 0.5) * 14;
+    x.fillStyle = `rgb(${v},${v},${v})`; x.globalAlpha = 0.22;
+    x.beginPath(); x.moveTo(0, y);
+    for (let s = 0; s <= 1024; s += 32) x.lineTo(s, y + Math.sin(s * 0.006 + y * 0.4) * 2.5);
+    x.lineTo(1024, y + 1); x.lineTo(0, y + 1); x.fill();
+  }
+  x.globalAlpha = 1;
+  for (let k = 0; k < 5; k++) {   // knots
+    const kx = 80 + Math.random() * 860, ky = 10 + Math.random() * 44, g = x.createRadialGradient(kx, ky, 0, kx, ky, 9);
+    g.addColorStop(0, 'rgba(40,40,40,.8)'); g.addColorStop(1, 'rgba(40,40,40,0)');
+    x.fillStyle = g; x.beginPath(); x.ellipse(kx, ky, 14, 6, 0, 0, Math.PI * 2); x.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
 export class Game {
   constructor({ stage, rig, ui, audio, speech, ev, A }) {
     Object.assign(this, { stage, rig, ui, audio, speech, ev, A });
@@ -56,16 +79,36 @@ export class Game {
     // 'Rig' is Dr Meera's lab test rig: Mk2-style hobby servos, one motor per joint, which is what a DOF is.
     this.ui.setMk = (mk, sub) => { set(mk, sub); const n = mk === 'Rig' ? 2 : parseInt(String(mk || '').replace(/\D/g, ''), 10); if (n) this.rig.setLook(n); };
   }
+  // Meera's clip-on work lamp: a warm pool on the bench that lights only the arm and bench (the street is
+  // baked), so lab moments feel warm against the cold night. One spot light, a shade, a glowing bulb.
+  workLamp() {
+    const g = new THREE.Group();
+    const dark = new THREE.MeshStandardMaterial({ color: 0x2a2c33, metalness: 0.7, roughness: 0.4 });
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 52, 10), dark); pole.position.set(-52, 24, -30);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 30, 8), dark); arm.rotation.z = Math.PI / 2.6; arm.position.set(-40, 47, -24);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(6, 7, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0x1f6f66, metalness: 0.3, roughness: 0.45, side: THREE.DoubleSide }));
+    shade.position.set(-28, 53, -18); shade.rotation.z = -0.5;
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(2.2, 14, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd9a0).multiplyScalar(1.4) }));
+    bulb.position.set(-27, 50, -17);
+    const spot = new THREE.SpotLight(0xffc987, 18, 260, 0.7, 0.8, 1.2);
+    spot.position.copy(bulb.position); spot.target.position.set(4, 0, -4);
+    g.add(pole, arm, shade, bulb, spot, spot.target);
+    this.lamp = spot;
+    return g;
+  }
   buildBench() {
     // A worn wooden workbench: planks with a little colour variation, a steel lip, and bolts.
     this.bench = new THREE.Group();
-    const wood = [0x5a3d29, 0x4e3423, 0x5f412b, 0x4a3121, 0x563a27, 0x4f3524];
+    const wood = [0xc28a5c, 0xb07a50, 0xc99464, 0xa46f48, 0xba8558, 0xaa764d];
+    const grain = woodTexture();
     wood.forEach((c, i) => {
-      const p = new THREE.Mesh(new RoundedBoxGeometry(150, 3, 9.8, 2, 0.35), new THREE.MeshStandardMaterial({ color: c, roughness: 0.82 }));
+      const map = grain.clone(); map.needsUpdate = true; map.offset.set(i * 0.37, i * 0.21);   // each plank its own cut
+      const p = new THREE.Mesh(new RoundedBoxGeometry(150, 3, 9.8, 2, 0.35), new THREE.MeshStandardMaterial({ color: c, map, roughness: 0.78, envMapIntensity: 0.3 }));
       p.position.set(10, -1.5, -33 + i * 10);
       this.bench.add(p);
     });
-    const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0ad, metalness: 0.9, roughness: 0.35 });
+    this.bench.add(this.workLamp());
+    const steel = new THREE.MeshStandardMaterial({ color: 0x8a8f9a, metalness: 0.85, roughness: 0.5, envMapIntensity: 0.5 });
     const lip = new THREE.Mesh(new RoundedBoxGeometry(151, 3.8, 1.2, 2, 0.3), steel);
     lip.position.set(10, -1.9, 22.4);
     this.bench.add(lip);
@@ -98,7 +141,17 @@ export class Game {
         if (d.y > cv.height) { d.y = -20; d.x = Math.random() * cv.width * 1.2; }
       }
       g.stroke();
+      // splashes: little rings where drops land in the lower part of the frame
+      if (splash.length < (low ? 10 : 28) && Math.random() < (low ? 0.3 : 0.7)) splash.push({ x: Math.random() * cv.width, y: cv.height * (0.62 + Math.random() * 0.36), r: 0, a: 0.5 });
+      g.lineWidth = Math.max(1, s);
+      for (let i = splash.length - 1; i >= 0; i--) {
+        const p = splash[i]; p.r += 0.7 * s; p.a -= 0.04;
+        if (p.a <= 0) { splash.splice(i, 1); continue; }
+        g.strokeStyle = `rgba(200,215,255,${p.a.toFixed(2)})`;
+        g.beginPath(); g.ellipse(p.x, p.y, p.r * 2.2, p.r * 0.6, 0, 0, Math.PI * 2); g.stroke();
+      }
     };
+    const splash = [];
     requestAnimationFrame(loop);
     this.weather = cv;
     // film grain tile, made once
@@ -126,8 +179,17 @@ export class Game {
     if (this.noWorld) { this.setPlate(this.A.lab, { blur, dim }); return Promise.resolve(false); }
     return this.enterWorld('mandi').then((ok) => {
       if (!ok) { this.noWorld = true; this.setPlate(this.A.lab, { blur, dim }); }
+      else this.mood('lab');
       return ok;
     });
+  }
+  // Two looks for the street: 'street' (the full night mandi) and 'lab' (the workbench moments: the district
+  // dims so the lamp-lit arm on the bench is the brightest thing on screen). Screens set the haze themselves.
+  mood(m) {
+    if (!this.inWorld) return;
+    const lab = m === 'lab';
+    gsap.to(this.world.uGain, { value: lab ? 1.05 : 1.45, duration: 1, ease: 'power2.inOut', overwrite: true, onUpdate: () => this.stage.invalidate() });
+    if (this.lamp) this.lamp.intensity = lab ? 18 : 10;
   }
   // Dr Meera stands by her cart in every workshop scene; she talks while her lines play.
   meera() {
@@ -166,7 +228,8 @@ export class Game {
     hemi && (hemi.intensity = 0.35, hemi.color.set(0x7d88c8));
     key && (key.intensity = 2.2, key.color.set(0xffc98a), key.position.set(-20, 80, 30));
     rim && (rim.intensity = 2.8, rim.color.set(0x8fb8ff), rim.position.set(50, 25, -60));
-    this.stage.scene.environmentIntensity = 0.5;   // only the arm and bench use it; the street is baked
+    this.stage.scene.environment = this.stage.envNight;   // the arm reflects neon and sodium, not a grey studio
+    this.stage.scene.environmentIntensity = 0.9;   // only the arm and bench use it; the street is baked
     this.ledScale(0.6);
     if (this.stage.bloom) { this.stage.bloom.threshold = 1.6; this.stage.bloom.strength = 0.45; }
     this.world.show(name, opts);
@@ -181,6 +244,7 @@ export class Game {
     this.sprites = []; this.cast = {};
     const c = this.stage.camera; c.near = 0.5; c.far = 2000; c.updateProjectionMatrix();
     this.lightsDay.forEach(({ l, i, c: col, p }) => { l.intensity = i; l.color.copy(col); l.position.copy(p); });
+    this.stage.scene.environment = this.stage.envRoom;
     this.stage.scene.environmentIntensity = 0.45;
     this.ledScale(1);
     if (this.stage.bloom) { this.stage.bloom.threshold = 1.9; this.stage.bloom.strength = 0.35; }

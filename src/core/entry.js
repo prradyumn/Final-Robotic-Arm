@@ -190,6 +190,7 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
   // Lohdaitya for the entry: the landing sheet, frames chosen by the timeline.
   const loh = world.sprite(S.url, { cols: S.cols, rows: S.rows, frames: S.frames, fps: 0, height: S.H, aspect: S.aspect, pos: FROM.toArray(), tint: 0xa898a8, rim: 0xff7a5a, fogScale: 0.42 });
   const [shadow, card] = loh.children;
+  if (loh.userData.contact) loh.userData.contact.visible = false;   // he is airborne; his own shadow grows below
   const tint = card.material.uniforms.tint.value, tintStreet = tint.clone(), tintHot = new THREE.Color(1.5, 0.95, 0.75);
   world.group.add(loh);
 
@@ -218,7 +219,9 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
   world.group.add(crater);
 
   const flash = document.createElement('div');
-  flash.style.cssText = 'position:absolute;inset:0;background:#fff1d6;mix-blend-mode:screen;pointer-events:none;opacity:0;z-index:40';
+  // A hot flash centred on the impact: white core, orange bloom, dark edges kept (a flat cream wash read as a grey frame).
+  flash.style.cssText = 'position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none;opacity:0;z-index:40';
+  const flashAt = (x, y) => { flash.style.background = `radial-gradient(circle at ${x}px ${y}px, #fffaf0 0%, #ffe2a8 14%, rgba(255,150,60,.85) 32%, rgba(255,90,30,.35) 58%, rgba(255,60,20,0) 85%)`; };
   ui.overlay.append(flash);
 
   // ---- state → scene, every frame the timeline renders (no allocation: scratch vectors only)
@@ -285,7 +288,10 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
   at(2.5, () => {
     st.track = false; st.trail = 0; st.eye = 0;   // crouched: the painted chest glow carries it
     cut(SHOT.impact);
-    realtime.push(gsap.fromTo(flash, { opacity: reduced ? 0.4 : 0.85 }, { opacity: 0, duration: 0.35, ease: 'power2.out' }));
+    { stage.camera.updateMatrixWorld(); const p = stage.toScreen(LAND.clone().setY(GROUND + 700)); flashAt(p.x, p.y); }
+    realtime.push(gsap.timeline()   // two frames at full heat, then a fast decay
+      .set(flash, { opacity: reduced ? 0.45 : 1 })
+      .to(flash, { opacity: 0, duration: 0.5, ease: 'power3.out' }, 0.07));
     if (stage.bloom) {
       const b0 = stage.bloom.strength; stage.bloom.strength = 1.4;
       realtime.push(gsap.to(stage.bloom, { strength: b0, duration: 0.3, ease: 'power2.out', onUpdate: () => stage.invalidate() }));

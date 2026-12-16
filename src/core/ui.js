@@ -40,6 +40,7 @@ export class UI {
     this.levelup = h('div', { id: 'levelup', class: 'hidden' });
     this.overlay.append(this.say_, this.tray, this.goalEl, this.cardLayer, this.log, this.hintBox, this.toast_, this.story, this.levelup, this.wipe, this.hud);
     this.pinned = [];
+    addEventListener('pointerdown', (e) => { this.lastTap = { x: e.clientX, y: e.clientY }; }, true);
   }
 
   buildHud() {
@@ -426,15 +427,55 @@ export class UI {
   async transition(mid) {
     this.audio.whoosh();
     this.wipe.style.visibility = 'visible';
-    await gsap.fromTo(this.wipe, { xPercent: -101, x: 0 }, { xPercent: 0, x: 0, duration: 0.45, ease: 'power3.in' });
+    // A comic slash: a slanted ink panel with a yellow leading edge sweeps across, the scene changes behind it.
+    await gsap.fromTo(this.wipe, { xPercent: -125, skewX: -14 }, { xPercent: 0, skewX: -14, duration: 0.42, ease: 'power3.in' });
     if (mid) await mid();
-    await gsap.to(this.wipe, { xPercent: 101, x: 0, duration: 0.5, ease: 'power3.out' });
+    await gsap.to(this.wipe, { xPercent: 125, skewX: -14, duration: 0.48, ease: 'power3.out' });
     this.wipe.style.visibility = 'hidden';
+  }
+  // Comic sparks where the player last tapped: a quick, cheap reward for a right answer (DOM, ~14 nodes, gone in 0.7 s).
+  burst(color = '#ffc83d') {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const o = this.overlay.getBoundingClientRect(), k = this.overlay.offsetWidth / (o.width || 1);
+    const p = this.lastTap || { x: innerWidth / 2, y: innerHeight / 2 };
+    const x = (p.x - o.left) * k, y = (p.y - o.top) * k;
+    const box = h('div', { class: 'burst', style: `left:${x}px;top:${y}px` });
+    const ring = h('i', { class: 'ring', style: `border-color:${color}` });
+    box.append(ring);
+    gsap.fromTo(ring, { scale: 0.2, opacity: 1 }, { scale: 1.6, opacity: 0, duration: 0.55, ease: 'power2.out' });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2 + Math.random() * 0.3, d = 46 + Math.random() * 40;
+      const sp = h('i', { class: i % 3 ? 'dot' : 'ray', style: `background:${i % 4 ? color : '#fff8ec'};transform:rotate(${a}rad)` });
+      box.append(sp);
+      gsap.fromTo(sp, { x: 0, y: 0, opacity: 1, scale: 1 }, { x: Math.cos(a) * d, y: Math.sin(a) * d, opacity: 0, scale: 0.4, duration: 0.6 + Math.random() * 0.15, ease: 'power3.out' });
+    }
+    this.overlay.append(box);
+    setTimeout(() => box.remove(), 800);
+  }
+  // Between acts: a comic chapter card with the Navnagar route, one stop per act; the current stop pulses.
+  // Gone after ~2.6 s or on any click, so it never holds the mission up.
+  async chapter(n, name, sub, stops) {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const route = h('div', { class: 'route' }, ...stops.map((t, i) => h('div', { class: `stop${i < n - 1 ? ' past' : ''}${i === n - 1 ? ' here' : ''}` }, h('i'), h('span', {}, t))));
+    const card = h('div', { class: 'chcard' }, h('div', { class: 'ck' }, `CHAPTER ${n}`), h('div', { class: 'cn' }, name), h('div', { class: 'cs' }, sub), route);
+    const box = h('div', { id: 'chapter' }, card);
+    this.overlay.append(box);
+    this.audio.whoosh && this.audio.whoosh();
+    if (!reduced) {
+      gsap.fromTo(card, { xPercent: -40, skewX: -12, opacity: 0 }, { xPercent: 0, skewX: -4, opacity: 1, duration: 0.45, ease: 'back.out(1.6)' });
+      gsap.fromTo(route.querySelectorAll('.stop'), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, stagger: 0.07, delay: 0.25 });
+    }
+    await new Promise((res) => { const t = setTimeout(res, 2600); box.addEventListener('pointerdown', () => { clearTimeout(t); res(); }, { once: true }); });
+    await gsap.to(card, { xPercent: 40, opacity: 0, duration: reduced ? 0.01 : 0.3, ease: 'power2.in' });
+    gsap.to(box, { opacity: 0, duration: 0.2, onComplete: () => box.remove() });
   }
   async levelUp(mk, line) {
     this.levelup.innerHTML = '';
     const b = h('div', { class: 'badge' }, h('div', {}, h('b', {}, mk), h('small', {}, 'LEVEL UP')));
-    this.levelup.append(b);
+    const rays = h('div', { class: 'rays' });
+    this.levelup.append(rays, b);
+    gsap.fromTo(rays, { scale: 0.3, opacity: 0, rotate: 0 }, { scale: 1, opacity: 1, rotate: 40, duration: 1.3, ease: 'power2.out' });
+    gsap.to(rays, { opacity: 0, duration: 0.5, delay: 1.2 });
     this.levelup.classList.remove('hidden');
     this.audio.chime();
     await gsap.fromTo(b, { scale: 2.4, rotate: -25, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 0.55, ease: 'back.out(1.8)' });

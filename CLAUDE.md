@@ -53,3 +53,9 @@ An interactive Grade 9 SKAI mission game (ConveGenius) built from a 22-page brie
 - Full pass done 16 Dec: 49 voiced lines (every fixed character line) + 18 recorded cues incl. a rain loop. Sound is **on by default** (Prady, 16 Dec, overriding the brief's sound-off start); the first click or key press unlocks audio, and switching it off (title or HUD button) is remembered in localStorage `skai_sound`. A voiced line holds the dialogue until it finishes.
 - Recorded cues in `src/audio/sfx`, voice lines in `src/audio/vo` (mapped by exact line text in `VOICE`, audio.js). All takes, prompts, voice ids and ffmpeg lines: `raw/audio/README.md`. Generations spend credits: estimate first.
 
+
+## Visual pass (draft 7, 16 Dec)
+- Responsive: `fit()` in main.js keeps a ≥1280×720 design space that follows the window's aspect; `stage.resize()` zooms the camera so 16:9 coverage is kept on narrower screens. Portrait phones get a "turn sideways" notice (CSS only). UI placed with px must stay clear of the dialogue (top-left, ~96 px face + 3 lines).
+- Lighting: `stage.envRoom` (lab plates) / `stage.envNight` (world, custom PMREM scene); bench has a work lamp (`g.lamp`) and `g.mood('lab'|'street')` tweens world gain + lamp.
+- Arm surface detail: `addDetail()` in rig.js (object-space noise, grime, brushed roughness, min roughness 0.18). Never use a dark texture as a roughness map: near-zero roughness gives HDR specks that bloom into a screen-wide glare.
+- Per-act colour grade (`#grade`, soft-light, main.js `GRADE`), comic chapter card with the act route on each act change (`ui.chapter`), comic slash wipe, success burst (`ui.burst`), stall shake on `audio.buzz`, level-up rays, rain splashes.

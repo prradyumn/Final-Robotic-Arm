@@ -339,6 +339,8 @@ export class World {
           // light from the scene, plus a thin cool rim where the alpha falls off (backlit by the street)
           float e = 1. - smoothstep(0.45, 0.95, c.a);
           vec3 col = c.rgb * tint + rim * e * 0.55;
+          // grounded: a little occlusion toward the feet, a touch of street light from above
+          col *= mix(0.68, 1.04, smoothstep(0.0, 0.32, vUv.y));
           float f = 1. - exp(-fogDensity * fogDensity * vFog * vFog);
           gl_FragColor = vec4(mix(col, fogColor, f), 1.);
           #include <colorspace_fragment>
@@ -348,7 +350,11 @@ export class World {
     card.geometry.translate(0, height / 2, 0);
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(height * aspect * 1.1, height * 0.28), new THREE.MeshBasicMaterial({ map: HALO, color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.4;
-    const g = new THREE.Group(); g.add(shadow, card); g.position.set(...pos);
+    // A tight, darker contact shadow right under the feet, so figures stand on the street, not over it.
+    const contact = new THREE.Mesh(new THREE.PlaneGeometry(height * aspect * 0.62, height * 0.09), new THREE.MeshBasicMaterial({ map: HALO, color: 0x000000, transparent: true, opacity: 0.7, depthWrite: false }));
+    contact.rotation.x = -Math.PI / 2; contact.position.y = 0.5;
+    const g = new THREE.Group(); g.add(shadow, card, contact); g.position.set(...pos);   // keep [shadow, card] first (entry.js)
+    g.userData.contact = contact;
     // Roll (card.rotation.z) and squash (card.scale) also work on these cards: the Euler order applies
     // the roll in the card's own plane before the Y billboard turn, and the card's origin is at the feet.
     let f = Math.floor(Math.random() * frames), last = 0;

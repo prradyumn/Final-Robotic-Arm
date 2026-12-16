@@ -28,8 +28,11 @@ const A = {};
 for (const f of IMAGES) A[f.replace(/\.\w+$/, '')] = new URL(`./assets/${f}`, import.meta.url).href;
 
 const app = document.getElementById('app');
+// Responsive full screen: the app is a design space at least 1280×720, stretched to the window's shape
+// (wider screens get more width, taller ones more height) and scaled to fill it exactly. No bands, no crop.
 const fit = () => {
-  const s = Math.min(innerWidth / 1280, innerHeight / 720);
+  const s = innerWidth / innerHeight >= 16 / 9 ? innerHeight / 720 : innerWidth / 1280;
+  app.style.width = `${Math.round(innerWidth / s)}px`; app.style.height = `${Math.round(innerHeight / s)}px`;
   app.style.transform = `translate(-50%, -50%) scale(${s})`;
   app.style.left = '50%'; app.style.top = '50%';
   app.dataset.scale = s;
@@ -50,17 +53,43 @@ const rig = new Rig(stage);
 const ui = new UI(app, { audio, speech });
 ui.faces = { 'Dr Meera': A.meera_front, Vajrabahu: A.vajra_front, Anaya: A.anaya_front };
 const g = new Game({ stage, rig, ui, audio, speech, ev, A });
+// Feedback: a right answer sparks where you tapped; a stalling servo gives the camera a small jolt.
+{ const good = audio.good, buzz = audio.buzz;
+  audio.good = (...a) => { good(...a); ui.burst(); };
+  audio.buzz = (...a) => { buzz(...a); stage.shake(0.25, 0.3); }; }
 window.__game = g; window.__gsap = gsap;
 
 addEventListener('unhandledrejection', (e) => console.error('UNHANDLED', e.reason && (e.reason.stack || e.reason)));
 const RUN = { s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13 };
 
+// Each act has its own colour: cool tension while we learn the problem, warm lamp-light while we build,
+// red danger in the fight, saffron gold at the end. A soft-light layer over the scene, under the interface.
+const GRADE = {
+  'Research & Understand': 'radial-gradient(ellipse at 50% 40%, rgba(90,130,255,.20), rgba(40,60,160,.34))',
+  Make: 'radial-gradient(ellipse at 40% 60%, rgba(255,190,110,.22), rgba(70,60,140,.26))',
+  Innovate: 'radial-gradient(ellipse at 40% 60%, rgba(255,180,90,.26), rgba(60,50,120,.24))',
+  Troubleshoot: 'radial-gradient(ellipse at 50% 50%, rgba(255,90,70,.20), rgba(40,40,120,.34))',
+  Reflect: 'radial-gradient(ellipse at 50% 40%, rgba(255,170,60,.30), rgba(160,70,30,.22))',
+};
+const gradeEl = document.getElementById('grade');
+function grade(phase) {
+  const g2 = GRADE[phase]; if (!g2 || gradeEl.dataset.phase === phase) return;
+  gradeEl.dataset.phase = phase;
+  gsap.to(gradeEl, { opacity: 0, duration: 0.6, onComplete: () => { gradeEl.style.background = g2; gsap.to(gradeEl, { opacity: 1, duration: 1.2 }); } });
+}
+let lastPhase = null;
 async function play(fromId) {
   const start = SCREENS.findIndex((s) => s.id === (fromId === 's9d' ? 's9' : fromId));
   // S1 starts the clock and shows the top bar (Hint, read-aloud, sound). Resuming later must show it too.
   if (start > 0) g.startClock();
   for (let i = Math.max(0, start); i < SCREENS.length; i++) {
     const s = SCREENS[i];
+    grade(s.phase);
+    if (s.phase !== lastPhase) {
+      lastPhase = s.phase;
+      const acts = [...new Set(SCREENS.map((x) => x.phase))];
+      await ui.chapter(acts.indexOf(s.phase) + 1, s.phase, s.title, acts);
+    }
     ev.setScreen(s.id);
     ev.event('screen_enter', { title: s.title });
     const t0 = performance.now();
@@ -100,7 +129,7 @@ function title() {
       h('p', {}, 'Navnagar needs its hero back. You are his engineer.'),
       h('div', { style: 'display:flex;flex-direction:column;gap:14px;align-items:center' }, name, sound, h('div', { style: 'display:flex;gap:14px' }, resume, start), night),
       h('p', { style: 'font-size:13px;margin-top:26px' }, 'Keyboard works everywhere · Read-aloud on every line · Teacher menu: Ctrl+Shift+T · QA level jump: Q'),
-      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 6 · SOUND + QA · 16 DEC'),
+      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 7 · VISUAL PASS · 16 DEC'),
     ));
   scr.style.backgroundImage = `radial-gradient(ellipse at center, rgba(35,40,74,.55), rgba(11,13,28,.95)), url(${A.s1_lohdaitya || A.lab})`;
   scr.style.backgroundSize = 'cover';
