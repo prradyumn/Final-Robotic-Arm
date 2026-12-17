@@ -62,16 +62,20 @@ export class UI {
     this.logBtn.onclick = () => this.log.classList.toggle('open');
     this.logBtn.style.display = 'none';   // shown once the log has an entry
     this.readBtn.onclick = () => this.speech.repeat();
+    this.missionBtn = h('button', { class: 'pill', 'aria-label': 'Mission', title: 'Mission' }, h('span', {}, 'Mission'));
+    this.missionBtn.onclick = () => { this.audio.click(); this.missionCard(); };
+    this.missionBtn.style.display = 'none';   // shown once the mission has been given (end of S1)
     const steps = h('span'); steps.innerHTML = ICON.steps;
     this.hud.append(
       (this.mkBox = h('div', { class: 'mk' }, this.mkHex, h('div', { class: 'mktxt' }, this.mkName, this.mkSub))),
       h('div', { class: 'dist' }, steps, h('span', { class: 'lbl' }, 'LOHDAITYA'), h('div', { class: 'bar' }, this.barFill), this.kmText),
-      h('div', { class: 'hudbtns' }, this.hintBtn, this.logBtn, this.readBtn, this.soundBtn),
+      h('div', { class: 'hudbtns' }, this.missionBtn, this.hintBtn, this.logBtn, this.readBtn, this.soundBtn),
     );
   }
   showHud(on = true) { this.hud.classList.toggle('hidden', !on); }
   setMk(mk, sub) {
     this.audio.music({ Rig: 1, Mk1: 1, Mk2: 2, Mk3: 3, Mk4: 4 }[mk] || 0);   // the score grows with the arm
+    if (mk && /^Mk\d/.test(mk)) this._mkNow = mk;
     this.mkHex.textContent = mk || '—';
     this.mkHex.classList.toggle('none', !mk);
     if (sub) this.mkSub.textContent = sub;
@@ -117,7 +121,7 @@ export class UI {
   hideLog(hidden) { this.log.style.display = hidden ? 'none' : ''; this.logBtn.style.display = hidden || !this.logN ? 'none' : ''; }
 
   // Dialogue: speaker + one line, read aloud, revealed word by word. Resolves after a beat (or a tap).
-  say(who, text, { wait = true, face } = {}) {
+  say(who, text, { wait = true, face, hold = false } = {}) {
     const tok = (this._sayTok = (this._sayTok || 0) + 1);
     gsap.killTweensOf(this.say_, 'opacity');
     this.say_.classList.remove('hidden');
@@ -133,7 +137,7 @@ export class UI {
     const ms = Math.max(1800, text.split(' ').length * 330 + 900);
     if (this.onSay) this.onSay(who, ms);
     // Once read, the line fades away so it doesn't sit on screen; the goal card carries what to do.
-    setTimeout(() => { if (this._sayTok === tok) gsap.to(this.say_, { opacity: 0, duration: 0.5, onComplete: () => { if (this._sayTok === tok) this.say_.classList.add('hidden'); } }); }, ms + 2600);
+    if (!hold) setTimeout(() => { if (this._sayTok === tok) gsap.to(this.say_, { opacity: 0, duration: 0.5, onComplete: () => { if (this._sayTok === tok) this.say_.classList.add('hidden'); } }); }, ms + 2600);
     if (!wait) return Promise.resolve();
     return new Promise((res) => {
       const done = () => { clearTimeout(t); this.say_.removeEventListener('click', done); res(); };
@@ -152,37 +156,104 @@ export class UI {
     this.endCoach && this.endCoach();
     this.hush();   // one voice at a time: the coach line replaces any dialogue on screen
     const el = typeof target === 'function' ? null : target;
+    // Everything is measured in overlay (design) pixels.
+    const o = this.overlay;
+    const box = (n) => { const b = n.getBoundingClientRect(), q = o.getBoundingClientRect(), k = o.offsetWidth / (q.width || 1); return { l: (b.left - q.left) * k, t: (b.top - q.top) * k, r: (b.right - q.left) * k, b: (b.bottom - q.top) * k }; };
     const where = () => {
-      if (typeof target === 'function') return target();
-      const b = el.getBoundingClientRect(), o = this.overlay.getBoundingClientRect(), k = this.overlay.offsetWidth / (o.width || 1);
-      return { x: (b.left - o.left + b.width / 2) * k, y: (b.top - o.top + b.height / 2) * k };
+      if (typeof target === 'function') { const p = target(); return p && { x: p.x, y: p.y, l: p.x - r, t: p.y - r, r: p.x + r, b: p.y + r, big: false }; }
+      const b = box(el), w = b.r - b.l, hgt = b.b - b.t;
+      return { ...b, x: (b.l + b.r) / 2, y: (b.t + b.b) / 2, big: w > 2 * r + 12 || hgt > 2 * r + 12 };
+    };
+    // What the tip must never cover: the question and the choices around the control, the mission
+    // banner, the dialogue, the HUD. The control's own panel counts only for its text and controls.
+    const KEEP = '#hud, #goal, #say, #hint, .card h2, .card p, .card .choice, .card button, .card input, .decide .q, .decide .choice, .panelbox, #tray > *, .mon, #pins .pin, .twin-card';
+    const cont = el && el.closest('.card, .decide, .panelbox, #tray > *');
+    const keepClear = () => {
+      const out = [];
+      document.querySelectorAll(KEEP).forEach((n) => {
+        if (n === el || (el && n.contains(el)) || n.closest('.hidden') || !n.offsetParent && n.id !== 'hud') return;
+        const b = box(n); if (b.r - b.l > 2 && b.b - b.t > 2) out.push(b);
+      });
+      return out;
     };
     const dim = h('div', { class: 'coach-dim', style: 'pointer-events:none' });
     const hand = h('div', { class: 'coach-hand', style: 'pointer-events:none' });
     hand.innerHTML = '<svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><path d="M18 26V9a3 3 0 0 1 6 0v12l2-.4V8a3 3 0 0 1 6 0v13l2 .3V11a3 3 0 0 1 6 0v18c0 9-5 15-13 15-6 0-9-3-12-8l-6-9a3 3 0 0 1 5-3z" fill="#fff8ec" stroke="#23284a" stroke-width="2.2" stroke-linejoin="round"/></svg>';
     const tip = h('div', { class: 'coach-tip', style: 'pointer-events:none' }, h('b', {}, gesture === 'drag' ? 'DRAG' : gesture === 'type' ? 'TYPE' : 'TAP'), text);
-    this.overlay.append(dim, hand, tip);
+    o.append(dim, hand, tip);
     const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.35 });
     if (gesture === 'drag') tl.fromTo(hand, { x: 0, y: 0, scale: 1 }, { scale: 0.9, duration: 0.25 }).to(hand, { x: dx, y: dy, duration: 0.8, ease: 'power2.inOut' }).to(hand, { x: -dx * 0.6, y: -dy * 0.6, duration: 1.0, ease: 'power2.inOut' }).to(hand, { x: 0, y: 0, scale: 1, duration: 0.5 });
     else tl.fromTo(hand, { scale: 1 }, { scale: 0.82, duration: 0.22, ease: 'power2.in' }).to(hand, { scale: 1, duration: 0.3, ease: 'back.out(3)' }).to({}, { duration: 0.6 });
+    // Candidate spots for the tip, tried against what must stay readable; the least covering wins.
+    const TW = 320, G = 16;
+    const spots = (p, th) => {
+      const c = cont && box(cont), x0 = p.x - TW / 2, hangs = p.big ? 52 : 40;   // the hand hangs below the control
+      const s = { above: [x0, p.t - G - th], below: [x0, p.b + hangs], right: [p.r + 22, p.y - th / 2], left: [p.l - 22 - TW, p.y - th / 2] };
+      if (c) { s.aboveBox = [x0, c.t - 12 - th]; s.belowBox = [x0, c.b + 12]; }
+      if (place === 'below') { const b = s.below; delete s.below; return { below: b, ...s }; }
+      return s;
+    };
+    let side = null, tick = -1e9;
+    const choose = (p, th) => {
+      const W = o.clientWidth, H = o.clientHeight, keep = keepClear();
+      const me = { l: p.l - 6, t: p.t - 6, r: p.r + 6, b: p.b + 6 };
+      let best = null, bestS = Infinity, cur = Infinity;
+      for (const [name, [x, y]] of Object.entries(spots(p, th))) {
+        const X = Math.max(16, Math.min(W - TW - 16, x)), R = { l: X, t: y, r: X + TW, b: y + th };
+        let sc = (y < 70 || y + th > H - 10) ? 1e7 : 0;
+        for (const k of [me, ...keep]) sc += Math.max(0, Math.min(R.r, k.r) - Math.max(R.l, k.l)) * Math.max(0, Math.min(R.b, k.b) - Math.max(R.t, k.t));
+        if (name === side) cur = sc;
+        if (sc < bestS) { bestS = sc; best = name; }
+      }
+      if (side == null || bestS < cur * 0.7 - 200) side = best;   // a little hysteresis: no flip-flopping
+    };
+    // The panel the control sits in (its question, its other choices) only gets a light dim, so
+    // the question stays readable; the rest of the screen gets the full dim, with the panel cut
+    // out of it (an even-odd clip path, no masks).
+    const inner = cont ? h('div', { class: 'coach-dim', style: 'pointer-events:none;inset:auto' }) : null;
+    if (inner) { inner.style.borderRadius = getComputedStyle(cont).borderRadius; o.insertBefore(inner, hand); }
+    let cb = null, clip = '';
+    const relight = () => {
+      if (!cont) return;
+      cb = box(cont);
+      const W = o.clientWidth, H = o.clientHeight, f = (v) => Math.round(v);
+      const c = `path(evenodd, 'M0 0H${W}V${H}H0Z M${f(cb.l + 2)} ${f(cb.t + 2)}H${f(cb.r - 2)}V${f(cb.b - 2)}H${f(cb.l + 2)}Z')`;
+      if (c !== clip) { clip = c; dim.style.clipPath = c; }
+      Object.assign(inner.style, { left: cb.l + 'px', top: cb.t + 'px', width: (cb.r - cb.l) + 'px', height: (cb.b - cb.t) + 'px' });
+    };
     const place_ = () => {
+      if (el && !el.isConnected) { done(); return; }   // its control went away: so does the coach
       const p = where(); if (!p) return;
-      dim.style.background = `radial-gradient(circle at ${p.x}px ${p.y}px, transparent ${r}px, rgba(5,6,16,.62) ${r + 34}px)`;
-      hand.style.left = (p.x - 14) + 'px'; hand.style.top = (p.y + 4) + 'px';
-      const W = this.overlay.clientWidth;
-      tip.style.left = Math.max(16, Math.min(W - 336, p.x - 160)) + 'px';
-      if (place === 'below') { tip.style.top = (p.y + r + 46) + 'px'; tip.style.bottom = 'auto'; }
-      else { tip.style.top = 'auto'; tip.style.bottom = (this.overlay.clientHeight - p.y + r + 14) + 'px'; }
+      // Spotlight shaped to the control: an ellipse around a card or button, a circle around a point.
+      let spot;
+      if (p.big) {
+        const ex = ((p.r - p.l) / 2 + 10) * 1.42, ey = ((p.b - p.t) / 2 + 10) * 1.42, f = 34;
+        spot = (ox, oy, a) => `radial-gradient(ellipse ${ex + f}px ${ey + f}px at ${p.x - ox}px ${p.y - oy}px, transparent ${(ex / (ex + f)) * 100}%, rgba(5,6,16,${a}) 100%)`;
+      } else spot = (ox, oy, a) => `radial-gradient(circle at ${p.x - ox}px ${p.y - oy}px, transparent ${r}px, rgba(5,6,16,${a}) ${r + 34}px)`;
+      const bg = spot(0, 0, 0.55);
+      if (bg !== dim._bg) { dim._bg = bg; dim.style.background = bg; }
+      if (inner && cb) { const ib = spot(cb.l, cb.t, 0.22); if (ib !== inner._bg) { inner._bg = ib; inner.style.background = ib; } }
+      // The fingertip rests on the control's lower edge, so its label stays readable.
+      const fx = p.big ? Math.min(p.r - 22, p.x + (p.r - p.l) * 0.28) : p.x + 10, fy = p.big ? p.b - 10 : p.y + 11;
+      hand.style.left = (fx - 24) + 'px'; hand.style.top = (fy - 7) + 'px';
+      const th = tip.offsetHeight || 80;
+      relight();
+      const now = performance.now();
+      if (now - tick > 300) { tick = now; choose(p, th); }
+      const [x, y] = spots(p, th)[side] || spots(p, th).above;
+      tip.style.left = Math.max(16, Math.min(o.clientWidth - TW - 16, x)) + 'px';
+      tip.style.top = y + 'px'; tip.style.bottom = 'auto';
     };
     place_();
     gsap.ticker.add(place_);
-    gsap.fromTo([dim, tip], { opacity: 0 }, { opacity: 1, duration: 0.4 });
+    gsap.fromTo([dim, inner, tip].filter(Boolean), { opacity: 0 }, { opacity: 1, duration: 0.4 });
     let over = false;
     const done = () => {
       if (over) return; over = true;
       gsap.ticker.remove(place_); tl.kill();
       document.removeEventListener('pointerdown', onDown, true); document.removeEventListener('keydown', onKey, true);
-      gsap.to([dim, hand, tip], { opacity: 0, duration: 0.3, onComplete: () => { dim.remove(); hand.remove(); tip.remove(); } });
+      const all = [dim, inner, hand, tip].filter(Boolean);
+      gsap.to(all, { opacity: 0, duration: 0.3, onComplete: () => all.forEach((n) => n.remove()) });
       if (this.endCoach === done) this.endCoach = null;
     };
     const onDown = (e) => { if (!el || el.contains(e.target)) done(); };
@@ -241,12 +312,51 @@ export class UI {
       if (title || body) this.speech.say([title, typeof body === 'string' ? body : ''].join('. '));
     });
   }
-  customCard(node) {
+  customCard(node, { read = true } = {}) {
     const card = h('div', { class: 'card', style: 'max-width:none' }, node);
+    // A question card can be read aloud, but only when the student asks (the speaker button).
+    const q = read && node.querySelector && node.querySelector('h2');
+    if (q) {
+      const sp = h('button', { class: 'say-btn', 'aria-label': 'Read this aloud', title: 'Read aloud' }); sp.innerHTML = ICON.speak;
+      sp.onclick = () => { this.audio.click(); const p = q.nextElementSibling && q.nextElementSibling.tagName === 'P' ? ' ' + q.nextElementSibling.textContent : ''; this.speech.enabled = true; this.speech.speak(q.textContent + p); };
+      card.append(sp);
+    }
     this.cardLayer.append(card);
     gsap.fromTo(card, { opacity: 0, y: 20, xPercent: -50, yPercent: -50 }, { opacity: 1, y: 0, xPercent: -50, yPercent: -50, duration: 0.4, ease: 'power3.out' });
     card.style.transform = 'none';
     return { el: card, close: () => new Promise((r) => gsap.to(card, { opacity: 0, duration: 0.25, onComplete: () => { card.remove(); r(); } })) };
+  }
+
+  // Lower-third name card: who is this, in one line. Resolves when it has gone.
+  nameCard(name, role, ms = 3600) {
+    const el = h('div', { class: 'namecard', style: 'pointer-events:none' }, h('b', {}, name), h('span', {}, role));
+    this.overlay.append(el);
+    gsap.fromTo(el, { x: -40, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'power3.out' });
+    return new Promise((r) => setTimeout(() => gsap.to(el, { x: -20, opacity: 0, duration: 0.4, onComplete: () => { el.remove(); r(); } }), ms));
+  }
+  // The mission in one card: who, what he needs, your job, and the four versions. Opens again from the HUD.
+  missionCard(now, button = 'Got it') {
+    if (now) this._mkNow = now;
+    const cur = this._mkNow || 'Mk1';
+    this.mission = true; this.missionBtn.style.display = '';
+    const old = this.overlay.querySelector('.mission'); if (old) old.remove();
+    const V = [['Mk1', 'Reach', 'Can a stiff arm reach her?'], ['Mk2', 'Reach near and far', 'Add an elbow'], ['Mk3', 'Lift safely', 'Hold the load close'], ['Mk4', 'Hold gently, obey you', 'Servos + joysticks']];
+    const ver = h('div', { class: 'mvers' }, V.map(([k, t, s], i) => h('div', { class: `mv${k === cur ? ' now' : ''}` }, h('b', {}, k), h('span', {}, t), h('small', {}, s), i < 3 ? h('i', {}, '→') : null)));
+    const ok = h('button', { class: 'btn' }, button);
+    const el = h('div', { class: 'mission', role: 'dialog', 'aria-label': 'Your mission' },
+      h('div', { class: 'mcard' },
+        h('div', { class: 'mk-k' }, 'YOUR MISSION'),
+        h('h2', {}, 'Build Vajrabahu a robotic arm he can wear'),
+        h('div', { class: 'mrows' },
+          h('div', {}, h('b', {}, 'WHO'), h('span', {}, 'Vajrabahu protects Navnagar. Saving a bus on the falling bridge, he lost the use of his right arm.')),
+          h('div', {}, h('b', {}, 'HE NEEDS'), h('span', {}, 'An arm that reaches far and near, lifts safely and holds a child gently.')),
+          h('div', {}, h('b', {}, 'YOUR JOB'), h('span', {}, 'You are the engineer. We test small versions on Dr Meera’s bench first, then he wears the real one.'))),
+        h('div', { class: 'mk-k', style: 'margin-top:14px' }, 'FOUR VERSIONS · “Mk” MEANS MARK, A VERSION NUMBER'),
+        ver,
+        h('div', { style: 'display:flex;justify-content:flex-end;margin-top:14px' }, ok)));
+    this.overlay.append(el);
+    gsap.fromTo(el.firstChild, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out' });
+    return new Promise((r) => { ok.onclick = () => { this.audio.click(); gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => { el.remove(); r(); } }); }; });
   }
 
   // Labels pinned to 3D points, re-projected every render.

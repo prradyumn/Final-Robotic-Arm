@@ -42,3 +42,9 @@ Each game file is trimmed and loudness-matched (UI cues −20 to −18 LUFS, hit
 `audio.click()` and the other cues play the recording once it has loaded, else the synth. `whirr()` stays synthesised because its pitch follows joint speed.
 
 Spend for this pass: about 1,900 credits voice + 480 SFX.
+
+## Draft 11 (17 Dec 2026): review fixes
+
+**Voice:** 25 new Dr Meera lines, 2 takes each, on the same flow (opening beats, the human-arm pages in S3/S6/S7/S9, S4 trap and nudge, S6 Mk2 and reach zone, S8 servo, S10 rig-feed bridge, S13 next class, the hint "Here's the fix" line).
+They are in `vo_lines.json` / `vo_sessions.json` / `vo_picks.json` like the others (ids `meera_s1_vajra` … `meera_hint_fix`); all 50 takes were checked against whisper.cpp transcripts.
+The spoken form says "D-O-F" and "Mark One/Two" where the screen shows DOF and Mk1/Mk2. Spend: about 2,350 credits.

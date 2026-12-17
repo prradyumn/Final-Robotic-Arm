@@ -12,19 +12,33 @@ async def main():
         pg = await b.new_page(viewport={'width':1280,'height':720})
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(DIST + '#s3'); await pg.wait_for_timeout(1200)
-        await pg.locator('#title button.btn').first.click(); await pg.wait_for_timeout(14000)
-        for k in ['shoulder','elbow','gripper']:
-            bb = await pg.locator(f'.hot[aria-label="{k} joint"]').bounding_box(); await pg.mouse.click(bb['x']+bb['width']/2, bb['y']+bb['height']/2); await pg.wait_for_timeout(4500)
-        print('done rings:', await pg.locator('.hot.done').count())
-        await pg.fill('input.num', '4'); await pg.get_by_role('button', name='Check').click()
-        # The human-arm comparison: tap the four joints under the scan, then go on.
-        chips = pg.locator('.lens-chips .chip')
-        await chips.first.wait_for(timeout=30000)
+        await pg.locator('#title button.btn').first.click()
+        # Page 1: your own arm. One lit joint at a time under the scan.
+        await pg.locator('.lens-chips .chip.next').first.wait_for(timeout=150000)
+        await pg.wait_for_timeout(2500); await pg.screenshot(path='/tmp/s3_a_human.jpg', type='jpeg', quality=70)
         for i in range(4):
-            await pg.locator('.lens-chips .chip:not(.done)').first.click(); await pg.wait_for_timeout(500)
-            await pg.wait_for_function(f"document.querySelectorAll('.lens-chips .chip.done').length >= {i + 1}", timeout=30000)
-            if i == 0: await pg.screenshot(path='/tmp/s3_twin.jpg', type='jpeg', quality=70)
-        got = pg.get_by_role('button', name='Got it'); await got.wait_for(timeout=30000); await got.click()
+            await pg.locator('.lens-chips .chip.next').first.click(); await pg.wait_for_timeout(400)
+            await pg.wait_for_function(f"document.querySelectorAll('.lens-chips .chip.done').length >= {i + 1}", timeout=150000)
+            if i == 0: await pg.screenshot(path='/tmp/s3_b_dof.jpg', type='jpeg', quality=70)
+            if i == 3: await pg.screenshot(path='/tmp/s3_c_shoulder.jpg', type='jpeg', quality=70)
+        nxt = pg.get_by_role('button', name='Now the robot'); await nxt.wait_for(timeout=150000); await pg.wait_for_timeout(600); await nxt.click()
+        # Page 2: the robot copies it. The total box only appears after every joint has moved.
+        await pg.locator('.hot[aria-label="shoulder joint"]').wait_for(timeout=150000)
+        await pg.wait_for_function("(document.querySelector('#goal .gt')||{}).textContent === 'Count the joints'", timeout=150000)
+        await pg.wait_for_timeout(1500); await pg.screenshot(path='/tmp/s3_d_robot.jpg', type='jpeg', quality=70)
+        print('total box before taps:', await pg.locator('input.num').count())
+        for n, k in enumerate(['shoulder','elbow','gripper']):
+            for _ in range(6):   # a tap while the last joint is still moving is ignored, so retry
+                bb = await pg.locator(f'.hot[aria-label="{k} joint"]').bounding_box(); await pg.mouse.click(bb['x']+bb['width']/2, bb['y']+bb['height']/2)
+                try: await pg.wait_for_function(f"document.querySelectorAll('.hot.done').length >= {n + 2}", timeout=6000); break
+                except Exception: pass
+            await pg.wait_for_timeout(2500)
+        print('done rings:', await pg.locator('.hot.done').count(), 'total box:', await pg.locator('input.num').count())
+        await pg.wait_for_timeout(800); await pg.screenshot(path='/tmp/s3_e_total.jpg', type='jpeg', quality=70)
+        await pg.fill('input.num', '4'); await pg.get_by_role('button', name='Check').click()
+        got = pg.get_by_role('button', name='Got it'); await got.wait_for(timeout=30000)
+        await pg.wait_for_timeout(400); await pg.screenshot(path='/tmp/s3_f_compare.jpg', type='jpeg', quality=70)
+        await got.click()
         await pg.wait_for_timeout(9000)
         print('screen now:', await pg.evaluate("() => (JSON.parse(localStorage.getItem('vajrabahu-arm-v1')||'{}')).screen"))
         await pg.screenshot(path='/tmp/s4after.jpg', type='jpeg', quality=70)

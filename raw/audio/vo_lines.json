@@ -334,5 +334,180 @@
 "warm sign-off",
 "Your build card has your map and your pins. Bring it to the kit session.",
 "Your build card has your map and your pins. Bring it to the kit session."
+],
+[
+"meera_s1_vajra",
+"Dr Meera",
+"urgent, worried",
+"And Vajrabahu, our protector, can't stop it this time.",
+"And Vajrabahu, our protector, can't stop it this time."
+],
+[
+"meera_s1_intro",
+"Dr Meera",
+"warm, steady",
+"I'm Dr Meera. I build arms for people who've lost theirs.",
+"I'm Dr Meera. I build arms for people who've lost theirs."
+],
+[
+"meera_s1_need",
+"Dr Meera",
+"warm, explaining",
+"We'll build him a robotic arm he can wear. It must reach far and near, lift safely and hold a child gently.",
+"We'll build him a robotic arm he can wear. It must reach far and near, lift safely and hold a child gently."
+],
+[
+"meera_s1_role",
+"Dr Meera",
+"encouraging, confident",
+"You're the engineer. We test small versions on my bench first. Then he wears the real one.",
+"You're the engineer. We test small versions on my bench first. Then he wears the real one."
+],
+[
+"meera_s3_own",
+"Dr Meera",
+"warm, curious",
+"Before we build his arm, look at your own. Tap a joint and watch how it moves.",
+"Before we build his arm, look at your own. Tap a joint and watch how it moves."
+],
+[
+"meera_s3_dof",
+"Dr Meera",
+"clear teacher",
+"One way a joint can move on its own is one degree of freedom. One DOF.",
+"One way a joint can move on its own is one degree of freedom. One D-O-F."
+],
+[
+"meera_s3_shoulder",
+"Dr Meera",
+"clear teacher",
+"Your shoulder is one joint that moves three ways. So it has three DOF.",
+"Your shoulder is one joint that moves three ways. So it has three D-O-F."
+],
+[
+"meera_s3_seven",
+"Dr Meera",
+"pleased, moving on",
+"Seven ways to move, shoulder to wrist. Now let’s see how many the robot has.",
+"Seven ways to move, shoulder to wrist. Now let's see how many the robot has."
+],
+[
+"meera_s3_kit",
+"Dr Meera",
+"explaining, friendly",
+"Your kit is the small arm you'll build in class. Each joint has its own motor.",
+"Your kit is the small arm you'll build in class. Each joint has its own motor."
+],
+[
+"meera_s3_compare",
+"Dr Meera",
+"clear teacher",
+"Your arm has seven. The rig has four. Every way to move costs one more motor.",
+"Your arm has seven. The rig has four. Every way to move costs one more motor."
+],
+[
+"meera_s4_trap",
+"Dr Meera",
+"urgent, worried",
+"The stall fell on her. The gap is too narrow for any of us to crawl in, and his arm can't lift it.",
+"The stall fell on her. The gap is too narrow for any of us to crawl in, and his arm can't lift it."
+],
+[
+"meera_s4_closest",
+"Dr Meera",
+"thoughtful, prompting",
+"That’s the closest Mk1 can ever get. Why can’t it get closer?",
+"That's the closest Mark One can ever get. Why can't it get closer?"
+],
+[
+"meera_s6_own",
+"Dr Meera",
+"warm, explaining",
+"Look where your own elbow sits: near the middle of your arm. That's how your hand reaches near and far.",
+"Look where your own elbow sits: near the middle of your arm. That's how your hand reaches near and far."
+],
+[
+"meera_s6_mk2",
+"Dr Meera",
+"clear, upbeat",
+"Mk2 is version two: Mk1 plus an elbow, so the arm can bend.",
+"Mark Two is version two: Mark One plus an elbow, so the arm can bend."
+],
+[
+"meera_s6_zone",
+"Dr Meera",
+"clear teacher",
+"The shaded ring is the reach zone: everywhere the tip can touch. The empty middle is too close to reach.",
+"The shaded ring is the reach zone: everywhere the tip can touch. The empty middle is too close to reach."
+],
+[
+"meera_s6_kitelbow",
+"Dr Meera",
+"warm, pleased",
+"Your own elbow sits near the middle of your arm, just like the kit’s.",
+"Your own elbow sits near the middle of your arm, just like the kit's."
+],
+[
+"meera_s6_oneway",
+"Dr Meera",
+"explaining, curious",
+"One difference: a servo turns both ways. Your elbow only bends one way.",
+"One difference: a servo turns both ways. Your elbow only bends one way."
+],
+[
+"meera_s7_bottle",
+"Dr Meera",
+"gentle, guiding",
+"Hold a bottle out at arm’s length. Feel your shoulder work hard to hold it up.",
+"Hold a bottle out at arm's length. Feel your shoulder work hard to hold it up."
+],
+[
+"meera_s7_same",
+"Dr Meera",
+"warm, a little amused",
+"Same bottle, shorter distance, smaller moment. Your shoulder has known this all along.",
+"Same bottle, shorter distance, smaller moment. Your shoulder has known this all along."
+],
+[
+"meera_s8_servo2",
+"Dr Meera",
+"clear teacher",
+"A servo is a motor that holds an angle. You choose the angle with a pulse.",
+"A servo is a motor that holds an angle. You choose the angle with a pulse."
+],
+[
+"meera_s9_chain",
+"Dr Meera",
+"warm, curious",
+"You already have a signal chain. Watch.",
+"You already have a signal chain. Watch."
+],
+[
+"meera_s9_brain",
+"Dr Meera",
+"explaining, friendly",
+"The Nano is the arm's brain. It reads your joystick and tells each servo where to go.",
+"The Nano is the arm's brain. It reads your joystick and tells each servo where to go."
+],
+[
+"meera_s10_feed",
+"Dr Meera",
+"focused, urgent",
+"He's wearing your arm now. This screen is the rig feed: we watch his arm live from the workshop.",
+"He's wearing your arm now. This screen is the rig feed: we watch his arm live from the workshop."
+],
+[
+"meera_s13_next",
+"Dr Meera",
+"warm, proud",
+"Next class, you'll build this arm from the kit, one joint at a time.",
+"Next class, you'll build this arm from the kit, one joint at a time."
+],
+[
+"meera_hint_fix",
+"Dr Meera",
+"calm, helpful",
+"Here's the fix. Watch why it works.",
+"Here's the fix. Watch why it works."
 ]
 ]

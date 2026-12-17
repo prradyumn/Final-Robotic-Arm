@@ -41,6 +41,9 @@ const fit = () => {
 };
 fit();
 addEventListener('resize', fit);
+// The game area never scrolls: a focused control near the edge must not shift the whole view (overflow: clip
+// does this in current browsers; this catches older ones).
+for (const el of [app, document.getElementById('overlay')]) el && el.addEventListener('scroll', () => { el.scrollTop = 0; el.scrollLeft = 0; });
 app.style.transformOrigin = '50% 50%';
 
 const audio = new Audio();
@@ -132,7 +135,7 @@ function title() {
       h('p', {}, 'Navnagar needs its hero back. You are his engineer.'),
       h('div', { style: 'display:flex;flex-direction:column;gap:14px;align-items:center' }, name, sound, h('div', { style: 'display:flex;gap:14px' }, resume, start), night),
       h('p', { style: 'font-size:13px;margin-top:26px' }, 'Keyboard works everywhere · Read-aloud on every line · Teacher menu: Ctrl+Shift+T · QA level jump: Q'),
-      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 10 · ARM PARALLELS · 16 DEC'),
+      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 11 · REVIEW FIXES · 17 DEC'),
     ));
   scr.style.backgroundImage = `radial-gradient(ellipse at center, rgba(35,40,74,.55), rgba(11,13,28,.95)), url(${A.s1_lohdaitya || A.lab})`;
   scr.style.backgroundSize = 'cover';

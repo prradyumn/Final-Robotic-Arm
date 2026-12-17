@@ -6,7 +6,7 @@ import { h } from '../core/ui.js';
 import { wait, shuffle, ik, signal, inhaler, block } from './common.js';
 import { lohdaityaEntry, preloadEntry } from '../core/entry.js';
 import { flashback, heroBeat } from '../core/herobeat.js';
-import { twinDOF, twinReach, preloadArm } from './twin.js';
+import { twinDOF, compareDOF, twinReach, twinElbowIntro, preloadArm } from './twin.js';
 
 const layered = (A, base, clean, fig, anim, extra = {}) =>
   A[clean] && A[fig] ? [{ img: A[clean], depth: 0.25 }, { img: A[fig], depth: 0.9, anim, ...extra }] : [{ img: A[base], depth: 0.3, anim: 'breathe' }];
@@ -50,8 +50,11 @@ export async function s1(g) {
     loh = await lohdaityaEntry(g, beat);
   }
   if (!skipped) {
+    // Who is this? One line each, before anything else is asked of the student.
+    await beat(ui.nameCard('LOHDAITYA', 'A giant demolition robot', 2600));
     setTimeout(() => { audio.drum(); stage.shake(0.8, 0.5); }, 1200);
     await beat(ui.say('Dr Meera', "Lohdaitya's been hacked. It's walking to the old city."));
+    await beat(ui.say('Dr Meera', "And Vajrabahu, our protector, can't stop it this time."));
   }
   // The memory of the bridge, then the present: his dead arm, Lohdaitya looming over the lane (core/herobeat.js).
   let hero = null;
@@ -60,6 +63,7 @@ export async function s1(g) {
     vajra.visible = true;
     hero = heroBeat(g, { robot: loh && loh.robot, vajra, caption });
     if (out) out();
+    ui.nameCard('VAJRABAHU', 'Navnagar’s protector', 3000);
     if (!skipped) await hero.play(beat);
   }
   if (skipped) {
@@ -69,24 +73,29 @@ export async function s1(g) {
   }
   skip.remove();
   caption('');
-  await ui.say('Vajrabahu', 'Engineer. Build me an arm.', { wait: !skipped });
-  ui.showHud(true); ui.setDistance(30);
-  if (hero) hero.stop();
-  if (loh) loh.end();      // the landed giant and his crater go; the standing billboard takes over
-  g.world.lohShow(true);
-  g.world.setThreat(30);
-  audio.drum();
-  const go = signal();
-  const b = h('button', { class: 'btn', style: 'position:absolute;right:40px;bottom:96px;z-index:8' }, "I'll build it");
-  b.onclick = () => { audio.click(); go.resolve(); };
-  ui.overlay.append(b);
-  gsap.fromTo(b, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(2)' });
-  await go;
-  ev.event('mission_started');
-  audio.rain(false);
-  b.remove();
+  await ui.say('Vajrabahu', 'Engineer. Build me an arm.');
+  // Meet Dr Meera at her cart: who she is, what he needs, and the student's job.
+  await ui.transition(() => {
+    if (hero) hero.stop();
+    if (loh) loh.end();      // the landed giant and his crater go; the standing billboard takes over
+    g.world.lohShow(true);
+    g.world.setThreat(30);
+    vajra.visible = false;
+    g.meera();
+    stage.cut({ pos: [90, 14, 430], look: [-40, -5, 18], fov: 36 });
+  });
+  stage.shot({ pos: [60, 10, 380], look: [-40, -5, 18], fov: 34 }, 9, 'sine.inOut');
   await gsap.to([bars.children, cap], { scaleY: 0, opacity: 0, duration: 0.6 });
   bars.remove(); cap.remove();
+  ui.nameCard('DR MEERA', 'Robotics doctor · Vajrabahu’s friend', 4200);
+  await ui.say('Dr Meera', "I'm Dr Meera. I build arms for people who've lost theirs.");
+  await ui.say('Dr Meera', "We'll build him a robotic arm he can wear. It must reach far and near, lift safely and hold a child gently.");
+  await ui.say('Dr Meera', "You're the engineer. We test small versions on my bench first. Then he wears the real one.");
+  ui.showHud(true); ui.setDistance(30);
+  audio.drum();
+  await ui.missionCard('Mk1', "I'll build it");
+  ev.event('mission_started');
+  audio.rain(false);
   vajra.userData.dispose(); g.cast.vajra = null; g.sprites = g.sprites.filter((x) => x !== vajra);
   g.world.haze(0.00022, 0.5);
   g.startClock();
@@ -147,21 +156,28 @@ export async function s2(g) {
 const HERO3 = { pos: [-17, 17, 40], look: [4, 9, 0], fov: 30 };
 export async function s3(g) {
   const { ui, ev, rig, stage, audio, A } = g;
-  preloadArm();   // the human arm for the comparison at the end
+  preloadArm();
+  // Page 1: your own arm first (twin.js). The bench and the rig wait, out of sight.
   await ui.transition(async () => {
     g.clearSet();
     const world = await g.lab({ blur: 5 });
     rig.setMode('mk4', 8);
     rig.set({ base: 0, shoulder: 35, elbow: -45, grip: 10 });
-    ui.setMk('Rig', 'Test rig · 1:10');
+    rig.root.visible = false;
+    ui.setMk(null, 'Your arm first');
     if (world) { g.meera(); g.world.haze(0.0007, 0.01); } else g.addCard(A.meera_34, { h: 120, x: -70, y: -78, z: -80 });
     stage.cut({ pos: [-34, 26, 60], look: [4, 9, 0], fov: 30 });
     g.focus(true);
   });
+  const human = await twinDOF(g);
+  // Page 2: the robot copies it, one motor for each way to move.
+  await ui.transition(() => { rig.root.visible = true; ui.setMk('Rig', 'Bench model · 1/10 size'); stage.cut({ pos: [-34, 26, 60], look: [4, 9, 0], fov: 30 }); });
   stage.shot(HERO3, 2.2);
-  const def = ui.customCard(h('div', { style: 'width:330px' }, h('h2', { style: 'font-size:16px;letter-spacing:.08em' }, 'DEGREE OF FREEDOM (DOF)'), h('p', {}, 'Each way a joint can move on its own is one degree of freedom.')));
-  def.el.style.cssText += ';left:217px;right:auto;top:250px;';
+  // Without the human arm (it failed to load), DOF still needs its definition before the count.
+  const def = human ? null : ui.customCard(h('div', { style: 'width:360px' }, h('h2', { style: 'font-size:18px;letter-spacing:.06em' }, 'DEGREE OF FREEDOM (DOF)'), h('p', {}, 'Each way a joint can move on its own is one degree of freedom.')), { read: false });
+  if (def) def.el.style.cssText += ';left:230px;right:auto;top:250px;';
   await ui.say('Dr Meera', 'This is the test rig: one tenth size, built exactly like your kit.');
+  await ui.say('Dr Meera', "Your kit is the small arm you'll build in class. Each joint has its own motor.");
 
   const J = {
     base: { w: () => new THREE.Vector3(0, 1.5, 6), move: async () => { await rig.set({ base: -35 }, 0.6); await rig.set({ base: 35 }, 0.9); await rig.set({ base: 0 }, 0.6); } },
@@ -186,7 +202,7 @@ export async function s3(g) {
     spots[k] = ui.hotspot(J[k].w, async () => {
       if (busy.on) return; busy.on = true;
       await animateJoint(k);
-      if (!tapped.has(k)) { tapped.add(k); spots[k].done(); ui.toast(`${k[0].toUpperCase() + k.slice(1)} · one movement · 1 DOF`, 1800); if (tapped.size === 4 && gl3) { gl3.tick(0); ui.coach(num, { key: 'count', gesture: 'type', r: 70, text: 'How many joints moved on their own? Type it or use + and −, then press Check.' }); } }
+      if (!tapped.has(k)) { tapped.add(k); spots[k].done(); ui.toast(`${k[0].toUpperCase() + k.slice(1)} · 1 way to move · 1 DOF`, 1800); if (tapped.size === 4 && gl3) { gl3.tick(0); showTotal(); } }
       busy.on = false;
     }, `${k} joint`);
   }
@@ -195,23 +211,29 @@ export async function s3(g) {
   busy.on = true; await animateJoint('base'); tapped.add('base'); spots.base.done(); busy.on = false;
   await ui.say('Dr Meera', 'The base turns left and right. One movement. One DOF.');
   ui.say('Dr Meera', 'Tap the shoulder, elbow and gripper. Then type the total.', { wait: false });
-  gl3 = ui.goal('Count the joints', ['Tap the 3 pulsing rings on the arm', 'Type how many joints move on their own', 'Press Check']);
+  gl3 = ui.goal('Count the joints', ['Tap the 3 pulsing rings on the arm', 'Type how many ways the rig can move', 'Press Check']);
   ui.coach(spots.shoulder.el, { key: 'ring', r: 40, text: 'Tap a glowing ring. Watch that joint move on its own.' });
 
   const num = h('input', { class: 'num', inputmode: 'numeric', 'aria-label': 'Total DOF', placeholder: '?' });
   const minus = h('button', { class: 'chip', 'aria-label': 'minus one', onclick: () => { num.value = Math.max(0, (+num.value || 0) - 1); } }, '−');
   const plus = h('button', { class: 'chip', 'aria-label': 'plus one', onclick: () => { num.value = (+num.value || 0) + 1; } }, '+');
   const check = h('button', { class: 'btn' }, 'Check');
-  ui.setTray(h('div', { class: 'panelbox' }, h('b', {}, 'Total DOF'), minus, num, plus, check));
   const typed = () => { if (num.value !== '') gl3.tick(1); };
   num.addEventListener('input', typed); minus.addEventListener('click', typed); plus.addEventListener('click', typed);
-  ui.tray.classList.add('right');
+  // The total is only asked once every joint has moved: one task at a time.
+  let totalShown = false;
+  function showTotal() {
+    if (totalShown) return; totalShown = true;
+    ui.setTray(h('div', { class: 'panelbox' }, h('b', {}, 'Total DOF'), minus, num, plus, check));
+    ui.tray.classList.add('right');
+    ui.coach(num, { key: 'count', gesture: 'type', r: 70, text: 'How many ways can the rig move? Type it or use + and −, then press Check.' });
+  }
 
   g.setHints([
     { text: 'Which parts can move on their own?' },
     { text: 'Look for the rings still pulsing: those joints are not counted yet.', show: () => Object.keys(J).forEach((k) => !tapped.has(k) && rig.glow(k, true)) },
     { text: 'Watch all four move, one after another.', show: async () => { for (const k of Object.keys(J)) await animateJoint(k); } },
-  ], async () => { for (const k of Object.keys(J)) await animateJoint(k); num.value = 4; });
+  ], async () => { for (const k of Object.keys(J)) { await animateJoint(k); if (!tapped.has(k)) { tapped.add(k); spots[k].done(); } } gl3.tick(0); showTotal(); num.value = 4; });
 
   let attempts = 0;
   while (true) {
@@ -233,8 +255,10 @@ export async function s3(g) {
   ui.toast('4 joints, 4 movements, 4 DOF.', 2800);
   ui.addLog('S3 · rig', '4 joints, 4 DOF: base, shoulder, elbow, gripper.', 'ok');
   await wait(2200);
-  def.close(); ui.clearTray(); ui.clearPins();
-  await twinDOF(g, HERO3);   // the same count on a human arm
+  if (def) def.close();
+  ui.clearTray(); ui.clearPins();
+  ui.goal(null);
+  if (human) await compareDOF(g);   // your 7 beside its 4
 }
 
 // ---------------------------------------------------------------- S4 Mk1 field test
@@ -248,7 +272,7 @@ export async function s4(g) {
     g.clearSet();
     rig.setMode('mk1');
     rig.set({ base: 0, shoulder: 30, elbow: 0, grip: 0 });
-    ui.setMk('Mk1', '2 DOF · stiff 20 cm beam');
+    ui.setMk('Mk1', 'Version 1 · 2 DOF · stiff 20 cm beam');
     // Night market: the arm stands on Meera's handcart in the lane; Anaya is trapped by the stall.
     world = await g.lab({ blur: 4 });
     if (world) {
@@ -270,7 +294,9 @@ export async function s4(g) {
     await stage.shot({ pos: [-70, 70, 360], look: [30, -20, -60], fov: 34 }, stage.reduced ? 0.4 : 3.6, 'power2.inOut');
     await stage.shot({ pos: [15, -38, 50], look: [100, -52, -140], fov: 30 }, 1.4, 'power3.inOut');
   }
+  ui.nameCard('ANAYA', 'Trapped under a fallen stall', 3000);
   await ui.say('Anaya', "Vajrabahu bhaiya! I can't get out!");
+  await ui.say('Dr Meera', "The stall fell on her. The gap is too narrow for any of us to crawl in, and his arm can't lift it.");
   if (world) {
     stage.shot({ pos: [40, 5, 270], look: [-110, -12, 18], fov: 34 }, 1.3, 'power3.inOut');
     await ui.say('Dr Meera', 'The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm’s scale.');
@@ -280,7 +306,18 @@ export async function s4(g) {
   ui.toast('Lab printer: 2 joints ready. The rest takes time.', 3200);
   await g.measure({ cx: 9.5, cy: 11, span: 34 }, 2.2);
   rig.arc(20, -20, 85);
-  const pinA = ui.pin('Anaya · 12 cm', () => rig.planeToWorld(ANAYA.x, ANAYA.y + 3.5));
+  const pinA = ui.pin('Anaya (bench map) · 12 cm', () => rig.planeToWorld(ANAYA.x, ANAYA.y + 3.5));
+  // The miss made visible: a line from the orange tip to Anaya, with the gap written on it.
+  const gapGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+  const gapLine = new THREE.Line(gapGeo, new THREE.LineDashedMaterial({ color: 0xff7a5c, dashSize: 0.6, gapSize: 0.4, depthTest: false }));
+  gapLine.renderOrder = 6; gapLine.visible = false; g.set.add(gapLine);
+  const gapPin = ui.pin('', () => gapGeo.attributes.position ? new THREE.Vector3().fromBufferAttribute(gapGeo.attributes.position, 0).lerp(new THREE.Vector3().fromBufferAttribute(gapGeo.attributes.position, 1), 0.5) : rig.tipWorld(), 'warn');
+  gapPin.el.style.display = 'none';
+  const showGap = (d) => {
+    const a = rig.tipWorld(), b2 = rig.planeToWorld(ANAYA.x, ANAYA.y + 1);
+    gapGeo.setFromPoints([a, b2]); gapLine.computeLineDistances(); gapLine.visible = true;
+    gapPin.el.style.display = ''; gapPin.set(`gap ${d.toFixed(1)} cm · can’t reach`, 'warn');
+  };
   const pinB = ui.pin('20 cm, always', () => { const a = THREE.MathUtils.degToRad(rig.angles.shoulder); return rig.planeToWorld(10 * Math.cos(a), 10 * Math.sin(a) + 1.6); });
   await ui.say('Dr Meera', 'Mk1 is two joints and one stiff 20 cm beam. Reach her.');
 
@@ -316,8 +353,9 @@ export async function s4(g) {
     const d = Math.hypot(tp.x * Math.cos(yaw) - ANAYA.x, tp.y - ANAYA.y, tp.x * Math.sin(yaw));
     if (d < best - 0.25 && best < 98) gsap.fromTo(status, { scale: 1.08, color: '#ffd35a' }, { scale: 1, color: '#6dffd9', duration: 0.5, transformOrigin: '0 50%' });
     best = Math.min(best, d);
-    if (best < 8.4 && !recordSaid) { recordSaid = true; audio.chime(0.2); nudge(`${best.toFixed(1)} cm: the closest Mk1 can ever get. Why can’t it get closer?`); }
+    if (best < 8.4 && !recordSaid) { recordSaid = true; audio.chime(0.2); nudge('That’s the closest Mk1 can ever get. Why can’t it get closer?'); }
     status.textContent = `TIP → ANAYA ${d.toFixed(1)} cm · BEST ${best.toFixed(1)}`;
+    showGap(d);
     audio.whirr(1.5);
     clearTimeout(moved.t); moved.t = setTimeout(commit, 700);
   };
@@ -348,10 +386,12 @@ export async function s4(g) {
   target.remove();
   ui.clearTray();
   ev.event('mk1_attempts', { count: tries });
-  // A vendor pulls Anaya clear; she is safe.
+  gapLine.visible = false; gapPin.remove(); g.set.remove(gapLine); gapGeo.dispose();
+  ui.goal(null);   // the task is over: clear it before the story goes on
+  // A vendor pulls Anaya clear; she is safe. Then he speaks.
   ui.toast('A vendor pulls Anaya clear. She is safe.', 3000);
   gsap.to(anayaCard.position, { x: anayaCard.position.x + 30, duration: 1.6, ease: 'power2.in', onUpdate: () => stage.invalidate() });
-  await wait(900);
+  await wait(2000);
   pinA.remove();
   rig.set({ shoulder: 40 }, 1.0);
   await ui.say('Vajrabahu', "It moves. It just can't get there.");
@@ -369,7 +409,8 @@ export async function s5(g) {
   if (vaj) vaj.visible = true;
   stage.cut({ pos: [75, -62, 40], look: [-45, 5, -330], fov: 31 });
   stage.shot({ pos: [45, -66, -40], look: [-45, 12, -330], fov: 29 }, 6, 'sine.inOut');
-  await ui.say('Vajrabahu', "I couldn't reach her. That's what scares me now. Not the machine.");
+  const armPin = ui.pin('Right arm · can’t lift', () => new THREE.Vector3(-70, 28, -330), 'warn');
+  await ui.say('Vajrabahu', "I couldn't reach her. That's what scares me now. Not the machine.", { hold: true });
   const replies = ['The arm failed, not you.', 'Then we make sure it can reach.', "She's safe. Let's find out why."];
   const answers = ["Then let's find out exactly how it failed.", "Good. That's all I'm asking.", 'She is. Next time, I want it to be me.'];
   const pick = signal();
@@ -378,7 +419,7 @@ export async function s5(g) {
   ui.overlay.append(box);
   gsap.fromTo(box.children, { x: 30, opacity: 0 }, { x: 0, opacity: 1, stagger: 0.1, duration: 0.4 });
   const i = await pick;
-  box.remove();
+  box.remove(); armPin.remove();
   ev.event('empathy_reply', { choice: replies[i] });
   await ui.say('Vajrabahu', answers[i]);
   await ui.say('Vajrabahu', 'Whatever you build, it has to hold a child without hurting her.');
@@ -388,34 +429,49 @@ export async function s5(g) {
   // Diagnosis: the ghost paths replay in side view.
   g.measure({ cx: 9.5, cy: 11, span: 34 }, 0.01);
   rig.set({ shoulder: -15 }); await rig.set({ shoulder: 80 }, 2.2); rig.set({ shoulder: 35 }, 0.8);
-  const s1 = h('select', { 'aria-label': 'distance' }, ['choose', '20 cm', 'too weak', 'too slow'].map((o) => h('option', {}, o)));
-  const s2 = h('select', { 'aria-label': 'where' }, ['choose', 'closer', 'heavier', 'higher'].map((o) => h('option', {}, o)));
-  const check = h('button', { class: 'btn', style: 'margin-left:12px' }, 'Check');
-  const builder = h('div', { class: 'panelbox builder', style: 'max-width:1040px' }, h('div', {}, 'Mk1 missed because its tip is always ', s1, ' from the shoulder, so it can’t reach anything ', s2, '.'), check);
-  ui.setTray(builder);
-  ui.speech.say('Mk1 missed because its tip is always blank from the shoulder, so it can’t reach anything blank.');
-  const gl5 = ui.goal('Explain why Mk1 missed', ['Pick a word for each blank', 'Press Check']);
-  const filled = () => gl5.mark(0, s1.value !== 'choose' && s2.value !== 'choose');
-  s1.addEventListener('change', filled); s2.addEventListener('change', filled);
+  // Which picture shows why Mk1 missed? Three small diagrams, one idea each.
+  const svgPic = (inner) => { const d = document.createElement('div'); d.innerHTML = `<svg viewBox="0 0 200 130" width="200" height="130" aria-hidden="true">${inner}</svg>`; return d.firstChild; };
+  const PICS = [
+    { key: 'radius', label: 'Its tip is always 20 cm from the shoulder', svg: '<path d="M130 105 A90 90 0 0 0 40 15" fill="none" stroke="#F0644A" stroke-width="4" stroke-dasharray="7 6"/><line x1="40" y1="105" x2="104" y2="41" stroke="#23284A" stroke-width="8" stroke-linecap="round"/><circle cx="40" cy="105" r="7" fill="#23284A"/><circle cx="104" cy="41" r="7" fill="#F0644A"/><circle cx="90" cy="85" r="9" fill="#FFC83D" stroke="#23284A" stroke-width="2"/><text x="104" y="124" font-size="15" font-family="Nunito" font-weight="800" fill="#23284A">Anaya 12 cm</text><text x="134" y="48" font-size="15" font-family="Nunito" font-weight="800" fill="#F0644A">tip: 20 cm</text>' },
+    { key: 'weak', label: 'Its motor is too weak to lift the beam', svg: '<circle cx="40" cy="70" r="7" fill="#23284A"/><line x1="40" y1="70" x2="150" y2="102" stroke="#23284A" stroke-width="8" stroke-linecap="round"/><path d="M150 102 v18" stroke="#F0644A" stroke-width="4"/><rect x="138" y="118" width="24" height="10" fill="#F0644A"/><text x="60" y="40" font-size="16" font-family="Nunito" font-weight="800" fill="#23284A">sags</text>' },
+    { key: 'slow', label: 'It moves too slowly to get there in time', svg: '<circle cx="100" cy="68" r="44" fill="#fff" stroke="#23284A" stroke-width="5"/><line x1="100" y1="68" x2="100" y2="38" stroke="#23284A" stroke-width="5" stroke-linecap="round"/><line x1="100" y1="68" x2="124" y2="78" stroke="#F0644A" stroke-width="5" stroke-linecap="round"/>' },
+  ];
+  let chosen = null;
+  const check = h('button', { class: 'btn', disabled: true }, 'Check');
+  const picBtns = shuffle(PICS).map((P) => {
+    const b = h('button', { class: 'choice pic', 'aria-label': P.label }, svgPic(P.svg), h('span', {}, P.label));
+    b.onclick = () => { chosen = P.key; picBtns.forEach((x) => x.classList.toggle('sel', x === b)); check.disabled = false; audio.click(); };
+    return b;
+  });
+  const qCard = ui.customCard(h('div', { style: 'width:760px' }, h('h2', {}, 'Which shows why Mk1 missed?'), h('p', {}, 'Look at where every ghost path ends.'),
+    h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0' }, picBtns), h('div', { style: 'display:flex;justify-content:flex-end' }, check)));
+  qCard.el.style.top = '56%';
+  const gl5 = ui.goal('Explain why Mk1 missed', ['Tap the picture that shows why', 'Press Check']);
+  picBtns.forEach((b) => b.addEventListener('click', () => gl5.tick(0)));
   const arcPin = ui.pin('radius ?', () => rig.planeToWorld(14, 15));
   g.setHints([
     { text: 'Look at where every ghost path ends.' },
     { text: 'The radius of the dashed arc is now labelled.', show: () => arcPin.set('radius 20 cm', 'warn') },
     { text: 'Watch what an elbow does to the tip.', show: async () => { rig.setMode('mk2', 10); await rig.set({ elbow: -80 }, 1); await rig.set({ elbow: 0 }, 1); rig.setMode('mk1'); } },
-  ], async () => { s1.value = '20 cm'; s2.value = 'closer'; });
+  ], async () => { chosen = 'radius'; });
   let attempts = 0;
   while (true) {
     await new Promise((r) => (check.onclick = r));
     attempts++;
-    if (s1.value === '20 cm' && s2.value === 'closer') break;
+    if (chosen === 'radius') break;
     audio.soft();
-    if (s1.value === 'too weak' || s1.value === 'too slow') {
-      ui.toast('Full power. Same arc.', 2600);
+    if (chosen === 'weak' || chosen === 'slow') {
+      ui.toast('Full power, full speed. Same arc.', 2600);
       await rig.set({ shoulder: -15 }, 0.5); await rig.set({ shoulder: 80 }, 0.9); await rig.set({ shoulder: 35 }, 0.5);
-    } else ui.toast('Look at the arc again.');
-    s1.value = 'choose'; s2.value = 'choose';
+    }
+    picBtns.forEach((x) => x.classList.remove('sel')); check.disabled = true; chosen = null;
     if (await g.fail()) break;
   }
+  await qCard.close();
+  // The sentence, now that the picture made it obvious.
+  const said = ui.customCard(h('div', { style: 'width:680px' }, h('p', { style: 'font:800 22px/1.4 Nunito' }, 'Mk1 missed because its tip is always ', h('b', { class: 'tag ok' }, '20 cm'), ' from the shoulder, so it can’t reach anything ', h('b', { class: 'tag ok' }, 'closer'), '.')), { read: false });
+  said.el.style.top = '78%';
+  setTimeout(() => said.close(), 3600);
   ev.event('cause_named', { slots: ['20 cm', 'closer'], attempts });
   audio.good();
   rig.overlays.children.forEach((o) => o.material && o.material.color && o.material.color.set(0x1fa898));
@@ -446,11 +502,17 @@ export async function s6(g) {
     g.set.add(shelf, inh);
     g.measure({ cx: 8, cy: 9, span: 34 }, 0.01);
   });
+  // Your elbow first: where it sits and what it lets your hand do. Then the robot gets one.
+  await twinElbowIntro(g);
+  await ui.say('Dr Meera', 'Mk2 is version two: Mk1 plus an elbow, so the arm can bend.');
   const ringFor = (e) => { const r = reach(e, 20 - e); rig.ring(r.inner, r.outer); return r; };
   ringFor(16);
   const pinA = ui.pin('Anaya · 12 cm', () => rig.planeToWorld(ANAYA.x + 1, ANAYA.y + 7.5));
   const pinI = ui.pin('Inhaler · 6 cm', () => rig.planeToWorld(INHALER.x - 1.5, INHALER.y - 4.2));
+  const zonePin = ui.pin('Reach zone: everywhere the tip can touch', () => rig.planeToWorld(-15, 15), 'ok');
+  await ui.say('Dr Meera', "The shaded ring is the reach zone: everywhere the tip can touch. The empty middle is too close to reach.");
   await ui.say('Dr Meera', "The printer's done. Here's an elbow. Slide it along the beam and watch the ring.");
+  zonePin.remove();
   await ui.say('Dr Meera', 'At 16 cm the ring covers 12 to 20. Anaya, yes. Her inhaler, no.');
   pinI.set('⚠ Inhaler: outside', 'warn');
 
@@ -508,15 +570,15 @@ export async function s6(g) {
   const sh = g.slider('Shoulder', { min: -40, max: 90, value: 40, keys: 's/w', onInput: (v) => { rig.set({ shoulder: v }); audio.whirr(); touch(); } });
   const el = g.slider('Elbow bend', { min: -160, max: 160, value: -30, keys: 'k/i', onInput: (v) => { rig.set({ elbow: v }); audio.whirr(); touch(); } });
   const test = h('button', { class: 'btn' }, 'Test reach');
-  gl6 = ui.goal('Reach Anaya AND her inhaler', ['Drag the elbow along the arm until both sit inside the ring', 'Use Shoulder and Elbow bend to touch each one', 'Press Test reach']);
+  gl6 = ui.goal('Reach Anaya AND her inhaler', ['Drag the elbow along the arm until both sit inside the reach zone', 'Use Shoulder and Elbow bend to touch each one', 'Press Test reach']);
   const tA = ui.marker(() => rig.planeToWorld(ANAYA.x, ANAYA.y + 2)), tI = ui.marker(() => rig.planeToWorld(INHALER.x, INHALER.y));
   ui.setTray(h('div', { class: 'panelbox', style: 'gap:18px' }, place.el, sh.el, el.el), test);
 
   g.setHints([
-    { text: 'Which target is outside the shaded ring?' },
-    { text: "What happens to the ring's hole as the elbow moves toward the middle?" },
-    { text: 'Watch the worked example again, with the hole size labelled.', show: async () => {
-      for (const v of [16, 12, 8]) { place.set(v); elbowAt = v; rig.setMode('mk2', v); const r = ringFor(v); ui.toast(`Elbow at ${v} cm · hole ${r.inner} cm`, 1400); await wait(1500); }
+    { text: 'Which target is outside the shaded reach zone?' },
+    { text: 'What happens to the empty middle as the elbow moves toward the middle of the arm?' },
+    { text: 'Watch the worked example again, with the empty middle labelled.', show: async () => {
+      for (const v of [16, 12, 8]) { place.set(v); elbowAt = v; rig.setMode('mk2', v); const r = ringFor(v); ui.toast(`Elbow at ${v} cm · too close inside ${r.inner} cm`, 1400); await wait(1500); }
     } },
   ], async () => {
     place.set(8); elbowAt = 8; rig.setMode('mk2', 8); ringFor(8);
@@ -532,14 +594,14 @@ export async function s6(g) {
     const ok = CONFIG.s6.pass.includes(elbowAt);
     if (ok && got.a && got.i) break;
     audio.soft();
-    if (!ok) { ui.addLog(`S6 · elbow ${elbowAt}`, `Ring ${reach(elbowAt, 20 - elbowAt).inner}–20 cm. Inhaler outside the ring.`, 'warn'); ui.toast('The inhaler sits outside the ring.'); }
+    if (!ok) { ui.addLog(`S6 · elbow ${elbowAt}`, `Reach zone ${reach(elbowAt, 20 - elbowAt).inner}–20 cm. Inhaler outside it.`, 'warn'); ui.toast('The inhaler sits outside the reach zone.'); }
     else ui.toast(got.a ? 'Now touch the inhaler too.' : got.i ? 'Now reach Anaya too.' : 'Drive the tip onto both targets.');
     if (await g.fail()) break;
   }
   tA.remove(); tI.remove(); grab.remove(); ui.pinned = ui.pinned.filter((p) => p !== grabPin);
   if (sweetTw) sweetTw.kill();
   ev.event('mk2_reach_success', { cm: elbowAt });
-  ui.addLog(`S6 · elbow ${elbowAt}`, `Ring ${reach(elbowAt, 20 - elbowAt).inner}–20 cm. Both reached.`, 'ok');
+  ui.addLog(`S6 · elbow ${elbowAt}`, `Reach zone ${reach(elbowAt, 20 - elbowAt).inner}–20 cm. Both reached.`, 'ok');
   ui.clearTray();
   rig.hideRing(); pinA.remove(); pinI.remove();
   await g.ceremony('elbow');

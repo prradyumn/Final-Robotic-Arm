@@ -56,8 +56,14 @@ export async function s7(g) {
   gsap.ticker.add(follow);
   const showDist = (d) => { distPin.set(`${d} cm from the shoulder`); distPin.el.style.marginLeft = `${d * 7}px`; };
 
+  // Your shoulder first: a bottle held out, then tucked in (twin.js). Then the same rule on the robot.
+  M.el.style.visibility = 'hidden'; formula.style.visibility = 'hidden';
+  await twinMoment(g, { first: true });
+  M.el.style.visibility = ''; formula.style.visibility = '';
   // Mk2 tries the beam with the arm straight out: it stalls.
   await pose(20, 0.01); showDist(20); M.set(moment(1.2, 20));
+  const loadPin = ui.pin('I-beam · 1.2 N ↓', () => load.position.clone().add(new THREE.Vector3(2.6, -1.2, 0)));
+  ui.nameCard('DRIVER', 'Trapped under a fallen I-beam', 3200);
   await ui.say('Driver', 'Arre, the beam! I can’t get out!');
   audio.buzz(); rig.glow('shoulder', true);
   await pose(20, 0.5, 4);
@@ -147,9 +153,8 @@ export async function s7(g) {
   ev.event('moment_said', { slots: [a.value, b.value] });
   ui.clearTray();
   gsap.ticker.remove(follow);
-  M.remove(); formula.remove(); distPin.remove();
+  M.remove(); formula.remove(); distPin.remove(); loadPin.remove();
   spots.forEach((s) => { s.b.remove(); ui.pinned = ui.pinned.filter((q) => q !== s.p); });
-  await twinMoment(g);   // the same rule at your own shoulder
   await g.ceremony('shoulder');
   rig.sweep();
   await ui.levelUp('Mk3');
@@ -247,12 +252,16 @@ export async function s8(g) {
   const strip = [['1.00', '0°'], ['1.25', '45°'], ['1.50', '90°'], ['2.00', '180°']].map(([m, a]) => h('div', { class: 'chip', style: 'border-style:dashed;display:grid;place-items:center' }, `${m} → ?`));
   const fillStrip = (i) => { const [m, a] = [['1.00', '0°'], ['1.25', '45°'], ['1.50', '90°'], ['2.00', '180°']][i]; strip[i].textContent = `${m} → ${a}`; strip[i].style.cssText += ';border-style:solid;background:#1FA898'; };
   const task = h('div', { style: 'font-size:19px;line-height:1.5;background:#FFF1C9;border-left:6px solid #FFC83D;border-radius:10px;padding:10px 14px' });
+  const sigBox = h('div', { style: 'background:#1B1F3B;border-radius:14px;padding:12px;color:#FFF8EC' }, h('div', { style: 'display:flex;justify-content:space-between;font-size:16px' }, h('b', { style: 'font:600 15px Chakra;letter-spacing:.08em;color:#FFC83D' }, 'SIGNAL'), h('span', { class: 'mono' }, 'one pulse every 20 ms')), scope, msLbl);
+  const patLbl = h('div', { style: 'font:600 15px Chakra;letter-spacing:.08em' }, 'PATTERN STRIP'), patRow = h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:8px' }, strip);
+  const dialNote = h('div', { style: 'text-align:center;font:800 18px Nunito;color:#c2410c;min-height:26px' }, '');
   const panel = h('div', { class: 'card', style: 'width:1080px;max-width:none;display:grid;grid-template-columns:480px minmax(0,1fr);gap:24px;align-items:start' },
-    h('div', {}, dial, angleLbl),
-    h('div', { style: 'display:flex;flex-direction:column;gap:14px' },
-      h('div', { style: 'background:#1B1F3B;border-radius:14px;padding:12px;color:#FFF8EC' }, h('div', { style: 'display:flex;justify-content:space-between;font-size:14px' }, h('b', { style: 'font:600 13px Chakra;letter-spacing:.08em;color:#FFC83D' }, 'SIGNAL'), h('span', { class: 'mono' }, 'one pulse every 20 ms')), scope, msLbl),
-      h('div', { style: 'font:600 13px Chakra;letter-spacing:.08em' }, 'PATTERN STRIP'), h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:8px' }, strip),
-      task, grip.el));
+    h('div', {}, dial, angleLbl, dialNote),
+    h('div', { style: 'display:flex;flex-direction:column;gap:14px' }, sigBox, patLbl, patRow, task, grip.el));
+  // One idea at a time: the dial first, then the signal, then the pattern and the task.
+  const later = [sigBox, patLbl, patRow, task];
+  later.forEach((e) => (e.style.visibility = 'hidden'));
+  const reveal = (...els) => els.forEach((e) => { e.style.visibility = ''; gsap.fromTo(e, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45 }); });
   ui.cardLayer.append(panel);
   gsap.set(needle, { svgOrigin: '230 250', rotation: 0 });
   panel.style.top = '384px';
@@ -269,12 +278,20 @@ export async function s8(g) {
     addEventListener('pointermove', mv); addEventListener('pointerup', up);
   });
 
+  // See it first: without a servo, a joint set to 90° slowly sags.
+  await setNeedle(90, 0.6);
+  dialNote.textContent = 'An ordinary motor: it drifts…';
+  await gsap.to(needle, { rotation: 58, duration: 2.6, ease: 'sine.in', onUpdate: () => { angleLbl.textContent = `${Math.round(gsap.getProperty(needle, 'rotation'))}°`; } });
   await ui.say('Dr Meera', 'Mk3 lifts, but the joints drift. Each joint needs a servo that holds an exact angle.');
+  dialNote.textContent = '';
+  await ui.say('Dr Meera', 'A servo is a motor that holds an angle. You choose the angle with a pulse.');
+  reveal(sigBox);
   // Worked example: 1.50 ms → 90°, then a nudge.
   drawTrace(1.5); msLbl.textContent = 'pulse 1.50 ms';
   await setNeedle(90, 0.8); fillStrip(2);
   await gsap.to(needle, { rotation: 112, duration: 0.3 }); await gsap.to(needle, { rotation: 90, duration: 0.9, ease: 'elastic.out(1,0.35)' });
   await ui.say('Dr Meera', 'Same signal, same angle. It holds.');
+  reveal(patLbl, patRow, task);
 
   const slider = g.slider('Pulse length', { min: 1, max: 2, step: 0.05, value: 1.5, fmt: (v) => `${v.toFixed(2)} ms`, keys: 'arrowleft/arrowright', onInput: (v) => { drawTrace(v); msLbl.textContent = `pulse ${v.toFixed(2)} ms`; } });
   const set = h('button', { class: 'btn' }, 'Set angle');
@@ -337,6 +354,13 @@ export async function s9(g) {
   ui.cardLayer.append(stepper);
   const stepOn = (i) => steps.forEach((s, j) => { s.classList.toggle('sel', j === i); if (j < i) { s.style.background = '#1FA898'; s.textContent = s.textContent.replace(/^(\w).*/, '$1 ✓'); } });
   await ui.say('Dr Meera', 'Last job: connect his hand to yours. Joystick, Nano, servo.');
+  // Your own chain first (brain → nerve → muscle), then the robot's.
+  if (location.hash !== '#s9d') {
+    stepper.style.visibility = 'hidden';
+    await twinSignal(g, { first: true });
+    stepper.style.visibility = '';
+    await ui.say('Dr Meera', "The Nano is the arm's brain. It reads your joystick and tells each servo where to go.");
+  }
 
   const map = { 'L-X': 'base', 'L-Y': 'shoulder' };
   const testRun = location.hash === '#s9d';
@@ -376,7 +400,6 @@ export async function s9(g) {
   }
   ev.event('chain_ordered', { attempts: aTries });
   audio.good(); await wait(500); await cardA.close();
-  await twinSignal(g);   // brain → nerve → muscle
 
   // B · wire the shoulder (base is the worked example)
   stepOn(1);

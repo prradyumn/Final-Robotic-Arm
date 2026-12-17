@@ -59,6 +59,7 @@ export async function s10(g) {
   });
   audio.rain(true);
   mon.status('STANDBY', 'Arm online. Watching for faults.', 'ok');
+  await ui.say('Dr Meera', "He's wearing your arm now. This screen is the rig feed: we watch his arm live from the workshop.");
   await ui.say('Vajrabahu', "I'm going up. Keep the arm honest, Engineer.");
   const climb = (i) => (fight ? fight.climb(i) : gsap.to(fig, { y: 40 - i * 22, duration: 1.4, ease: 'power2.inOut' }));
 
@@ -80,34 +81,76 @@ export async function s10(g) {
     stage.renderer.localClippingEnabled = true;
   };
 
+  // ---- the experiment kit: every pick runs on the rig as 1 CHANGE → 2 TEST → 3 RESULT, with labels on the rig ----
+  const B = (n, kind) => mon.beat(n, kind);
+  const tags = [];
+  const tag = (text, get, cls = '') => { const p = ui.pin(text, get, cls); tags.push(p); gsap.fromTo(p.el, { opacity: 0 }, { opacity: 1, duration: 0.3 }); return p; };
+  const clearTags = () => tags.splice(0).forEach((p) => p.remove());
+  const up = (get, dx = 0, dy = 0) => () => get().add(new THREE.Vector3(dx, dy, 0));
+  const SH = () => rig.shoulderWorld();
+  const TIP = () => rig.tipWorld();
+  const mid = (f, t, dy = 0) => () => f().lerp(t(), 0.5).add(new THREE.Vector3(0, dy, 0));
+  const CORE = () => core.position.clone().add(new THREE.Vector3(0, 1.6, 0));
+  // a free spot in the feed for the label of what changed (clear of the arm in every pose of that fault)
+  const SLOT = (x, y) => () => rig.planeToWorld(x, y);
+  // a stronger servo: that joint's housing swells and turns gold
+  const beefUp = async (joint) => { rig.glow(joint, true, 0xffb000); const pt = rig.part(joint); if (pt) await gsap.to(pt.scale, { x: 1.3, y: 1.3, z: 1.3, duration: 0.6, ease: 'back.out(2)', onUpdate: () => stage.invalidate() }); else await wait(600); };
+  const beefDown = (joint) => { rig.glow(joint, false); const pt = rig.part(joint); if (pt) pt.scale.setScalar(1); stage.invalidate(); };
+  // the forearm growing to a new length, live
+  const stretch = (to, dur = 0.9) => { const o = { L: rig.L2 }; return gsap.to(o, { L: to, duration: dur, ease: 'power2.inOut', onUpdate: () => rig.setLengths(rig.L1, o.L) }); };
+  // a joint straining against its load: a fast shiver, then back where it was
+  const strain = (joint, deg = 1.6) => new Promise((r) => { const a0 = rig.angles[joint]; gsap.fromTo(rig.angles, { [joint]: a0 - deg }, { [joint]: a0 + deg, duration: 0.07, repeat: 13, yoyo: true, onUpdate: () => rig.apply(), onComplete: () => { rig.angles[joint] = a0; rig.apply(); r(); } }); });
+  // fault 2's hatch cover, hanging in the gripper (follows the tip while shown)
+  const hatch = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.8, 0.4), new THREE.MeshStandardMaterial({ color: 0x8a94a8, metalness: 0.7, roughness: 0.45 }));
+  hatch.visible = false; g.set.add(hatch);
+  const follow = () => { if (hatch.visible) hatch.position.copy(rig.tipWorld()).add(new THREE.Vector3(0.3, -2.1, 0.6)); };
+  gsap.ticker.add(follow);
+  const HATCH = () => hatch.position.clone().add(new THREE.Vector3(3.6, 0.2, 0));
+  const fold = (L2) => { const s = ik(8, L2, 7 * Math.cos(0.7), 7 * Math.sin(0.7)); return { shoulder: s.shoulder, elbow: s.elbow }; };
+
   const Q = [
     {
       inst: instDir,
-      setup: async () => { rig.set({ shoulder: 40, elbow: -40 }); },
-      play: async (w) => { rig.glow('elbow', true); w.set('—', ''); for (let i = 0; i < 2; i++) { const p = rig.set({ elbow: 15 }, 0.8); await wait(250); w.set('▼ down', 'bad'); await p; await rig.set({ elbow: -40 }, 0.5); } },
+      setup: async (w) => { rig.set({ shoulder: 40, elbow: -40 }); w.map('up = −2°'); w.stick('▲ up'); },
+      play: async (w) => { rig.glow('elbow', true); w.set('—', ''); for (let i = 0; i < 2; i++) { w.stick('▲ up', 'ok'); const p = rig.set({ elbow: 15 }, 0.8); await wait(250); w.set('▼ down', 'bad'); await p; await rig.set({ elbow: -40 }, 0.5); } },
       seen: '⚠ Pushing the elbow’s joystick up bends the elbow down',
       q: 'Pushing the elbow’s joystick up bends the elbow down, away from the core. What should you change?',
       opts: ['Reverse the elbow’s direction in the Nano’s map (up = +2°)', 'Fit a stronger elbow servo', 'Move the joystick wire to the 5 V pin'],
       key: 0,
-      run: [async (w) => { rig.glow('elbow', false); const p = rig.set({ elbow: -95 }, 1.0); await wait(300); w.set('▲ up', 'ok'); await p; },
-        async (w) => { const p = rig.set({ elbow: 40 }, 0.5); await wait(200); w.set('▼ harder', 'bad'); await p; await rig.set({ elbow: -40 }, 0.5); },
-        async (w) => { await wait(500); w.set('— no move', 'bad'); await wait(500); }],
-      why: ['', 'A stronger servo just turns the wrong way harder.', 'Nothing moves: the wiring was never the problem.'],
+      run: [
+        // flip the map: the Nano now reads "up" as +2° a step
+        async (w) => { B(1); rig.glow('elbow', false); w.set('—', ''); const t = tag('Nano map: up = −2°', SLOT(15, -1), 'warn'); await wait(500); w.map('up = +2°', 'ok'); t.set('Nano map: up = +2°', 'ok'); await wait(900);
+          B(2); w.stick('▲ up', 'ok'); const p = rig.set({ elbow: -95 }, 1.0); await wait(300); w.set('▲ up', 'ok'); await p; t.set('Up means up ✓', 'ok'); },
+        // a stronger servo: same decision, just more force
+        async (w) => { B(1); w.set('—', ''); const t = tag('Elbow servo · torque × 1.5', SLOT(15, -1), 'warn'); await beefUp('elbow'); await wait(500);
+          B(2); w.stick('▲ up', 'ok'); const p = rig.set({ elbow: 40 }, 0.45); await wait(150); w.set('▼ harder', 'bad'); audio.buzz(); await p; t.set('Still down, only harder ✗', 'bad'); await wait(700); await rig.set({ elbow: -40 }, 0.6); },
+        // the joystick's wire on 5 V: it only powers the stick, the map still says down
+        async (w) => { B(1); w.set('—', ''); w.stick('5 V', 'same'); const t = tag('Joystick wire → 5 V pin', SLOT(15, -1), 'warn'); await wait(1100);
+          B(2); w.stick('▲ up', 'ok'); const p = rig.set({ elbow: 15 }, 0.8); await wait(250); w.set('▼ down', 'bad'); await p; t.set('Same wrong way ✗', 'bad'); await wait(500); await rig.set({ elbow: -40 }, 0.5); }],
+      why: ['', 'A stronger servo just turns the wrong way harder.', 'Same wrong way: that wire only powers the joystick. The Nano’s map decides the direction.'],
       fixed: 'Up = +2°: the elbow now bends up, toward the core.',
       hints: ['Look at the elbow.', 'Is the wire wrong, or the decision?', 'Remember S9: the Nano decides what each push means.'],
       win: 'Elbow’s back. Going higher.',
     },
     {
       inst: instMoment,
-      setup: async () => { const s = ik(8, 12, 16, -2); await rig.set({ shoulder: s.shoulder, elbow: s.elbow, grip: 45 }, 0.8); },
-      play: async (w) => { w.set(16); audio.buzz(); rig.glow('shoulder', true); const s = ik(8, 12, 16, -2); await rig.set({ shoulder: s.shoulder - 6 }, 0.4); },
+      setup: async () => { rig.glow('shoulder', false); hatch.visible = true; const s = ik(8, 12, 16, 1); await rig.set({ shoulder: s.shoulder, elbow: s.elbow, grip: 45 }, 0.8); follow();
+        tag('1.5 N ↓', HATCH); tag('16 cm from the shoulder', mid(SH, TIP, 2.4)); },
+      play: async (w) => { w.set(16); audio.buzz(); rig.glow('shoulder', true); const s = ik(8, 12, 16, 1); await rig.set({ shoulder: s.shoulder - 6 }, 0.4); },
       seen: `⚠ 1.5 N hatch at 16 cm · ${moment(1.5, 16)} N·cm · stalls`,
       q: 'The arm grips a 1.5 N hatch cover 16 cm from the shoulder. The shoulder stalls. Why, and what fixes it?',
       opts: ['Extend the arm so it reaches the hatch more easily', 'The moment is 24 N·cm, over the 18 N·cm limit; grip it 10 cm from the shoulder', 'Push the joystick harder'],
       key: 1,
-      run: [async (w) => { audio.buzz(); w.set(20); await wait(1400); },
-        async (w) => { rig.glow('shoulder', false); const s = ik(8, 12, 10, -2); w.set(10); await rig.set({ shoulder: s.shoulder, elbow: s.elbow }, 0.8); await rig.set({ shoulder: s.shoulder + 15 }, 0.8); },
-        async (w) => { audio.buzz(); w.set(16); await wait(1200); }],
+      run: [
+        // reach further: the same 1.5 N, now 20 cm out
+        async (w) => { B(1); const s = ik(8, 12, 19.95, 0.8); tags[1].set('20 cm from the shoulder', 'warn'); await rig.set({ shoulder: s.shoulder - 6, elbow: s.elbow }, 1.0);
+          B(2); audio.buzz(); w.set(20); await strain('shoulder'); await rig.set({ shoulder: s.shoulder - 14 }, 0.4); tags[1].set(`1.5 × 20 = ${moment(1.5, 20)} N·cm ✗`, 'bad'); await wait(700); },
+        // grip closer: the same 1.5 N, 10 cm out
+        async (w) => { B(1); rig.glow('shoulder', false); const s = ik(8, 12, 10, 1); tags[1].set('10 cm from the shoulder', 'warn'); await rig.set({ shoulder: s.shoulder, elbow: s.elbow }, 0.9); w.set(10);
+          B(2); await rig.set({ shoulder: s.shoulder + 15 }, 0.8); tags[1].set(`1.5 × 10 = ${moment(1.5, 10)} N·cm ✓`, 'ok'); },
+        // push harder: the stick says "more", the load stays where it is
+        async (w) => { B(1); const t = tag('Joystick pushed to full ▲▲', up(SH, -2, 4), 'warn'); await wait(1000);
+          B(2); audio.buzz(); w.set(16); await strain('shoulder', 2.2); t.set(`Still ${moment(1.5, 16)} N·cm ✗`, 'bad'); await wait(600); }],
       why: [`Extending makes the moment bigger: 1.5 N × 20 cm = ${moment(1.5, 20)} N·cm.`, '', 'The joystick only sends a number. Same stall.'],
       fixed: `1.5 N × 10 cm = ${moment(1.5, 10)} N·cm. Under the 18 N·cm limit.`,
       hints: ['Look at the moment meter numbers.', 'What’s force × distance here?', 'Remember S7: closer to the pivot, smaller moment.'],
@@ -115,15 +158,20 @@ export async function s10(g) {
     },
     {
       inst: instChain,
-      setup: async () => { rig.glow('shoulder', false); await rig.set({ shoulder: 35, elbow: -50, grip: 0 }, 0.8); },
+      setup: async (w) => { hatch.visible = false; rig.glow('shoulder', false); w.reset(); await rig.set({ shoulder: 35, elbow: -50, grip: 0 }, 0.8); },
       play: async (w) => { rig.glow('gripper', true); await w.run(false); await wait(500); },
       seen: '⚠ Gripper won’t move, though R-X and D9 both change',
       q: 'The gripper won’t move. The trace shows the R-X number changing and the Nano’s pulse on D9 changing. Where is the fault?',
       opts: ['The joystick', 'The Nano’s map', 'The connection from D9 to the gripper servo (signal or power wire)'],
       key: 2,
-      run: [async (w) => { w.flash(0, 'no change'); await wait(1300); }, async (w) => { w.flash(1, 'no change'); await wait(1300); },
-        async (w) => { rig.glow('gripper', false); const p = w.run(true); await wait(700); await rig.set({ grip: 45 }, 0.6); await rig.set({ grip: 5 }, 0.5); await p; }],
-      why: ['The joystick was already sending: the signal is fine there.', 'The Nano was already making the pulse: it decides correctly.', ''],
+      run: [
+        // probe each suspect: a working part shows a changing reading
+        async (w) => { B(1); await w.probe(0, 'probe…', 'same'); await wait(400); B(2); await w.probe(0, 'R-X 880 → 140 ✓', 'ok'); await wait(1100); },
+        async (w) => { B(1); await w.probe(1, 'probe…', 'same'); await wait(400); B(2); await w.probe(1, 'D9 1.20 → 1.80 ms ✓', 'ok'); await wait(1100); },
+        // the wire at the servo end: no pulse arrives. Reseat it, then test the grip
+        async (w) => { B(1); await w.probe(2, 'no pulse ✗', 'bad'); const t = tag('D9 wire loose at the servo', up(TIP, 0, 2.6), 'bad'); await wait(900); await w.probe(2, 'pulse ✓', 'ok'); t.set('D9 wire reseated', 'ok'); audio.click(); await wait(500);
+          B(2); rig.glow('gripper', false); const p = w.run(true); await wait(700); await rig.set({ grip: 45 }, 0.6); await rig.set({ grip: 5 }, 0.5); await p; t.set('Grips ✓', 'ok'); }],
+      why: ['The joystick was already sending: its number changes.', 'The Nano was already making the pulse: it decides correctly.', ''],
       fixed: 'D9 → servo reconnected. The pulse reaches the gripper.',
       hints: ['Look at the signal trace.', 'Where does the signal stop?', 'Remember S9: joystick → Nano → servo. Find the broken link.'],
       win: 'Grip’s alive. Nearly there.',
@@ -132,14 +180,21 @@ export async function s10(g) {
       inst: instReach,
       setup: async () => { rig.setMode('mk4', 8); rig.root.position.x = rootX + 3; const r = reach(8, 12); rig.ring(r.inner, r.outer); if (rig._ring) clipToMonitor(rig._ring.material); },
       // the core is inside the 4 cm hole: folded as far as it goes, the hand still hangs well above it
-      play: async (w) => { core.visible = true; core.position.copy(rig.planeToWorld(3, 0)); stage.invalidate(); w.set(4, 20, 3); const s = ik(8, 12, 7 * Math.cos(0.7), 7 * Math.sin(0.7)); if (s) await rig.set({ shoulder: s.shoulder, elbow: s.elbow, grip: 0 }, 1); await wait(800); },
+      play: async (w) => { core.visible = true; core.position.copy(rig.planeToWorld(3, 0)); stage.invalidate(); w.set(4, 20, 3); await rig.set({ ...fold(12), grip: 0 }, 1); tag('Core · 3 cm', CORE, 'bad'); tag('Hole · 4 cm', () => rig.planeToWorld(-4.6, -1.5)); await wait(800); },
       seen: '⚠ Core 3 cm from the shoulder · the hand can’t touch it',
       q: 'Vajrabahu stands right against the core. It is 3 cm from the shoulder, and the hand can’t touch it. What helps?',
       opts: ['A stronger shoulder servo', 'A longer forearm', 'Step back, so the core sits inside the reach ring'],
       key: 2,
-      run: [async (w) => { w.set(4, 20, 3); await wait(1300); },
-        async (w) => { rig.setMode('mk4', 8); rig.setLengths(8, 14); rig.ring(6, 22); w.set(6, 22, 3); await wait(1800); rig.setLengths(8, 12); rig.ring(4, 20); w.set(4, 20, 3); },
-        async (w) => { w.set(4, 20, 10); await gsap.to(core.position, { x: rig.planeToWorld(10, 0).x, duration: 1, onUpdate: () => stage.invalidate() }); const s = ik(8, 12, 10, 0); await rig.set({ shoulder: s.shoulder, elbow: s.elbow, grip: 45 }, 1); }],
+      run: [
+        // more torque, same lengths: the fold ends in the same place
+        async (w) => { B(1); const t = tag('Shoulder servo · torque × 1.5', SLOT(13, 4.5), 'warn'); await beefUp('shoulder'); await wait(400);
+          B(2); await rig.set({ shoulder: 60, elbow: -60 }, 0.6); await rig.set(fold(12), 0.8); w.set(4, 20, 3); t.set('Same lengths, same hole ✗', 'bad'); await wait(800); },
+        // a longer forearm: the hole grows to 14 − 8 = 6 cm
+        async (w) => { B(1); const t = tag('Forearm 12 → 14 cm', SLOT(13, 4.5), 'warn'); await stretch(14); rig.ring(6, 22); w.set(6, 22, 3); tags[1].set('Hole · 6 cm', 'bad');
+          B(2); await rig.set({ shoulder: 60, elbow: -60 }, 0.6); await rig.set(fold(14), 0.8); t.set('Bigger hole ✗', 'bad'); await wait(900); },
+        // step back: the core moves out to 10 cm, inside the ring
+        async (w) => { B(1); w.set(4, 20, 10); tags[0].set('Core · 10 cm', 'warn'); await gsap.to(core.position, { x: rig.planeToWorld(10, 0).x, duration: 1, onUpdate: () => stage.invalidate() });
+          B(2); const s = ik(8, 12, 10, 0); await rig.set({ shoulder: s.shoulder, elbow: s.elbow, grip: 45 }, 1); tags[0].set('Core · 10 cm ✓', 'ok'); }],
       why: ['Strength doesn’t change reach. Still out of range.', 'A longer forearm makes the hole bigger: 14 − 8 = 6 cm.', ''],
       fixed: 'Core 10 cm from the shoulder: inside the 4–20 cm ring.',
       hints: ['Look at the reach ring.', 'Is 3 cm inside the shaded ring?', 'Remember S6: the ring has a hole in the middle.'],
@@ -159,7 +214,8 @@ export async function s10(g) {
     if (fight) fight.target(i + 1);
     const w = mon.show(q.inst());
     const symptom = () => mon.status(`FAULT ${i + 1} · SYMPTOM`, q.seen.replace(/^⚠\s*/, ''), 'warn');
-    await q.setup();
+    const reset = () => { clearTags(); beefDown('elbow'); beefDown('shoulder'); B(0); };
+    reset(); await q.setup(w);
     symptom();
     await q.play(w);
     gl10.tick(0);
@@ -169,6 +225,7 @@ export async function s10(g) {
     while (chosen !== q.key) {
       if (fight) fight.lean(true);
       const k = await choose(ui, q, SHORT[i], tried);
+      if (ui.endCoach) ui.endCoach();
       if (fight) fight.lean(false);
       attempts++;
       audio.click();
@@ -178,21 +235,23 @@ export async function s10(g) {
       if (k === q.key) { chosen = k; break; }
       audio.soft();
       tried.set(k, q.why[k]);
-      mon.status('NO FIX', q.why[k], 'bad');
-      await wait(1100); await fightBack();
-      await wait(700); await q.setup(); symptom(); await q.play(w);
+      B(3, 'bad'); mon.status('NO FIX', q.why[k], 'bad');
+      await wait(1600); await fightBack();
+      // rewind: undo the change, show the fault again
+      await wait(700); reset(); await q.setup(w); symptom(); await q.play(w);
       if (await g.fail()) { chosen = q.key; break; }
     }
     ev.event('fault_answer', { q: i + 1, choice: q.opts[q.key], attempts, hints: g.hints ? g.hints.used : 0 });
     gl10.tick(2);
-    mon.status(`FAULT ${i + 1} · FIXED`, q.fixed, 'ok');
+    B(3, 'ok'); mon.status(`FAULT ${i + 1} · FIXED`, q.fixed, 'ok');
     audio.good();
     ui.addLog(`S10 · fault ${i + 1}`, q.opts[q.key], 'ok', false);
     climb(i + 1);
     await ui.say('Vajrabahu', q.win);
     // the gripper fault, as a knocked funny bone: a small scan inside the monitor, so he stays in view
-    if (i === 2) { const mx = mon.el.offsetLeft; await twinNerve(g, { lens: { x: mx + MON.w - 246, y: MON.y + 26, size: 230 }, card: { left: mx, width: MON.w, bottom: 14 } }); }
+    if (i === 2) { const mx = mon.el.offsetLeft; await twinNerve(g, { lens: { x: mx + MON.w - 246, y: mon.el.offsetTop + 26, size: 230 }, card: { left: mx, width: MON.w, bottom: 14 } }); }
   }
+  clearTags(); B(0); gsap.ticker.remove(follow); hatch.visible = false;
   mon.show(null); mon.status('ALL CLEAR', 'Four faults fixed. The arm is honest.', 'ok');
   rig.hideRing();
   if (rig._ring) rig._ring.material.clippingPlanes = null;
@@ -223,22 +282,37 @@ function choose(ui, q, titles, tried) {
 function monitor() {
   const label = h('b', {}, ''), text = h('span', {}, ''), slot = h('div', { class: 'mon-inst' });
   const lcd = h('div', { class: 'mon-lcd' }, label, text);
-  const el = h('div', { class: 'mon', style: `left:calc(50% - ${640 - MON.x}px);top:${MON.y}px;width:${MON.w}px;height:${MON.h}px` },
+  const steps = ['1 CHANGE', '2 TEST', '3 RESULT'].map((t) => h('span', {}, t)), stepper = h('div', { class: 'mon-steps' }, steps);
+  const el = h('div', { class: 'mon', style: `left:calc(50% - ${640 - MON.x}px);top:calc(50% - ${360 - MON.y}px);width:${MON.w}px;height:${MON.h}px` },
     h('div', { class: 'mon-live' }, h('i'), 'RIG FEED · LIVE'),
+    stepper,
     h('div', { class: 'mon-bar', style: `height:${MON.bar}px` }, lcd, slot));
   return {
     el,
+    // where a pick's experiment is: 1 the change, 2 the test, 3 the result (0 hides it)
+    beat(n, kind = '') {
+      stepper.classList.toggle('on', n > 0);
+      steps.forEach((sp, i) => { sp.className = i < n - 1 ? 'done' : i === n - 1 ? `cur ${kind}` : ''; });
+      if (n > 0) gsap.fromTo(steps[n - 1], { scale: 1.25 }, { scale: 1, duration: 0.3, ease: 'back.out(3)' });
+    },
     status(l, t, kind = 'warn') { label.textContent = l; text.textContent = t; lcd.className = `mon-lcd ${kind}`; gsap.fromTo(lcd, { opacity: 0.35 }, { opacity: 1, duration: 0.35 }); },
     show(w) { slot.innerHTML = ''; if (w) { slot.append(w.el); gsap.fromTo(w.el, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35 }); } return w; },
   };
 }
 
 // Instruments, one per fault (small DOM read-outs in the monitor's bar).
-// Fault 1: which way the elbow goes when the joystick is pushed up.
+// Fault 1: which way the elbow goes when the joystick is pushed up, and the Nano's map in between.
 function instDir() {
   const out = h('b', {}, '—'), elb = h('div', { class: 'cell' }, h('small', {}, 'ELBOW'), out);
-  const el = h('div', { class: 'inst dir' }, h('div', { class: 'cell' }, h('small', {}, 'JOYSTICK'), h('b', {}, '▲ up')), h('i', { class: 'arrow' }, '→'), elb);
-  return { el, set(sym, kind) { out.textContent = sym; elb.className = `cell ${kind}`; gsap.fromTo(out, { scale: 1.5 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }); } };
+  const mapB = h('b', {}, 'up = −2°'), mapC = h('div', { class: 'cell' }, h('small', {}, 'NANO MAP'), mapB);
+  const stickB = h('b', {}, '▲ up'), stick = h('div', { class: 'cell' }, h('small', {}, 'JOYSTICK'), stickB);
+  const el = h('div', { class: 'inst dir' }, stick, h('i', { class: 'arrow' }, '→'), mapC, h('i', { class: 'arrow' }, '→'), elb);
+  return {
+    el,
+    set(sym, kind) { out.textContent = sym; elb.className = `cell ${kind}`; gsap.fromTo(out, { scale: 1.5 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' }); },
+    map(t, kind = '') { gsap.fromTo(mapC, { rotateX: 90 }, { rotateX: 0, duration: 0.45, ease: 'back.out(2)' }); mapB.textContent = t; mapC.className = `cell ${kind}`; },
+    stick(t = '▲ up', kind = '') { stickB.textContent = t; stick.className = `cell ${kind}`; gsap.fromTo(stick, { y: -5 }, { y: 0, duration: 0.35, ease: 'bounce.out' }); },
+  };
 }
 // Fault 2: the shoulder's moment against its 18 N·cm limit.
 function instMoment() {
@@ -254,8 +328,8 @@ function instMoment() {
 // Fault 3: the signal trace, joystick → Nano → gripper, with a dot running along it.
 function instChain() {
   const nodes = ['JOYSTICK', 'NANO', 'GRIPPER'].map((a) => { const s = h('small', {}, '·'); return { el: h('div', { class: 'node' }, h('b', {}, a), s), s }; });
-  const dot = h('i', { class: 'dot' });
-  const el = h('div', { class: 'inst chain' }, nodes[0].el, h('span', { class: 'link' }), nodes[1].el, h('span', { class: 'link' }), nodes[2].el, dot);
+  const dot = h('i', { class: 'dot' }), probeEl = h('i', { class: 'probe' }, '▼'), links = [h('span', { class: 'link' }), h('span', { class: 'link' })];
+  const el = h('div', { class: 'inst chain' }, nodes[0].el, links[0], nodes[1].el, links[1], nodes[2].el, dot, probeEl);
   const mark = (i, kind, note) => { nodes[i].el.className = `node ${kind}`; if (note != null) nodes[i].s.textContent = note; };
   return {
     el,
@@ -269,6 +343,15 @@ function instChain() {
       gsap.to(dot, { opacity: 0, duration: 0.3 });
     },
     flash(i, note) { mark(i, 'same', note); gsap.fromTo(nodes[i].el, { scale: 1.12 }, { scale: 1, duration: 0.4 }); },
+    // the tester's probe: slides to a node (0 joystick, 1 Nano) or onto the D9 → servo wire (2), then reads it
+    async probe(i, note, kind) {
+      const t = i < 2 ? nodes[i].el : links[1], x = t.offsetLeft + t.offsetWidth / 2;
+      gsap.set(probeEl, { opacity: 1 });
+      await gsap.to(probeEl, { x, duration: 0.6, ease: 'power2.inOut' });
+      if (i < 2) mark(i, kind, note); else { links[1].className = `link ${kind === 'ok' ? 'fixed' : 'cut'}`; mark(2, kind, note); }
+      gsap.fromTo(t, { scale: 1.15 }, { scale: 1, duration: 0.4 });
+    },
+    reset() { nodes.forEach((n, i) => mark(i, '', '·')); links[1].className = 'link'; gsap.set(probeEl, { opacity: 0, x: 0 }); },
   };
 }
 // Fault 4: a 0–22 cm number line with the reach ring shaded and the core as a dot.
@@ -447,10 +530,11 @@ export async function s11(g) {
   const rb = R.map((t) => h('button', { class: 'choice', style: 'min-height:48px;font-size:15px', onclick: () => { reason = t; rb.forEach((b) => b.classList.toggle('sel', b.textContent === t)); } }, t));
   const lock = h('button', { class: 'btn', disabled: true }, 'Lock my answer');
   const step2 = h('div', { style: 'opacity:.35;pointer-events:none;display:flex;flex-direction:column;gap:10px;margin-top:14px' }, h('b', {}, 'Step 2 · Tap your answer and one reason'), h('div', { style: 'display:flex;gap:10px' }, yn), h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, rb), h('div', { style: 'display:flex;justify-content:flex-end' }, lock));
-  const card = ui.customCard(h('div', { style: 'width:760px' }, h('h2', { style: 'font-size:22px' }, 'Is three good tests enough to trust the arm?'), step1, step2));
+  const tests = h('div', { style: 'display:flex;gap:8px;margin:2px 0 12px;flex-wrap:wrap' }, ['1 · Reach: Anaya and the inhaler', '2 · Lift: the beam off the driver', '3 · Run: the crate to the clinic'].map((t) => h('span', { class: 'tag ok', style: 'font:800 16px Nunito;padding:4px 10px' }, `✓ ${t}`)));
+  const card = ui.customCard(h('div', { style: 'width:780px' }, h('h2', { style: 'font-size:22px' }, 'Is three good tests enough to trust the arm?'), h('p', { style: 'font-size:17px;margin-bottom:6px' }, 'The tests you ran today:'), tests, step1, step2));
   card.el.style.top = '58%';
-  const unlock = () => { step2.style.opacity = 1; step2.style.pointerEvents = 'auto'; step1.style.opacity = 0.7; };
-  said.onclick = () => { unlock(); };
+  let unlock = () => { step2.style.opacity = 1; step2.style.pointerEvents = 'auto'; step1.style.opacity = 0.7; };
+  said.onclick = () => { audio.click(); unlock(); };
   mic.onclick = async () => {
     try {
       const st = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -469,8 +553,10 @@ export async function s11(g) {
       tick();
     } catch { ui.toast('No microphone. Tap “I said it” instead.'); }
   };
-  const gl11 = ui.goal('Is 3 good tests enough?', ['Choose yes or no', 'Pick the reason', 'Say it out loud, then Lock my answer']);
-  const ready = () => { lock.disabled = !(yes && reason); if (yes) gl11.tick(0); if (reason) gl11.tick(1); };
+  const gl11 = ui.goal('Is 3 good tests enough?', ['Say your answer out loud first', 'Tap yes or no, and one reason', 'Press Lock my answer']);
+  const unlock0 = unlock;
+  unlock = () => { unlock0(); gl11.tick(0); };
+  const ready = () => { lock.disabled = !(yes && reason); if (yes && reason) gl11.tick(1); };
   [...yn, ...rb].forEach((b) => b.addEventListener('click', () => { audio.click(); ready(); }));
   await new Promise((r) => (lock.onclick = r));
   await card.close();
@@ -497,7 +583,28 @@ export async function s12(g) {
   await env.close();
   ui.log.classList.add('open');
   const W = (n = 20) => { const i = h('input', { maxlength: 160, placeholder: `up to ${n} words` }); i.addEventListener('input', () => { const w = i.value.trim().split(/\s+/).filter(Boolean); if (w.length > n) i.value = w.slice(0, n).join(' '); }); return i; };
-  const S = (opts) => h('select', {}, ['choose', ...opts].map((o) => h('option', {}, o)));
+  // Picture chips instead of drop-downs: each tool shows what it looked like, so it can be recalled.
+  const ICONS = {
+    ring: '<circle cx="16" cy="16" r="12" fill="none" stroke="#1FA898" stroke-width="5"/><circle cx="16" cy="16" r="4" fill="#23284A"/>',
+    meter: '<rect x="11" y="3" width="10" height="26" rx="3" fill="none" stroke="#23284A" stroke-width="2.5"/><rect x="13" y="15" width="6" height="12" fill="#1FA898"/><line x1="8" y1="11" x2="24" y2="11" stroke="#F0644A" stroke-width="2" stroke-dasharray="3 2"/>',
+    dial: '<path d="M4 24 A12 12 0 0 1 28 24" fill="none" stroke="#23284A" stroke-width="3"/><line x1="16" y1="24" x2="23" y2="13" stroke="#F0644A" stroke-width="3" stroke-linecap="round"/>',
+    run: '<rect x="7" y="12" width="18" height="14" rx="2" fill="#C9A477" stroke="#23284A" stroke-width="2"/><path d="M7 12 l4 -6 h10 l4 6" fill="none" stroke="#23284A" stroke-width="2"/>',
+    joystick: '<rect x="6" y="22" width="20" height="7" rx="3" fill="#23284A"/><line x1="16" y1="22" x2="16" y2="9" stroke="#23284A" stroke-width="3"/><circle cx="16" cy="8" r="5" fill="#F0644A"/>',
+    Nano: '<rect x="5" y="9" width="22" height="14" rx="2" fill="#1f6e8c"/><g fill="#FFC83D"><rect x="8" y="5" width="2" height="4"/><rect x="13" y="5" width="2" height="4"/><rect x="18" y="5" width="2" height="4"/><rect x="23" y="5" width="2" height="4"/></g>',
+    servo: '<rect x="5" y="12" width="22" height="14" rx="2" fill="#2E3462"/><circle cx="12" cy="12" r="4" fill="#C9CED8"/><rect x="10" y="4" width="14" height="4" rx="2" fill="#FFF8EC" stroke="#23284A"/>',
+  };
+  const NOTE = { ring: 'reach zone, S6', meter: 'moment meter, S7', dial: 'servo dial, S8', run: 'crate run, S9', joystick: 'sends a number', Nano: 'the arm’s brain', servo: 'turns and holds' };
+  const S = (opts) => {
+    const wrap = h('span', { class: 'pickchips' });
+    wrap.value = 'choose';
+    opts.forEach((o) => {
+      const b = h('button', { class: 'pickchip', type: 'button', 'aria-label': `${o} (${NOTE[o] || ''})` });
+      b.innerHTML = `<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">${ICONS[o] || ''}</svg><span><b>${o}</b><small>${NOTE[o] || ''}</small></span>`;
+      b.onclick = () => { wrap.value = o; [...wrap.children].forEach((x) => x.classList.toggle('sel', x === b)); audio.click(); };
+      wrap.append(b);
+    });
+    return wrap;
+  };
   const lines = [
     () => { const a = W(), b = W(); return { node: h('div', {}, `At the start I thought the arm needed `, h('b', { class: 'tag warn' }, guess), `. Now I think it needed `, a, `, because `, b, '.'), val: () => [a.value, b.value] }; },
     () => { const a = W(), s = S(['ring', 'meter', 'dial', 'run']), b = W(); return { node: h('div', {}, 'The fix that made the biggest difference was ', a, '. I knew it worked because the ', s, ' showed ', b, '.'), val: () => [a.value, s.value, b.value] }; },
@@ -510,7 +617,6 @@ export async function s12(g) {
     const lockB = h('button', { class: 'btn' }, 'Lock this line');
     const c = ui.customCard(h('div', { style: 'width:760px' }, h('div', { style: 'font:600 13px Chakra;letter-spacing:.1em;margin-bottom:8px' }, `LINE ${i + 1} OF 4 · NOTHING IS MARKED`), h('div', { class: 'builder' }, L.node), h('div', { style: 'display:flex;justify-content:flex-end;margin-top:12px' }, lockB)));
     c.el.style.left = '500px';
-    ui.speech.say(L.node.textContent.replace(/\s+/g, ' '));
     await new Promise((r) => (lockB.onclick = r));
     answers.push(L.val());
     audio.good();
@@ -531,13 +637,15 @@ export async function s13(g) {
   [rig.upper, rig.fore].forEach((m) => { const from = m.material; m.material = from.clone(); gsap.to(m.material.color, { r: 0.87, g: 0.96, b: 1, duration: 1.6, onUpdate: () => stage.invalidate(), onComplete: () => { m.material = acrylic; stage.invalidate(); } }); });
   const labels = [['Base', () => new THREE.Vector3(0, 2, 6)], ['Shoulder', () => rig.shoulderWorld()], ['Elbow', () => rig.elbow.getWorldPosition(new THREE.Vector3())], ['Gripper', () => rig.tipWorld()]].map(([t, f]) => ui.pin(t, f));
   await ui.say('Dr Meera', 'Now build it for real.');
+  await ui.say('Dr Meera', "Next class, you'll build this arm from the kit, one joint at a time.");
   const map = (ev.data.events.filter((e) => e.name === 'map_complete').pop() || {}).map || { 'L-X': 'base', 'L-Y': 'shoulder', 'R-Y': 'elbow', 'R-X': 'gripper' };
   const pins = CONFIG.s9.axisPins, sp = CONFIG.s9.servoPins;
   const rows = Object.entries(map).map(([a, j]) => `${a} · ${pins[a.replace('-', '')]} → ${j} · ${sp[j]}`);
   const kitList = h('div', { class: 'panelbox', style: 'position:absolute;right:80px;top:90px;flex-direction:column;align-items:flex-start;gap:6px' },
-    h('b', { style: 'font:600 13px Chakra;letter-spacing:.1em' }, 'IN YOUR KIT'), ...['Base', 'Shoulder', 'Elbow', 'Gripper', '4 servos', '2 joysticks', 'Arduino Nano'].map((t, i) => h('div', {}, `${i + 1}. ${t}`)));
+    h('b', { style: 'font:600 15px Chakra;letter-spacing:.1em' }, 'IN YOUR KIT'), ...['Acrylic base plate and turntable', 'Two arm links: 8 cm and 12 cm', 'Gripper jaws', '4 servo motors', '2 joysticks', 'Arduino Nano (the brain)', 'Battery pack and jumper wires'].map((t, i) => h('div', { style: 'font-size:17px' }, `${i + 1}. ${t}`)),
+    h('div', { style: 'margin-top:6px;padding:6px 10px;border-radius:8px;background:#FFF1C9;border-left:5px solid #FFC83D;font:800 16px Nunito;max-width:300px' }, '⚡ Power the servos from the battery pack, not the Nano’s 5 V pin.'));
   ui.cardLayer.append(kitList);
-  const cardEl = h('div', { class: 'panelbox', style: 'background:#23284A;color:#FFF8EC;flex-direction:column;align-items:flex-start' }, h('b', { style: 'font:600 13px Chakra;letter-spacing:.1em;color:#FFC83D' }, 'MY BUILD CARD · JOYSTICK MAP + PIN PLAN'), ...rows.map((r) => h('div', { class: 'mono', style: 'font-size:14px' }, r)));
+  const cardEl = h('div', { class: 'panelbox', style: 'background:#23284A;color:#FFF8EC;flex-direction:column;align-items:flex-start' }, h('b', { style: 'font:600 13px Chakra;letter-spacing:.1em;color:#FFC83D' }, 'MY BUILD CARD · WHICH STICK MOVES WHICH JOINT, AND ITS PINS'), ...rows.map((r) => h('div', { class: 'mono', style: 'font-size:14px' }, r)));
   const dl = h('button', { class: 'btn' }, 'Download my build card');
   const done = h('button', { class: 'btn ghost' }, 'Done');
   ui.setTray(cardEl, h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, dl, done));

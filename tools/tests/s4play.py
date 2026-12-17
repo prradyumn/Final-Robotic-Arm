@@ -12,7 +12,7 @@ async def main():
         errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto(DIST + '#s4'); await pg.wait_for_timeout(1200)
         await pg.locator('#title button.btn').first.click()
-        await pg.locator('input[type=range]').first.wait_for(timeout=60000); await pg.wait_for_timeout(1500)
+        await pg.locator('input[type=range]').first.wait_for(timeout=150000); await pg.wait_for_timeout(1500)
         await pg.screenshot(path='/tmp/s4_a.jpg', type='jpeg', quality=72)
         sl = pg.locator('input[type=range]')
         print('sliders', await sl.count())

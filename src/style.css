@@ -15,7 +15,8 @@ body { font-family: 'Nunito', system-ui, sans-serif; color: var(--navy); -webkit
 button { font-family: inherit; cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 
-#app { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; background: var(--navy); }
+#app { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; overflow: clip; background: var(--navy); }
+#overlay { overflow: clip; }
 #plate { position: absolute; inset: 0; background-size: cover; background-position: center; transition: filter .6s; }
 #gl { position: absolute; inset: 0; }
 #gl canvas { width: 100% !important; height: 100% !important; display: block; }
@@ -72,6 +73,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .btn.ghost { background: var(--cream); box-shadow: 0 6px 0 #d8cdb8, var(--shadow); }
 .btn.teal { background: var(--teal); box-shadow: 0 6px 0 var(--teal-dk), var(--shadow); }
 .btn[disabled] { opacity: .45; pointer-events: none; }
+.btn { white-space: nowrap; flex: none; }
 .chip { height: 46px; padding: 0 16px; border-radius: 23px; border: 2px solid var(--navy); background: var(--cream); color: var(--navy); font: 500 16px 'Mono'; }
 .chip.sel { background: var(--navy); color: var(--cream); }
 .slider { display: flex; flex-direction: column; gap: 4px; font-weight: 800; font-size: 14px; min-width: 260px; }
@@ -267,13 +269,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 #say .txt { font: 700 17px/1.42 'Nunito'; margin: 2px 0 0; color: #1d2030; }
 
 /* ---- mission banner (the goal) ---- */
-#goal { left: 50%; right: auto; top: 76px; width: auto; max-width: 420px; transform: translateX(-50%); display: grid; grid-template-columns: auto minmax(0, 1fr); padding: 0;
+#goal { left: 50%; right: auto; top: 76px; width: auto; max-width: 500px; transform: translateX(-50%); display: grid; grid-template-columns: auto minmax(0, 1fr); padding: 0;
   background: rgba(18,20,36,.95); color: #fff8ec; border: 1px solid rgba(255,200,61,.5); border-left: 0; border-radius: 4px 12px 12px 4px; box-shadow: 0 10px 22px rgba(0,0,0,.45); }
 #goal .gk { grid-row: 1 / span 2; background: var(--sun); color: #1d2030; font: 700 12px 'Chakra'; letter-spacing: .12em; display: flex; align-items: center; padding: 0 18px 0 12px; clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%); white-space: nowrap; }
-#goal .gt { font: 800 16px 'Nunito'; padding: 8px 16px 0 6px; margin: 0; line-height: 1.25; }
-#goal ol { margin: 2px 0 0; padding: 0 16px 9px 6px; }
-#goal li { color: #ffd98a; font-size: 13.5px; }
-#goal li.now { color: #ffd98a; font-weight: 700; }
+#goal .gt { font: 800 18px 'Nunito'; padding: 9px 18px 0 8px; margin: 0; line-height: 1.25; }
+#goal ol { margin: 3px 0 0; padding: 0 18px 10px 8px; }
+#goal li { color: #ffe3a3; font-size: 15.5px; line-height: 1.3; }
+#goal li.now { color: #ffe3a3; font-weight: 700; }
 #goal li::before { display: none; }
 #goal li.done { color: #6dffd9; }
 
@@ -416,8 +418,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .twin-card h3 { margin: 0 0 6px; font: 700 13px 'Chakra'; letter-spacing: .1em; color: #c2410c; }
 .twin-card .row { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: baseline; padding: 4px 0; border-top: 1px dashed #c9c2b0; }
 .twin-card .row:first-of-type { border-top: 0; }
-.twin-card .row b { font: 700 12px 'Chakra'; letter-spacing: .08em; color: #1f6e8c; }
-.twin-card .row b.you { color: #b45309; }
+.twin-card .row > b { font: 700 12px 'Chakra'; letter-spacing: .08em; color: #1f6e8c; }
+.twin-card .row > b.you { color: #b45309; }
+.twin-card .row span b { font: 800 1em 'Nunito'; color: #1d2030; background: #ffe9a8; padding: 0 3px; border-radius: 3px; }
 .twin-card .big { font: 700 20px 'Chakra'; }
 .tryit { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; padding: 8px 10px; background: #23284A; color: #fff8ec; border-radius: 10px; font: 700 14px 'Nunito'; }
 .tryit .tag { flex: none; background: var(--sun); color: var(--navy); }
@@ -433,7 +436,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .mon-live i { width: 9px; height: 9px; border-radius: 50%; background: #ff4a3a; box-shadow: 0 0 8px #ff4a3a; animation: monRec 1.2s steps(2) infinite; }
 @keyframes monRec { 50% { opacity: .15; } }
 .mon-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; gap: 10px; padding: 8px 10px; box-sizing: border-box; background: #0a0f1d; border-top: 2px solid #3a4466; }
-.mon-lcd { flex: 0 0 300px; box-sizing: border-box; border: 2px solid #1d4a33; background: #0f2a1c; color: #8dffbf; border-radius: 8px; padding: 3px 9px; font: 600 12.5px/1.3 'Mono'; overflow: hidden; }
+.mon-lcd { flex: 0 0 270px; box-sizing: border-box; border: 2px solid #1d4a33; background: #0f2a1c; color: #8dffbf; border-radius: 8px; padding: 3px 9px; font: 600 12.5px/1.3 'Mono'; overflow: hidden; }
 .mon-lcd b { display: block; font: 700 10.5px 'Chakra'; letter-spacing: .16em; opacity: .85; }
 .mon-lcd.warn { color: #ffd27a; background: #2a200c; border-color: #6a5016; }
 .mon-lcd.bad { color: #ffa592; background: #2e120f; border-color: #7a2a1d; }
@@ -469,7 +472,26 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .inst.line .core { position: absolute; bottom: -6px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--coral); box-shadow: 0 0 8px var(--coral); }
 .inst.line.ok .core { background: #1fe0a0; box-shadow: 0 0 8px #1fe0a0; }
 
-.decide { position: absolute; left: calc(50% - 616px); bottom: 12px; width: 680px; z-index: 4; }
+/* S10 experiments: the CHANGE → TEST → RESULT stepper, red rig tags, the Nano map cell, the probe */
+.mon-steps { position: absolute; left: 14px; top: 10px; z-index: 1; display: flex; gap: 5px; opacity: 0; transition: opacity .3s; }
+.mon-steps.on { opacity: 1; }
+.mon-steps span { font: 700 11px 'Chakra'; letter-spacing: .12em; padding: 3px 8px; border-radius: 6px; color: #8ea3c9; background: rgba(10,15,29,.75); border: 1px solid #3a4466; }
+.mon-steps span.done { color: #cfe9ff; border-color: #5a6a90; }
+.mon-steps span.cur { color: #1d2030; background: var(--sun); border-color: var(--sun); }
+.mon-steps span.cur.ok { background: #1fe0a0; border-color: #1fe0a0; }
+.mon-steps span.cur.bad { background: var(--coral); border-color: var(--coral); color: #fff; }
+.pin.bad { background: var(--coral); color: #fff; } .pin.bad::after { border-top-color: var(--coral); }
+.pin.warn::after { border-top-color: var(--sun); }
+.inst.dir { gap: 5px; perspective: 300px; }
+.inst.dir .cell { min-width: 0; padding: 3px 7px; }
+.inst.dir .cell b { font-size: 14px; white-space: nowrap; }
+.inst.dir .arrow { font-size: 14px; }
+.inst .cell.same { border-color: var(--sun); }
+.inst.chain .link.cut { background: repeating-linear-gradient(90deg, var(--coral) 0 5px, transparent 5px 9px); height: 3px; }
+.inst.chain .link.fixed { background: #1fe0a0; height: 3px; box-shadow: 0 0 6px #1fe0a0; }
+.inst.chain .probe { position: absolute; left: 0; top: -9px; margin-left: -6px; font-size: 12px; font-style: normal; color: var(--sun); text-shadow: 0 0 6px var(--sun); opacity: 0; }
+
+.decide { position: absolute; left: calc(50% - 616px); bottom: calc(50% - 348px); width: 680px; z-index: 4; }
 .decide .dq { display: flex; gap: 10px; align-items: flex-start; background: var(--navy); color: var(--cream); border: 3px solid var(--ink); border-radius: 12px; padding: 7px 12px; font: 700 15px/1.3 'Nunito'; box-shadow: var(--hard); }
 .decide .dq .tag { flex: none; font-size: 12px; padding: 2px 8px; margin-top: 1px; }
 .decide .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
@@ -494,3 +516,57 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 @keyframes climbSlip { 25% { margin-left: -5px; } 75% { margin-left: 5px; } }
 .edge-hit { position: absolute; inset: 0; z-index: 7; pointer-events: none; box-shadow: inset 0 0 110px 24px rgba(240,60,40,.75); }
 .storm-flash { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 70% 10%, #e8f0ff 0%, rgba(190,210,255,.55) 45%, rgba(150,170,230,.15) 100%); mix-blend-mode: screen; }
+
+/* ======================================================================
+   Draft 11 · readability: one thing at a time, text at 16 px or more
+   ====================================================================== */
+.namecard { position: absolute; left: 48px; bottom: 120px; z-index: 9; display: flex; flex-direction: column; gap: 2px; padding: 12px 22px 14px 18px;
+  background: #fff8ec; color: #1d2030; border: 3px solid #1d2030; border-left: 12px solid var(--sun); border-radius: 6px 14px 14px 6px; box-shadow: 6px 6px 0 #0b0c18; }
+.namecard b { font: 700 30px 'Chakra'; letter-spacing: .04em; line-height: 1.05; }
+.namecard span { font: 700 18px 'Nunito'; color: #4a4f72; }
+.mission { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(5,6,16,.6); pointer-events: auto; }
+.mission .mcard { width: 860px; max-width: calc(100% - 48px); background: #fff8ec; color: #1d2030; border: 3px solid #1d2030; border-radius: 16px; box-shadow: 8px 8px 0 #0b0c18; padding: 22px 28px; }
+.mission h2 { margin: 4px 0 12px; font: 700 28px 'Chakra'; }
+.mk-k { font: 700 14px 'Chakra'; letter-spacing: .12em; color: #b45309; }
+.mrows { display: grid; gap: 8px; }
+.mrows > div { display: grid; grid-template-columns: 120px 1fr; gap: 12px; align-items: baseline; font: 600 18px/1.4 'Nunito'; }
+.mrows b { font: 700 14px 'Chakra'; letter-spacing: .1em; color: #1f6e8c; }
+.mvers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 8px; }
+.mv { position: relative; border: 2px solid #c9c2b0; border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; background: #fff; }
+.mv b { font: 700 22px 'Chakra'; }
+.mv span { font: 800 16px 'Nunito'; }
+.mv small { font: 600 15px 'Nunito'; color: #5b6084; }
+.mv i { position: absolute; right: -16px; top: 50%; transform: translateY(-50%); font: 700 18px 'Nunito'; font-style: normal; color: #8a8fb0; }
+.mv.now { border-color: #1d2030; background: #ffe9a8; box-shadow: 4px 4px 0 #1d2030; }
+.say-btn { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #1d2030; background: #23284a; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.say-btn svg { width: 22px; height: 22px; }
+.card { position: absolute; }
+.card h2 { padding-right: 52px; }
+.card p { font-size: 19px; }
+/* the comparison card is a main panel now, not a footnote */
+.twin-card { width: 520px; padding: 18px 22px; }
+.twin-card h3 { font-size: 16px; }
+.twin-card .row { grid-template-columns: 110px 1fr; font: 600 18px/1.4 'Nunito'; padding: 7px 0; }
+.twin-card .row > b { font-size: 14px; }
+.tryit { font-size: 16.5px; line-height: 1.35; }
+.lens-chips .chip { height: 46px; font-size: 18px; padding: 0 18px; }
+.coach-tip { font-size: 18px; width: 340px; }
+#toast { font-size: 18px; }
+.pin { font-size: 15px; }
+#tray .panelbox b, #tray .slider > span:first-child { font-size: 14px; }
+.choice { font-size: 18px; }
+.lens-chips .chip[disabled] { opacity: .45; cursor: default; }
+.lens-chips .chip.next { background: var(--sun); color: #1d2030; animation: coach2 1.3s ease-in-out infinite; }
+.lens-chips .chip.done { opacity: 1; }
+.choice.pic { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 12px; }
+.choice.pic svg { background: #fff8ec; border-radius: 8px; }
+.choice.pic.sel { background: #ffe9a8; }
+.pickchips { display: inline-flex; gap: 6px; flex-wrap: wrap; vertical-align: middle; margin: 4px 2px; }
+.pickchip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border: 2px solid #1d2030; border-radius: 10px; background: #fff; cursor: pointer; font-family: 'Nunito'; }
+.pickchip span { display: flex; flex-direction: column; line-height: 1.1; text-align: left; }
+.pickchip b { font: 800 16px 'Nunito'; }
+.pickchip small { font: 600 13px 'Nunito'; color: #5b6084; }
+.pickchip.sel { background: #ffe9a8; box-shadow: 3px 3px 0 #1d2030; }
+
+/* While a line is on screen the banner steps right of the dialogue (which ends ~555 px in, face and shadow included), so neither covers the other. */
+#say:not(.hidden) ~ #goal { left: max(calc(50% - 250px), 580px); transform: none; }

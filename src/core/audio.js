@@ -61,6 +61,32 @@ export const VOICE = {
   "You didn't give me my strength back, Engineer. You gave me reach.": 'vo/vajra_s13_reach.mp3',
   "Now build it for real.": 'vo/meera_s13_build.mp3',
   "Your build card has your map and your pins. Bring it to the kit session.": 'vo/meera_s13_card.mp3',
+  // Draft 11: opening, human-first pages, bridges
+  "And Vajrabahu, our protector, can't stop it this time.": 'vo/meera_s1_vajra.mp3',
+  "I'm Dr Meera. I build arms for people who've lost theirs.": 'vo/meera_s1_intro.mp3',
+  "We'll build him a robotic arm he can wear. It must reach far and near, lift safely and hold a child gently.": 'vo/meera_s1_need.mp3',
+  "You're the engineer. We test small versions on my bench first. Then he wears the real one.": 'vo/meera_s1_role.mp3',
+  "Before we build his arm, look at your own. Tap a joint and watch how it moves.": 'vo/meera_s3_own.mp3',
+  "One way a joint can move on its own is one degree of freedom. One DOF.": 'vo/meera_s3_dof.mp3',
+  "Your shoulder is one joint that moves three ways. So it has three DOF.": 'vo/meera_s3_shoulder.mp3',
+  "Seven ways to move, shoulder to wrist. Now let’s see how many the robot has.": 'vo/meera_s3_seven.mp3',
+  "Your kit is the small arm you'll build in class. Each joint has its own motor.": 'vo/meera_s3_kit.mp3',
+  "Your arm has seven. The rig has four. Every way to move costs one more motor.": 'vo/meera_s3_compare.mp3',
+  "The stall fell on her. The gap is too narrow for any of us to crawl in, and his arm can't lift it.": 'vo/meera_s4_trap.mp3',
+  "That’s the closest Mk1 can ever get. Why can’t it get closer?": 'vo/meera_s4_closest.mp3',
+  "Look where your own elbow sits: near the middle of your arm. That's how your hand reaches near and far.": 'vo/meera_s6_own.mp3',
+  "Mk2 is version two: Mk1 plus an elbow, so the arm can bend.": 'vo/meera_s6_mk2.mp3',
+  "The shaded ring is the reach zone: everywhere the tip can touch. The empty middle is too close to reach.": 'vo/meera_s6_zone.mp3',
+  "Your own elbow sits near the middle of your arm, just like the kit’s.": 'vo/meera_s6_kitelbow.mp3',
+  "One difference: a servo turns both ways. Your elbow only bends one way.": 'vo/meera_s6_oneway.mp3',
+  "Hold a bottle out at arm’s length. Feel your shoulder work hard to hold it up.": 'vo/meera_s7_bottle.mp3',
+  "Same bottle, shorter distance, smaller moment. Your shoulder has known this all along.": 'vo/meera_s7_same.mp3',
+  "A servo is a motor that holds an angle. You choose the angle with a pulse.": 'vo/meera_s8_servo2.mp3',
+  "You already have a signal chain. Watch.": 'vo/meera_s9_chain.mp3',
+  "The Nano is the arm's brain. It reads your joystick and tells each servo where to go.": 'vo/meera_s9_brain.mp3',
+  "He's wearing your arm now. This screen is the rig feed: we watch his arm live from the workshop.": 'vo/meera_s10_feed.mp3',
+  "Next class, you'll build this arm from the kit, one joint at a time.": 'vo/meera_s13_next.mp3',
+  "Here's the fix. Watch why it works.": 'vo/meera_hint_fix.mp3',
 };
 const PREF = 'skai_sound';
 const soundPref = () => { try { return localStorage.getItem(PREF) !== '0'; } catch { return true; } };
@@ -297,7 +323,9 @@ export class Speech {
     const pick = () => { const v = speechSynthesis.getVoices(); this.voice = v.find((x) => /en[-_]IN/i.test(x.lang)) || v.find((x) => /^en/i.test(x.lang)) || null; };
     if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
   }
-  say(text) { this.last = text; if (this.auto && this.enabled) this.speak(text); }
+  // Only recorded character lines play by themselves; any other text (questions, hints, cards) is kept for
+  // the read-aloud button, so the device's robotic voice never cuts into the story.
+  say(text) { this.last = text; if (this.auto && this.enabled && VOICE[text]) this.speak(text); }
   speak(text) {
     if (!text) return;
     if (this.clip) { this.clip.pause(); this.clip = null; }
@@ -323,7 +351,14 @@ export class Speech {
   whenDone() {
     const a = this.clip;
     if (!a || a.paused || a.ended) return Promise.resolve();
-    return new Promise((r) => { const f = () => { a.removeEventListener('ended', f); a.removeEventListener('pause', f); r(); }; a.addEventListener('ended', f); a.addEventListener('pause', f); });
+    // Never hold the story on a clip that errors or stalls: give up after its length + 2 s (20 s if unknown).
+    return new Promise((r) => {
+      let cap;
+      const f = () => { clearTimeout(cap); ['ended', 'pause', 'error', 'loadedmetadata'].forEach((e) => a.removeEventListener(e, e === 'loadedmetadata' ? arm : f)); r(); };
+      const arm = () => { clearTimeout(cap); const d = isFinite(a.duration) && a.duration > 0 ? a.duration - a.currentTime + 2 : 20; cap = setTimeout(f, d * 1000); };
+      a.addEventListener('ended', f); a.addEventListener('pause', f); a.addEventListener('error', f); a.addEventListener('loadedmetadata', arm);
+      arm();
+    });
   }
   // How open the speaker's mouth is right now (0..1): the recorded line's loudness envelope (lips.json),
   // a plain flap for the device voice, 0 when silent.

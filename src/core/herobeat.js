@@ -19,6 +19,7 @@ export const HERO = {
   wide: { pos: [60, -50, -160], look: [-30, 70, -400], fov: 38 },
   line: { pos: [54, -47, -176], look: [-33, 66, -390], fov: 34 },
 };
+const ARM_AT = [-70, 28, -330];   // his hanging right arm in the arm close-up (checked on a frame)
 const LOOM = [160, GROUND, -3100];   // just past the lane's end wall: head, chest and the raised claw clear it
 
 // ------------------------------------------------------------------ the memory
@@ -274,13 +275,16 @@ export function heroBeat(g, { robot = null, vajra = null, caption = () => {} } =
   tl.call(() => stomp(0.6), null, 0.7);
   tl.call(() => world.blur(2.6, 1.2), null, 0);   // close-ups: the lane goes soft behind him
   tl.add(stage.shot(HERO.arm, 2.3, 'sine.inOut'), 1.5);
-  tl.call(() => world.blur(0.8, 1.6), null, 4.2);   // the reveal: Lohdaitya must read
-  tl.call(() => caption('His right arm will never lift again.'), null, 1.7);
-  tl.add(stage.shot(HERO.wide, 2.5, 'power2.inOut'), 4.2);
-  tl.call(() => { stomp(1); blowBulb(); }, null, 5.3);
-  tl.call(() => caption(''), null, 6.4);
-  tl.call(strike, null, 6.7);
-  tl.to({}, { duration: 0.01 }, 7.3);
+  // The caption lands on the arm itself (not his feet), with a label on the arm that hangs still.
+  let armPin = null;
+  tl.call(() => { caption('His right arm will never lift again.'); if (g.ui.pin && !armPin) armPin = g.ui.pin('Right arm · can’t lift', () => new THREE.Vector3(...ARM_AT), 'warn'); }, null, 3.0);
+  tl.call(() => { if (armPin) { armPin.remove(); armPin = null; } }, null, 5.4);
+  tl.call(() => world.blur(0.8, 1.6), null, 5.4);   // the reveal: Lohdaitya must read
+  tl.add(stage.shot(HERO.wide, 2.5, 'power2.inOut'), 5.4);
+  tl.call(() => { stomp(1); blowBulb(); }, null, 6.5);
+  tl.call(() => caption(''), null, 7.6);
+  tl.call(strike, null, 7.9);
+  tl.to({}, { duration: 0.01 }, 8.5);
 
   const restore = () => {
     live.forEach((t) => t.kill()); live.length = 0;
@@ -294,7 +298,7 @@ export function heroBeat(g, { robot = null, vajra = null, caption = () => {} } =
     if (sparks) sparks.visible = false;
   };
   const settle = () => {
-    tl.kill(); restore(); world.blur(0.8, 0);
+    tl.kill(); restore(); if (armPin) { armPin.remove(); armPin = null; } world.blur(0.8, 0);
     stage.cut(HERO.wide); caption('');
     stage.invalidate();
   };
@@ -311,7 +315,7 @@ export function heroBeat(g, { robot = null, vajra = null, caption = () => {} } =
     },
     settle,
     stop() {
-      tl.kill(); restore(); world.blur(0, 0.6);
+      tl.kill(); restore(); if (armPin) { armPin.remove(); armPin = null; } world.blur(0, 0.6);
       gsap.ticker.remove(tick);
       if (bulb >= 0) { const S = world.haloSmall.geometry.attributes.size; S.setX(bulb, bulbSize); S.needsUpdate = true; }
       if (R) R.pose('idle', 0);
