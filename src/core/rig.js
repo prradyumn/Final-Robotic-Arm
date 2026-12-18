@@ -418,6 +418,15 @@ export class Rig {
     });
   }
   hideRing() { if (this._ring) { this._ring.visible = false; this.stage.invalidate(); } }
+  // The zone drawn by the tip (S6): the ring fills in behind a sweep, so it reads as made by the tip's movement.
+  ringSweep(inner, outer, dur = 2.6) {
+    const tw = this.ring(inner, outer); tw && tw.kill();
+    this._ringState = { inner, outer };
+    const st = { a: 0.001 }, full = Math.PI + 1.2;
+    const build = () => { this._ring.geometry.dispose(); this._ring.geometry = new THREE.RingGeometry(Math.max(inner, 0.05), outer, 96, 1, -0.6, st.a); this.stage.invalidate(); };
+    build();
+    return gsap.to(st, { a: full, duration: dur, ease: 'none', onUpdate: build });
+  }
 
   arc(radius, from = -15, to = 80, color = C.cream) {
     const pts = [];

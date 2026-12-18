@@ -15,7 +15,7 @@ Double-clicking `index.html` (file://) does not work: browsers do not run JS mod
 Useful URL hashes:
 
 - `#s4` (any of `#s1`…`#s13`): jump straight to a screen
-- `#s9d`: jump straight to the S9 crate run (test shortcut)
+- `#s9d`: jump straight to the S9 inhaler run (test shortcut)
 - `?tier=high` or `?tier=low`: force the graphics tier (bloom and full rain are high only)
 
 Teacher menu in game: **Ctrl + Shift + T**.

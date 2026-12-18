@@ -53,8 +53,8 @@ export async function s1(g) {
     // Who is this? One line each, before anything else is asked of the student.
     await beat(ui.nameCard('LOHDAITYA', 'A giant demolition robot', 2600));
     setTimeout(() => { audio.drum(); stage.shake(0.8, 0.5); }, 1200);
-    await beat(ui.say('Dr Meera', "Lohdaitya's been hacked. It's walking to the old city."));
-    await beat(ui.say('Dr Meera', "And Vajrabahu, our protector, can't stop it this time."));
+    await beat(ui.say('Meera', "Lohdaitya's been hacked. It's walking to the old city."));
+    await beat(ui.say('Meera', "And Vajrabahu, our protector, can't stop it this time."));
   }
   // The memory of the bridge, then the present: his dead arm, Lohdaitya looming over the lane (core/herobeat.js).
   let hero = null;
@@ -73,8 +73,13 @@ export async function s1(g) {
   }
   skip.remove();
   caption('');
+  // Who he is to the city, and why the arm is needed tonight (review #2): before any task.
+  if (!skipped) {
+    await ui.say('Vajrabahu', 'Twenty years I kept Navnagar safe. Tonight I can’t even lift a stone.');
+    await ui.say('Meera', 'Lohdaitya is thirty kilometres from the old city. Without Vajrabahu, nobody can stop it.');
+  }
   await ui.say('Vajrabahu', 'Engineer. Build me an arm.');
-  // Meet Dr Meera at her cart: who she is, what he needs, and the student's job.
+  // Meet Meera at her cart: who she is, what he needs, and the student's job.
   await ui.transition(() => {
     if (hero) hero.stop();
     if (loh) loh.end();      // the landed giant and his crater go; the standing billboard takes over
@@ -87,10 +92,10 @@ export async function s1(g) {
   stage.shot({ pos: [60, 10, 380], look: [-40, -5, 18], fov: 34 }, 9, 'sine.inOut');
   await gsap.to([bars.children, cap], { scaleY: 0, opacity: 0, duration: 0.6 });
   bars.remove(); cap.remove();
-  ui.nameCard('DR MEERA', 'Robotics doctor · Vajrabahu’s friend', 4200);
-  await ui.say('Dr Meera', "I'm Dr Meera. I build arms for people who've lost theirs.");
-  await ui.say('Dr Meera', "We'll build him a robotic arm he can wear. It must reach far and near, lift safely and hold a child gently.");
-  await ui.say('Dr Meera', "You're the engineer. We test small versions on my bench first. Then he wears the real one.");
+  ui.nameCard('MEERA', 'Robotics engineer · Vajrabahu’s friend', 4200);
+  await ui.say('Meera', "I'm Meera, an engineer. I build arms for people who've lost theirs.");
+  await ui.say('Meera', "We'll build him a robotic arm he can wear. It must reach far and near, lift safely and hold a child gently.");
+  await ui.say('Meera', "You're the engineer. We test small versions on my bench first. Then he wears the real one.");
   ui.showHud(true); ui.setDistance(30);
   audio.drum();
   await ui.missionCard('Mk1', "I'll build it");
@@ -114,7 +119,7 @@ export async function s2(g) {
   });
   if (g.inWorld) stage.shot({ pos: [60, 10, 380], look: [-40, -5, 18], fov: 34 }, 6, 'sine.inOut');
   else stage.shot({ pos: [-2, 22, 70], look: [0, 6, 0], fov: 30 }, 6, 'sine.inOut');
-  await ui.say('Dr Meera', "Before we build anything, your first guess. There's no wrong answer.");
+  await ui.say('Meera', "Before we build anything, your first guess. There's no wrong answer.");
   const labels = shuffle(['More strength', 'More joints', 'Faster motors', 'Thicker metal']);
   const icons = {
     'More strength': 'M4 14c0-4 3-6 6-6l2-3h3l-1 4c3 0 6 2 6 6v3H4z',
@@ -171,13 +176,13 @@ export async function s3(g) {
   });
   const human = await twinDOF(g);
   // Page 2: the robot copies it, one motor for each way to move.
-  await ui.transition(() => { rig.root.visible = true; ui.setMk('Rig', 'Bench model · 1/10 size'); stage.cut({ pos: [-34, 26, 60], look: [4, 9, 0], fov: 30 }); });
+  await ui.transition(() => { rig.root.visible = true; ui.setMk('Rig', 'Bench model'); stage.cut({ pos: [-34, 26, 60], look: [4, 9, 0], fov: 30 }); });
   stage.shot(HERO3, 2.2);
   // Without the human arm (it failed to load), DOF still needs its definition before the count.
   const def = human ? null : ui.customCard(h('div', { style: 'width:360px' }, h('h2', { style: 'font-size:18px;letter-spacing:.06em' }, 'DEGREE OF FREEDOM (DOF)'), h('p', {}, 'Each way a joint can move on its own is one degree of freedom.')), { read: false });
   if (def) def.el.style.cssText += ';left:230px;right:auto;top:250px;';
-  await ui.say('Dr Meera', 'This is the test rig: one tenth size, built exactly like your kit.');
-  await ui.say('Dr Meera', "Your kit is the small arm you'll build in class. Each joint has its own motor.");
+  await ui.say('Meera', 'This is the model arm, built exactly like your kit.', { focus: () => rig.shoulderWorld() });
+  await ui.say('Meera', "Your kit is the small arm you'll build in class. Each joint has its own motor.", { focus: () => rig.shoulderWorld() });
 
   const J = {
     base: { w: () => new THREE.Vector3(0, 1.5, 6), move: async () => { await rig.set({ base: -35 }, 0.6); await rig.set({ base: 35 }, 0.9); await rig.set({ base: 0 }, 0.6); } },
@@ -206,12 +211,12 @@ export async function s3(g) {
       busy.on = false;
     }, `${k} joint`);
   }
-  // Worked example: Dr Meera taps the base.
+  // Worked example: Meera taps the base.
   await wait(400);
   busy.on = true; await animateJoint('base'); tapped.add('base'); spots.base.done(); busy.on = false;
-  await ui.say('Dr Meera', 'The base turns left and right. One movement. One DOF.');
-  ui.say('Dr Meera', 'Tap the shoulder, elbow and gripper. Then type the total.', { wait: false });
-  gl3 = ui.goal('Count the joints', ['Tap the 3 pulsing rings on the arm', 'Type how many ways the rig can move', 'Press Check']);
+  await ui.say('Meera', 'The base turns left and right. One movement. One DOF.', { focus: J.base.w });
+  ui.say('Meera', 'Tap the shoulder, elbow and gripper. Then type the total.', { wait: false, focus: [J.shoulder.w, J.elbow.w, J.gripper.w] });
+  gl3 = ui.goal('Count the joints', ['Tap the 3 pulsing rings on the arm', 'Type how many ways the model arm can move', 'Press Check']);
   ui.coach(spots.shoulder.el, { key: 'ring', r: 40, text: 'Tap a glowing ring. Watch that joint move on its own.' });
 
   const num = h('input', { class: 'num', inputmode: 'numeric', 'aria-label': 'Total DOF', placeholder: '?' });
@@ -226,7 +231,7 @@ export async function s3(g) {
     if (totalShown) return; totalShown = true;
     ui.setTray(h('div', { class: 'panelbox' }, h('b', {}, 'Total DOF'), minus, num, plus, check));
     ui.tray.classList.add('right');
-    ui.coach(num, { key: 'count', gesture: 'type', r: 70, text: 'How many ways can the rig move? Type it or use + and −, then press Check.' });
+    ui.coach(num, { key: 'count', gesture: 'type', r: 70, text: 'How many ways can the model arm move? Type it or use + and −, then press Check.' });
   }
 
   g.setHints([
@@ -244,7 +249,7 @@ export async function s3(g) {
     audio.soft();
     if (v === 3) Object.keys(J).filter((k) => !tapped.has(k)).forEach((k) => rig.glow(k, true));
     if (v === 3 && tapped.size === 4) ui.toast('Count again: every joint you tapped moved on its own.');
-    if (v >= 5) await ui.say('Dr Meera', 'Count movements, not parts. The two gripper fingers move together.');
+    if (v >= 5) await ui.say('Meera', 'Count movements, not parts. The two gripper fingers move together.');
     if (v < 3) ui.toast('More than that: count every joint that moves on its own.');
     if (await g.fail()) break;
   }
@@ -253,7 +258,7 @@ export async function s3(g) {
   audio.good();
   rig.sweep();
   ui.toast('4 joints, 4 movements, 4 DOF.', 2800);
-  ui.addLog('S3 · rig', '4 joints, 4 DOF: base, shoulder, elbow, gripper.', 'ok');
+  ui.addLog('S3 · model arm', '4 joints, 4 DOF: base, shoulder, elbow, gripper.', 'ok');
   await wait(2200);
   if (def) def.close();
   ui.clearTray(); ui.clearPins();
@@ -294,12 +299,20 @@ export async function s4(g) {
     await stage.shot({ pos: [-70, 70, 360], look: [30, -20, -60], fov: 34 }, stage.reduced ? 0.4 : 3.6, 'power2.inOut');
     await stage.shot({ pos: [15, -38, 50], look: [100, -52, -140], fov: 30 }, 1.4, 'power3.inOut');
   }
+  // Who she is first, and the inhaler she never goes without (it matters in S6 and S9).
+  if (A.anaya_inhaler) {
+    const pic = h('div', { class: 'inset-panel' }, h('img', { src: A.anaya_inhaler, alt: 'Anaya holding her blue inhaler' }), h('span', {}, 'Anaya · asthma · her blue inhaler'));
+    ui.overlay.append(pic);
+    gsap.fromTo(pic, { x: 40, opacity: 0, rotate: 3 }, { x: 0, opacity: 1, rotate: -2, duration: 0.5, ease: 'back.out(1.6)' });
+    await ui.say('Vajrabahu', 'That’s Anaya from the market. She has asthma. She never goes anywhere without her inhaler.', { focus: pic });
+    gsap.to(pic, { x: 40, opacity: 0, duration: 0.4, onComplete: () => pic.remove() });
+  }
   ui.nameCard('ANAYA', 'Trapped under a fallen stall', 3000);
   await ui.say('Anaya', "Vajrabahu bhaiya! I can't get out!");
-  await ui.say('Dr Meera', "The stall fell on her. The gap is too narrow for any of us to crawl in, and his arm can't lift it.");
+  await ui.say('Meera', "The stall fell on her. The gap is too narrow for any of us to crawl in, and his arm can't lift it.");
   if (world) {
     stage.shot({ pos: [40, 5, 270], look: [-110, -12, 18], fov: 34 }, 1.3, 'power3.inOut');
-    await ui.say('Dr Meera', 'The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm’s scale.');
+    await ui.say('Meera', 'The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm’s scale.');
     await stage.shot(PLAY, 1.4, 'power3.inOut');
     g.world.haze(0.0007); g.mood('lab');
   }
@@ -319,13 +332,13 @@ export async function s4(g) {
     gapPin.el.style.display = ''; gapPin.set(`gap ${d.toFixed(1)} cm · can’t reach`, 'warn');
   };
   const pinB = ui.pin('20 cm, always', () => { const a = THREE.MathUtils.degToRad(rig.angles.shoulder); return rig.planeToWorld(10 * Math.cos(a), 10 * Math.sin(a) + 1.6); });
-  await ui.say('Dr Meera', 'Mk1 is two joints and one stiff 20 cm beam. Reach her.');
+  await ui.say('Meera', 'Mk1 is two joints and one stiff 20 cm beam. Reach her.');
 
   // Drive: every try leaves a ghost path; the clock counts only while the arm moves.
   let active = 0, lastMove = 0, path = [], tries = 0, lastBase = 0, lastShoulder = 0, combined = false;
   const timer = h('span', { class: 'mono', style: 'min-width:150px;visibility:hidden' }, '0 tries');   // appears after the first try
   let sure = null, nudgeT, gl4 = null, best = 99, recordSaid = false;
-  const nudge = (line) => { ui.say('Dr Meera', line, { wait: false }); clearTimeout(nudgeT); nudgeT = setTimeout(() => ui.hush(), 5000); };
+  const nudge = (line) => { ui.say('Meera', line, { wait: false }); clearTimeout(nudgeT); nudgeT = setTimeout(() => ui.hush(), 5000); };
   const sureBtn = h('button', { class: 'btn ghost', style: 'height:40px;font-size:15px;white-space:nowrap;padding:0 16px;visibility:hidden', onclick: () => sure && sure() }, "It can't reach her");
   const status = h('div', { class: 'mono', style: 'font-size:15px;min-height:18px;white-space:nowrap' }, 'TIP → ANAYA  --.- cm');
   const commit = () => {
@@ -448,11 +461,44 @@ export async function s5(g) {
   qCard.el.style.top = '56%';
   const gl5 = ui.goal('Explain why Mk1 missed', ['Tap the picture that shows why', 'Press Check']);
   picBtns.forEach((b) => b.addEventListener('click', () => gl5.tick(0)));
-  const arcPin = ui.pin('radius ?', () => rig.planeToWorld(14, 15));
+  const arcPin = ui.pin('radius ?', () => rig.planeToWorld(18, 8.7));   // on the 20 cm arc, below the banner
+  const anayaDot = () => rig.planeToWorld(ANAYA.x, ANAYA.y);
+  // After a wrong pick: the arc and Anaya inside it, labelled (review #7).
+  const arcLesson = async () => {
+    arcPin.set('Tip: always 20 cm away', 'warn');
+    const ap = ui.pin('Anaya: 12 cm away', () => rig.planeToWorld(ANAYA.x, ANAYA.y + 3), 'ok');
+    const tgt = ui.marker(() => anayaDot());
+    rig.overlays.children.forEach((o) => o.material && o.material.color && gsap.fromTo(o.material.color, { r: 1, g: 0.78, b: 0.24 }, { r: 0.94, g: 0.39, b: 0.29, duration: 1.4, onUpdate: () => stage.invalidate() }));
+    await wait(2600); ap.remove(); tgt.remove();
+  };
+  // Each wrong card gets its own small experiment on the arm, then points back to the arc.
+  const meterBox = h('div', { class: 'panelbox', style: 'position:absolute;left:40px;top:250px;flex-direction:column;align-items:flex-start;gap:6px;display:none' });
+  ui.cardLayer.append(meterBox);
+  const tryWeak = async () => {
+    meterBox.replaceChildren(h('b', {}, 'MOTOR STRENGTH'), h('div', { style: 'width:220px;height:16px;border-radius:8px;background:#1FA898;box-shadow:inset 0 0 0 2px #23284A' }), h('span', { class: 'tag ok' }, 'FULL · no sag'));
+    meterBox.style.display = 'flex';
+    rig.set({ shoulder: -15 }, 0.4);
+    await Promise.all([ui.say('Meera', "The motor lifted the beam easily, so strength wasn't the problem. The tip can still only move along the 20 cm arc.", { focus: [meterBox, () => rig.tipWorld()] }),
+      rig.set({ shoulder: 80 }, 1.6).then(() => rig.set({ shoulder: 35 }, 0.8))]);
+    meterBox.style.display = 'none';
+  };
+  const trySlow = async () => {
+    const clock = h('span', { class: 'mono', style: 'font-size:22px' }, '2× speed · 0.0 s');
+    meterBox.replaceChildren(h('b', {}, 'REPLAY AT DOUBLE SPEED'), clock);
+    meterBox.style.display = 'flex';
+    const said = ui.say('Meera', "Even at double speed, the tip stays on the 20 cm path. Moving faster can't reach a spot that isn't on the path.", { focus: [meterBox, () => rig.tipWorld()] });
+    const t0 = performance.now(), tk = () => { clock.textContent = `2× speed · ${((performance.now() - t0) / 1000).toFixed(1)} s`; };
+    gsap.ticker.add(tk);
+    for (let k = 0; k < 2; k++) { await rig.set({ shoulder: -15 }, 0.25); await rig.set({ shoulder: 80 }, 0.45); }
+    await rig.set({ shoulder: 35 }, 0.25);
+    gsap.ticker.remove(tk);
+    await said;
+    meterBox.style.display = 'none';
+  };
   g.setHints([
     { text: 'Look at where every ghost path ends.' },
     { text: 'The radius of the dashed arc is now labelled.', show: () => arcPin.set('radius 20 cm', 'warn') },
-    { text: 'Watch what an elbow does to the tip.', show: async () => { rig.setMode('mk2', 10); await rig.set({ elbow: -80 }, 1); await rig.set({ elbow: 0 }, 1); rig.setMode('mk1'); } },
+    { text: 'Anaya sits inside the arc. Can the tip ever leave it?', show: () => arcLesson() },
   ], async () => { chosen = 'radius'; });
   let attempts = 0;
   while (true) {
@@ -460,26 +506,83 @@ export async function s5(g) {
     attempts++;
     if (chosen === 'radius') break;
     audio.soft();
-    if (chosen === 'weak' || chosen === 'slow') {
-      ui.toast('Full power, full speed. Same arc.', 2600);
-      await rig.set({ shoulder: -15 }, 0.5); await rig.set({ shoulder: 80 }, 0.9); await rig.set({ shoulder: 35 }, 0.5);
-    }
+    qCard.el.style.visibility = 'hidden';
+    if (chosen === 'weak') await tryWeak(); else await trySlow();
+    await arcLesson();
+    qCard.el.style.visibility = '';
     picBtns.forEach((x) => x.classList.remove('sel')); check.disabled = true; chosen = null;
     if (await g.fail()) break;
   }
   await qCard.close();
-  // The sentence, now that the picture made it obvious.
-  const said = ui.customCard(h('div', { style: 'width:680px' }, h('p', { style: 'font:800 22px/1.4 Nunito' }, 'Mk1 missed because its tip is always ', h('b', { class: 'tag ok' }, '20 cm'), ' from the shoulder, so it can’t reach anything ', h('b', { class: 'tag ok' }, 'closer'), '.')), { read: false });
-  said.el.style.top = '78%';
-  setTimeout(() => said.close(), 3600);
+  meterBox.remove();
+  // The sentence, now that the picture made it obvious; and why the other two don't explain the miss.
+  const said = ui.customCard(h('div', { style: 'width:700px' },
+    h('p', { style: 'font:800 22px/1.4 Nunito;margin:0 0 10px' }, 'Mk1 missed because its tip is always ', h('b', { class: 'tag ok' }, '20 cm'), ' from the shoulder, so it can’t reach anything ', h('b', { class: 'tag ok' }, 'closer'), '.'),
+    h('div', { style: 'display:grid;gap:6px;font-size:17px' },
+      h('div', {}, h('b', {}, 'Not too weak: '), 'it lifted the beam all the way up with no sag.'),
+      h('div', {}, h('b', {}, 'Not too slow: '), 'faster, the tip still follows the same 20 cm arc.'))), { read: false });
+  said.el.style.top = '74%';
   ev.event('cause_named', { slots: ['20 cm', 'closer'], attempts });
   audio.good();
   rig.overlays.children.forEach((o) => o.material && o.material.color && o.material.color.set(0x1fa898));
   stage.invalidate();
   arcPin.remove();
   ui.clearTray();
-  await ui.say('Dr Meera', 'A bend would change that.');
+  await wait(4200);
+  await said.close();
   ui.addLog('S5 · cause', 'Tip is always 20 cm away, so it can’t reach closer.', 'note');
+  await tryIdeas(g);
+}
+
+// The end of S5 (review #8): an open question, not the answer. The student tries three ideas on the arm;
+// only the bend brings the tip closer, and only then is the word said.
+async function tryIdeas(g) {
+  const { ui, rig, audio, stage, ev } = g;
+  const svgPic = (inner) => { const d = document.createElement('div'); d.innerHTML = `<svg viewBox="0 0 200 110" width="190" height="104" aria-hidden="true">${inner}</svg>`; return d.firstChild; };
+  const IDEAS = [
+    { key: 'long', label: 'A longer beam', svg: '<circle cx="30" cy="90" r="7" fill="#23284A"/><line x1="30" y1="90" x2="180" y2="40" stroke="#23284A" stroke-width="8" stroke-linecap="round"/><circle cx="180" cy="40" r="7" fill="#F0644A"/>' },
+    { key: 'strong', label: 'A stronger motor', svg: '<circle cx="60" cy="70" r="30" fill="#2E3462"/><path d="M60 52 l-8 18 h10 l-6 18 l18 -24 h-10 l6 -12z" fill="#FFC83D"/><line x1="60" y1="70" x2="170" y2="40" stroke="#23284A" stroke-width="8" stroke-linecap="round"/>' },
+    { key: 'bend', label: 'A bend in the middle', svg: '<circle cx="30" cy="90" r="7" fill="#23284A"/><line x1="30" y1="90" x2="110" y2="34" stroke="#23284A" stroke-width="8" stroke-linecap="round"/><circle cx="110" cy="34" r="8" fill="#FFC83D" stroke="#23284A" stroke-width="2"/><line x1="110" y1="34" x2="120" y2="96" stroke="#23284A" stroke-width="8" stroke-linecap="round"/><circle cx="120" cy="96" r="7" fill="#F0644A"/>' },
+  ];
+  const tried = new Set();
+  let busy = false;
+  const out = signal();
+  const btns = IDEAS.map((I) => {
+    const b = h('button', { class: 'choice pic', 'aria-label': I.label }, svgPic(I.svg), h('span', {}, I.label));
+    b.onclick = async () => {
+      if (busy) return; busy = true; audio.click(); tried.add(I.key); b.classList.add('sel');
+      card.el.style.visibility = 'hidden';
+      if (I.key === 'long') {
+        const arc = rig.arc(24, -20, 85, 0xffc83d);
+        const p = ui.pin('Longer beam: the arc moves farther out', () => rig.planeToWorld(23, 3), 'warn');
+        await ui.say('Meera', 'A longer beam moves the arc farther out. Anaya is still inside it.', { focus: () => rig.planeToWorld(8, 6) });
+        await wait(600);
+        p.remove(); rig.overlays.remove(arc); stage.invalidate();
+      } else if (I.key === 'strong') {
+        await Promise.all([ui.say('Meera', 'A stronger motor swings the same beam. Same arc, still 20 cm.', { focus: () => rig.tipWorld() }),
+          rig.set({ shoulder: -15 }, 0.3).then(() => rig.set({ shoulder: 80 }, 0.5)).then(() => rig.set({ shoulder: 35 }, 0.3))]);
+      } else {
+        rig.setMode('mk2', 10); rig.set({ elbow: 0 });
+        await rig.set({ elbow: -110 }, 1.4);
+        const p = ui.pin('The tip comes closer', () => rig.tipWorld().add(new THREE.Vector3(0, 2.4, 0)), 'ok');
+        await ui.say('Meera', "That's it. A bend in the middle lets the tip come closer.", { focus: () => rig.tipWorld() });
+        p.remove();
+        ev.event('idea_found', { tried: [...tried] });
+        busy = false; return out.resolve();
+      }
+      card.el.style.visibility = ''; b.classList.remove('sel'); b.disabled = true; busy = false;
+    };
+    return b;
+  });
+  const card = ui.customCard(h('div', { style: 'width:680px' }, h('h2', {}, 'The tip can’t get closer than 20 cm.'), h('p', {}, 'What could we change so it can? Try an idea on the arm.'),
+    h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 4px' }, btns)));
+  card.el.style.top = '60%';
+  const gl = ui.goal('Find a way to come closer', ['Tap an idea and watch the arm']);
+  g.setHints([{ text: 'Which idea changes the shape of the arm, not its size or power?' }, { text: 'Your own arm reaches close by bending. Where?' }, { text: 'Try the bend.', show: () => btns[2].classList.add('next') }], async () => btns[2].click());
+  await out;
+  gl && gl.tick(0);
+  g.clearHints();
+  await card.close();
 }
 
 // ---------------------------------------------------------------- S6 Add the elbow: Mk2
@@ -498,23 +601,35 @@ export async function s6(g) {
     g.addCard(A.anaya_crouch || A.anaya_34, { h: 6.5, x: pa.x, y: 0, z: 0.5 });
     const pi = rig.planeToWorld(INHALER.x, INHALER.y);
     const shelf = block(3, pi.y - 0.2, 3, 0xc9a477); shelf.position.set(pi.x, (pi.y - 0.2) / 2, 1);
-    inh = inhaler(); inh.position.set(pi.x, pi.y - 0.2, 1); inh.rotation.z = 0.3;
+    inh = inhaler(); inh.position.set(pi.x, pi.y - 0.2, 1); inh.rotation.z = 0.3; inh.visible = false;   // it falls in after the elbow intro
     g.set.add(shelf, inh);
     g.measure({ cx: 8, cy: 9, span: 34 }, 0.01);
   });
   // Your elbow first: where it sits and what it lets your hand do. Then the robot gets one.
   await twinElbowIntro(g);
-  await ui.say('Dr Meera', 'Mk2 is version two: Mk1 plus an elbow, so the arm can bend.');
+  await ui.say('Meera', 'Mk2 is version two: Mk1 plus an elbow, so the arm can bend.', { focus: () => rig.elbow.getWorldPosition(new THREE.Vector3()) });
+  // The inhaler falls onto the low shelf by the base, and Anaya starts wheezing (review #9).
+  const pi0 = rig.planeToWorld(INHALER.x, INHALER.y);
+  inh.position.y = pi0.y + 9; inh.visible = true;
+  await gsap.to(inh.position, { y: pi0.y - 0.2, duration: 0.7, ease: 'bounce.out', onUpdate: () => stage.invalidate() });
+  audio.thud(); audio.cue('wheeze', { gain: 0.8 });
+  await ui.say('Meera', "Anaya's wheezing. Her inhaler fell. She needs it now, and it's right by the base, much closer than she is.", { focus: () => rig.planeToWorld(INHALER.x, INHALER.y) });
+  g.focus(true);   // the street steps back while the task is on
+  // The zone is made by the tip: sweep it, and the yellow area fills in behind it (review #10).
+  rig.set({ shoulder: -34, elbow: 0 }, 0.5);
+  await wait(500);
+  const sweep = rig.ringSweep(4, 20, 2.6);
+  gsap.to(rig.angles, { shoulder: 214, duration: 2.6, ease: 'none', onUpdate: () => rig.set({ shoulder: rig.angles.shoulder }) });
+  await sweep;
   const ringFor = (e) => { const r = reach(e, 20 - e); rig.ring(r.inner, r.outer); return r; };
+  await rig.set({ shoulder: 40, elbow: -30 }, 0.8);
   ringFor(16);
-  const pinA = ui.pin('Anaya · 12 cm', () => rig.planeToWorld(ANAYA.x + 1, ANAYA.y + 7.5));
-  const pinI = ui.pin('Inhaler · 6 cm', () => rig.planeToWorld(INHALER.x - 1.5, INHALER.y - 4.2));
-  const zonePin = ui.pin('Reach zone: everywhere the tip can touch', () => rig.planeToWorld(-15, 15), 'ok');
-  await ui.say('Dr Meera', "The shaded ring is the reach zone: everywhere the tip can touch. The empty middle is too close to reach.");
-  await ui.say('Dr Meera', "The printer's done. Here's an elbow. Slide it along the beam and watch the ring.");
-  zonePin.remove();
-  await ui.say('Dr Meera', 'At 16 cm the ring covers 12 to 20. Anaya, yes. Her inhaler, no.');
-  pinI.set('⚠ Inhaler: outside', 'warn');
+  const legend = ui.pin('Yellow = where the arm can grab', () => rig.planeToWorld(-15, 5), 'legend');
+  await ui.say('Meera', "The yellow area shows everywhere the tip can touch. Anything inside it can be picked up. Anything outside, it can't.", { focus: () => rig.planeToWorld(0, 6) });
+  const pinA = ui.pin('Anaya · 12 cm', () => rig.planeToWorld(ANAYA.x, ANAYA.y + 2.4));
+  const pinI = ui.pin('Inhaler · 6 cm', () => rig.planeToWorld(INHALER.x, INHALER.y - 1.4), 'low');
+  await ui.say('Meera', "The printer's done. Here's an elbow. Slide it along the beam and watch the ring.", { focus: () => rig.elbow.getWorldPosition(new THREE.Vector3()) });
+  await ui.say('Meera', 'At 16 cm the ring covers 12 to 20. Anaya, yes. Her inhaler, no.', { focus: [() => rig.planeToWorld(ANAYA.x, ANAYA.y), () => rig.planeToWorld(INHALER.x, INHALER.y)] });
 
   let elbowAt = 16, attempts = 0, got = { a: false, i: false };
   const inRing = (p, e) => { const d = Math.hypot(p.x, p.y), r = reach(e, 20 - e); return d >= r.inner - 0.3 && d <= r.outer + 0.3; };
@@ -525,14 +640,18 @@ export async function s6(g) {
     const ring = rig._ring;
     if (ring) {
       if (both && !sweet) { audio.chime(0.25); stage.shake(0.15, 0.3); }
-      ring.material.color.set(both ? 0xffc83d : 0x1fa898);
-      if (both && !sweetTw) sweetTw = gsap.to(ring.material, { opacity: 0.5, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut', onUpdate: () => stage.invalidate() });
-      if (!both && sweetTw) { sweetTw.kill(); sweetTw = null; ring.material.opacity = 0.34; }
+      ring.material.color.set(0xffc83d);
+      if (both && !sweetTw) sweetTw = gsap.to(ring.material, { opacity: 0.34, duration: 0.6, yoyo: true, repeat: -1, ease: 'sine.inOut', onUpdate: () => stage.invalidate() });
+      if (!both && sweetTw) { sweetTw.kill(); sweetTw = null; ring.material.opacity = 0.2; }
       stage.invalidate();
     }
     sweet = both;
-    pinI.set(inRing(INHALER, elbowAt) ? (got.i ? '✓ Inhaler' : 'Inhaler · 6 cm') : '⚠ Inhaler: outside', inRing(INHALER, elbowAt) ? (got.i ? 'ok' : '') : 'warn');
-    pinA.set(got.a ? '✓ Anaya' : 'Anaya · 12 cm', got.a ? 'ok' : '');
+    // Inside the zone a target glows green; outside it goes grey (the tick means touched).
+    const ii = inRing(INHALER, elbowAt), ia = inRing(ANAYA, elbowAt);
+    pinI.set(got.i ? '✓ Inhaler · touched' : ii ? 'Inhaler · in the zone' : 'Inhaler · outside', `low ${ii ? 'in' : 'off'}`);
+    pinA.set(got.a ? '✓ Anaya · touched' : ia ? 'Anaya · in the zone' : 'Anaya · outside', ia ? 'in' : 'off');
+    // One lever at a time: the elbow position first, then the two that drive the tip.
+    place.el.classList.toggle('dimmed', both); sh.el.classList.toggle('dimmed', !both); el.el.classList.toggle('dimmed', !both);
   };
   const setElbow = (v) => { elbowAt = v; rig.setMode('mk2', v); ringFor(v); got = { a: false, i: false }; refresh(); audio.click(); };
   const place = g.slider('Elbow position', { min: 4, max: 16, step: 2, value: 16, unit: ' cm', onInput: (v) => setElbow(v) });
@@ -544,7 +663,7 @@ export async function s6(g) {
   const grabPin = { el: grab, getWorld: () => rig.elbow.getWorldPosition(new THREE.Vector3()), center: true };
   ui.pinned.push(grabPin);
   let dragging = false;
-  const moveTo = (v) => { v = Math.max(4, Math.min(16, v)); if (v !== elbowAt) { place.set(v); setElbow(v); grab.querySelector('span').textContent = `${v} cm`; } };
+  const moveTo = (v) => { v = Math.max(4, Math.min(16, v)); if (v !== elbowAt) { place.set(v); setElbow(v); } };   // the lever's read-out shows the cm
   grab.addEventListener('pointerdown', (e) => { dragging = true; grab.setPointerCapture(e.pointerId); grab.classList.add('on'); });
   grab.addEventListener('pointermove', (e) => {
     if (!dragging) return;
@@ -571,11 +690,11 @@ export async function s6(g) {
   const el = g.slider('Elbow bend', { min: -160, max: 160, value: -30, keys: 'k/i', onInput: (v) => { rig.set({ elbow: v }); audio.whirr(); touch(); } });
   const test = h('button', { class: 'btn' }, 'Test reach');
   gl6 = ui.goal('Reach Anaya AND her inhaler', ['Drag the elbow along the arm until both sit inside the reach zone', 'Use Shoulder and Elbow bend to touch each one', 'Press Test reach']);
-  const tA = ui.marker(() => rig.planeToWorld(ANAYA.x, ANAYA.y + 2)), tI = ui.marker(() => rig.planeToWorld(INHALER.x, INHALER.y));
   ui.setTray(h('div', { class: 'panelbox', style: 'gap:18px' }, place.el, sh.el, el.el), test);
+  refresh();
 
   g.setHints([
-    { text: 'Which target is outside the shaded reach zone?' },
+    { text: 'Which target is outside the yellow zone?' },
     { text: 'What happens to the empty middle as the elbow moves toward the middle of the arm?' },
     { text: 'Watch the worked example again, with the empty middle labelled.', show: async () => {
       for (const v of [16, 12, 8]) { place.set(v); elbowAt = v; rig.setMode('mk2', v); const r = ringFor(v); ui.toast(`Elbow at ${v} cm · too close inside ${r.inner} cm`, 1400); await wait(1500); }
@@ -598,7 +717,7 @@ export async function s6(g) {
     else ui.toast(got.a ? 'Now touch the inhaler too.' : got.i ? 'Now reach Anaya too.' : 'Drive the tip onto both targets.');
     if (await g.fail()) break;
   }
-  tA.remove(); tI.remove(); grab.remove(); ui.pinned = ui.pinned.filter((p) => p !== grabPin);
+  grab.remove(); ui.pinned = ui.pinned.filter((p) => p !== grabPin); legend.remove(); g.focus(false);
   if (sweetTw) sweetTw.kill();
   ev.event('mk2_reach_success', { cm: elbowAt });
   ui.addLog(`S6 · elbow ${elbowAt}`, `Reach zone ${reach(elbowAt, 20 - elbowAt).inner}–20 cm. Both reached.`, 'ok');

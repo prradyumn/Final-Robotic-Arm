@@ -23,7 +23,7 @@ async def main():
         await pg.evaluate("""async () => { const g = window.__game; document.querySelector('#title')?.remove(); window.__gsap.killTweensOf(g.stage.camera.position);
           await g.enterWorld('mandi'); g.bench.visible = true; g.rig.root.visible = true; g.rig.setMode('mk1'); g.rig.set({ base: 0, shoulder: 30, elbow: 0, grip: 0 });
           g.person('anaya_scared', { pos: [100, -90, -140], height: 92, aspect: 0.56, tint: 0xffd6a8, rim: 0x86c2ff });
-          g.person('meera_idle', { pos: [-125, -90, 18], height: 168, aspect: 0.42, tint: 0xffe0c0, rim: 0x86c2ff });
+          g.meera();
           g.person('vajra_34', { cols: 1, rows: 1, frames: 1, pos: [-45, -90, -330], height: 182, aspect: 0.36, tint: 0x8a8fb0, rim: 0xff6a4a }); }""")
         await pg.evaluate(f"() => window.__game.world.setThreat({os.environ.get('THREAT','21')})")
         for gi, (gain, curve) in enumerate(grades):

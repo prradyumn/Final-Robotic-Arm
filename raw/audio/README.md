@@ -48,3 +48,16 @@ Spend for this pass: about 1,900 credits voice + 480 SFX.
 **Voice:** 25 new Dr Meera lines, 2 takes each, on the same flow (opening beats, the human-arm pages in S3/S6/S7/S9, S4 trap and nudge, S6 Mk2 and reach zone, S8 servo, S10 rig-feed bridge, S13 next class, the hint "Here's the fix" line).
 They are in `vo_lines.json` / `vo_sessions.json` / `vo_picks.json` like the others (ids `meera_s1_vajra` … `meera_hint_fix`); all 50 takes were checked against whisper.cpp transcripts.
 The spoken form says "D-O-F" and "Mark One/Two" where the screen shows DOF and Mk1/Mk2. Spend: about 2,350 credits.
+
+## Draft 12 (18 Dec 2026): review 2
+
+**Voice:** 43 new lines (39 Meera, 4 Vajrabahu), 2 takes each, same flow and voices; ids `meera_d12_*` / `vaj_d12_*` in `vo_lines.json`, `vo_sessions.json`, `vo_picks.json`.
+They cover the new S1 narration, Meera's new intro ("I'm Meera, an engineer…", replaces `meera_s1_intro`), the S3 "model arm" and compare lines, the S5 wrong-answer experiments and ideas, the S6 inhaler and reach zone, the S7 moment build-up, the S8 angle lines (no pulse), the S9 wiring and inhaler run, and the human-arm pages (door, bottle, brain → nerve → muscle).
+Every take was transcribed with whisper.cpp (base.en) and scored against the text: all ≥ 0.88 after unit spelling. Picks: take 1 unless take 2 scored higher; forced: `meera_d12_threat` → 1, `vaj_d12_years` → 2 ("Navnagar" clearer), `meera_d12_zero` → 1 (take 2 says "arms"). Same encode line as above.
+Text-only on purpose, to stay inside the ~4,000-credit budget: S7's "why not" replies (motor / faster), the prediction feedback ("You called both…" / "Closer made it smaller…"), "Longer arm, bigger moment.", and the S9 part captions.
+
+**SFX:** `sfx/wheeze.mp3` (S6, Anaya's inhaler falls): eleven_text_to_sound_v3, 2 takes (`sfx/sfx_wheeze_<n>.mp3`), pick 2.
+Prompt: "A young girl wheezing from an asthma attack: two short strained breaths in with a whistling tight chest, a small cough, close and dry, no music, about two seconds".
+`ffmpeg -i raw/audio/sfx/sfx_wheeze_2.mp3 -af "loudnorm=I=-20:TP=-2,afade=t=out:st=1.75:d=0.25" -ac 1 -ar 44100 -b:a 96k src/audio/sfx/wheeze.mp3`
+
+Spend: about 3,990 credits (86 voice takes + 2 SFX).

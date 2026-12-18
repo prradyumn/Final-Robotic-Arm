@@ -23,8 +23,9 @@ const IMAGES = [
   'lohdaitya_cut.webp', 'lohdaitya_fig.webp', 'mandi_far_lm.webp', 'mandi_near_lm.webp', 'meera_34.webp',
   'meera_front.webp', 's10_gate.webp', 's11_ghat.webp', 's1_bridge.webp', 's1_hold.webp',
   's1_hospital.webp', 's1_lohdaitya.webp', 's4_mandi.webp', 's7_rickshaw.webp', 's9_clinic.webp',
-  'sheet_anaya_scared.webp', 'sheet_anaya_wave.webp', 'sheet_loh_land.webp', 'sheet_meera_idle.webp', 'sheet_meera_talk.webp', 'sheet_vajra_flex.webp',
+  'sheet_anaya_scared.webp', 'sheet_anaya_wave.webp', 'sheet_loh_land.webp', 'sheet_vajra_flex.webp',
   'vajra_34.webp', 'vajra_floor.webp', 'vajra_front.webp', 'vajra_mk4.webp',
+  'anaya_inhaler.webp', 'part_joystick.webp', 'part_nano.webp', 'part_servo.webp',
 ];
 const A = {};
 for (const f of IMAGES) A[f.replace(/\.\w+$/, '')] = new URL(`./assets/${f}`, import.meta.url).href;
@@ -50,13 +51,14 @@ const audio = new Audio();
 const speech = new Speech();
 const ev = new Evidence();
 const stage = new Stage(document.getElementById('gl'));
+app.classList.toggle('lowfx', !stage.high);   // low tier: the spotlight dims instead of blurring
 // Render at true screen resolution even though the app is scaled with CSS.
 const resetDpr = () => { stage.renderer.setPixelRatio(Math.min(devicePixelRatio * (+app.dataset.scale || 1), stage.high ? 2 : 1.25)); stage.resize(); };
 resetDpr();
 addEventListener('resize', resetDpr);
 const rig = new Rig(stage);
 const ui = new UI(app, { audio, speech });
-ui.faces = { 'Dr Meera': A.meera_front, Vajrabahu: A.vajra_front, Anaya: A.anaya_front };
+ui.faces = { 'Meera': A.meera_front, Vajrabahu: A.vajra_front, Anaya: A.anaya_front };
 const g = new Game({ stage, rig, ui, audio, speech, ev, A });
 // Feedback: a right answer sparks where you tapped; a stalling servo gives the camera a small jolt.
 { const good = audio.good, buzz = audio.buzz;
@@ -94,7 +96,7 @@ async function play(fromId) {
     if (s.phase !== lastPhase) {
       lastPhase = s.phase;
       const acts = [...new Set(SCREENS.map((x) => x.phase))];
-      await ui.chapter(acts.indexOf(s.phase) + 1, s.phase, s.title, acts);
+      await ui.chapter(acts.indexOf(s.phase) + 1, s.title);
     }
     ev.setScreen(s.id);
     ev.event('screen_enter', { title: s.title });
@@ -135,7 +137,7 @@ function title() {
       h('p', {}, 'Navnagar needs its hero back. You are his engineer.'),
       h('div', { style: 'display:flex;flex-direction:column;gap:14px;align-items:center' }, name, sound, h('div', { style: 'display:flex;gap:14px' }, resume, start), night),
       h('p', { style: 'font-size:13px;margin-top:26px' }, 'Keyboard works everywhere · Read-aloud on every line · Teacher menu: Ctrl+Shift+T · QA level jump: Q'),
-      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 11 · REVIEW FIXES · 17 DEC'),
+      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 12 · REVIEW 2 · 18 DEC'),
     ));
   scr.style.backgroundImage = `radial-gradient(ellipse at center, rgba(35,40,74,.55), rgba(11,13,28,.95)), url(${A.s1_lohdaitya || A.lab})`;
   scr.style.backgroundSize = 'cover';

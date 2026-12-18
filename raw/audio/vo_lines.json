@@ -509,5 +509,306 @@
 "calm, helpful",
 "Here's the fix. Watch why it works.",
 "Here's the fix. Watch why it works."
+],
+[
+"meera_d12_intro",
+"Meera",
+"warm, friendly",
+"I'm Meera, an engineer. I build arms for people who've lost theirs.",
+"I'm Meera, an engineer. I build arms for people who've lost theirs."
+],
+[
+"vaj_d12_years",
+"Vajrabahu",
+"low, heavy, quiet",
+"Twenty years I kept Navnagar safe. Tonight I can’t even lift a stone.",
+"Twenty years I kept Navnagar safe. Tonight I can't even lift a stone."
+],
+[
+"meera_d12_threat",
+"Meera",
+"urgent, worried",
+"Lohdaitya is thirty kilometres from the old city. Without Vajrabahu, nobody can stop it.",
+"Lohdaitya is thirty kilometres from the old city. Without Vajrabahu, nobody can stop it."
+],
+[
+"meera_d12_model",
+"Meera",
+"friendly",
+"This is the model arm, built exactly like your kit.",
+"This is the model arm, built exactly like your kit."
+],
+[
+"meera_d12_compare",
+"Meera",
+"clear, encouraging",
+"Your arm can move seven ways. The model arm moves four. Each way to move needs its own motor.",
+"Your arm can move seven ways. The model arm moves four. Each way to move needs its own motor."
+],
+[
+"vaj_d12_anaya",
+"Vajrabahu",
+"gentle, worried",
+"That’s Anaya from the market. She has asthma. She never goes anywhere without her inhaler.",
+"That's Anaya from the market. She has asthma. She never goes anywhere without her inhaler."
+],
+[
+"meera_d12_weak",
+"Meera",
+"calm, explaining",
+"The motor lifted the beam easily, so strength wasn't the problem. The tip can still only move along the 20 cm arc.",
+"The motor lifted the beam easily, so strength wasn't the problem. The tip can still only move along the twenty centimetre arc."
+],
+[
+"meera_d12_slow",
+"Meera",
+"calm, explaining",
+"Even at double speed, the tip stays on the 20 cm path. Moving faster can't reach a spot that isn't on the path.",
+"Even at double speed, the tip stays on the twenty centimetre path. Moving faster can't reach a spot that isn't on the path."
+],
+[
+"meera_d12_long",
+"Meera",
+"thoughtful",
+"A longer beam moves the arc farther out. Anaya is still inside it.",
+"A longer beam moves the arc farther out. Anaya is still inside it."
+],
+[
+"meera_d12_strong",
+"Meera",
+"thoughtful",
+"A stronger motor swings the same beam. Same arc, still 20 cm.",
+"A stronger motor swings the same beam. Same arc, still twenty centimetres."
+],
+[
+"meera_d12_bend",
+"Meera",
+"pleased, warm",
+"That's it. A bend in the middle lets the tip come closer.",
+"That's it. A bend in the middle lets the tip come closer."
+],
+[
+"meera_d12_wheeze",
+"Meera",
+"urgent, worried",
+"Anaya's wheezing. Her inhaler fell. She needs it now, and it's right by the base, much closer than she is.",
+"Anaya's wheezing. Her inhaler fell. She needs it now, and it's right by the base, much closer than she is."
+],
+[
+"meera_d12_zone",
+"Meera",
+"clear, explaining",
+"The yellow area shows everywhere the tip can touch. Anything inside it can be picked up. Anything outside, it can't.",
+"The yellow area shows everywhere the tip can touch. Anything inside it can be picked up. Anything outside, it can't."
+],
+[
+"meera_d12_heavy",
+"Meera",
+"tense",
+"It’s too heavy held that far out.",
+"It's too heavy held that far out."
+],
+[
+"meera_d12_predict",
+"Meera",
+"encouraging",
+"Good idea. Before we try it, two quick predictions.",
+"Good idea. Before we try it, two quick predictions."
+],
+[
+"meera_d12_limit",
+"Meera",
+"clear",
+"The motor can only handle 18 newton-centimetres. Choose where to hang the beam so the meter drops below the line.",
+"The motor can only handle eighteen newton-centimetres. Choose where to hang the beam so the meter drops below the line."
+],
+[
+"meera_d12_closer",
+"Meera",
+"warm, summing up",
+"Holding the load closer to the shoulder makes it easier for the motor.",
+"Holding the load closer to the shoulder makes it easier for the motor."
+],
+[
+"meera_d12_mk3",
+"Meera",
+"focused",
+"Mk3 has all its joints. Now we tell each motor how far to turn, so Vajrabahu can pick Anaya up safely.",
+"Mk3 has all its joints. Now we tell each motor how far to turn, so Vajrabahu can pick Anaya up safely."
+],
+[
+"meera_d12_signal",
+"Meera",
+"clear, explaining",
+"The controller sends each motor a signal that says which angle to turn to.",
+"The controller sends each motor a signal that says which angle to turn to."
+],
+[
+"vaj_d12_face",
+"Vajrabahu",
+"determined, quiet",
+"First, I need to turn to face her.",
+"First, I need to turn to face her."
+],
+[
+"meera_d12_zero",
+"Meera",
+"clear, calm",
+"0° points the arm straight at her, and the motor holds it there.",
+"Zero degrees points the arm straight at her, and the motor holds it there."
+],
+[
+"vaj_d12_close",
+"Vajrabahu",
+"gentle, careful",
+"Now I close my hand around her. Not too loose, not too tight.",
+"Now I close my hand around her. Not too loose, not too tight."
+],
+[
+"meera_d12_45",
+"Meera",
+"relieved, warm",
+"45° holds her firmly without hurting her.",
+"Forty-five degrees holds her firmly without hurting her."
+],
+[
+"meera_d12_wires",
+"Meera",
+"clear, explaining",
+"Right now the joystick, Nano and servos aren’t connected. Wires carry the signal, just like your nerves.",
+"Right now the joystick, Nano and servos aren't connected. Wires carry the signal, just like your nerves."
+],
+[
+"meera_d12_pins",
+"Meera",
+"clear, explaining",
+"The A pins are where the Nano listens to the joystick. The D pins are where it talks to the servos.",
+"The A pins are where the Nano listens to the joystick. The D pins are where it talks to the servos."
+],
+[
+"meera_d12_a0",
+"Meera",
+"demonstrating",
+"Left stick sideways goes into A0.",
+"Left stick sideways goes into A zero."
+],
+[
+"meera_d12_d3",
+"Meera",
+"demonstrating",
+"The Nano sends the base command out of D3, to the base servo.",
+"The Nano sends the base command out of D three, to the base servo."
+],
+[
+"meera_d12_yourturn",
+"Meera",
+"encouraging",
+"Your turn: the shoulder. Follow its row.",
+"Your turn: the shoulder. Follow its row."
+],
+[
+"meera_d12_own",
+"Meera",
+"encouraging",
+"Now the elbow and the gripper, on your own.",
+"Now the elbow and the gripper, on your own."
+],
+[
+"meera_d12_class",
+"Meera",
+"warm",
+"In class, you'll plug in these same wires on your own arm.",
+"In class, you'll plug in these same wires on your own arm."
+],
+[
+"meera_d12_thumbs",
+"Meera",
+"clear, explaining",
+"Vajrabahu has two thumbs on the controller. Each stick can go left-right or up-down, which gives four directions. Give each joint its own direction so he can move them separately.",
+"Vajrabahu has two thumbs on the controller. Each stick can go left-right or up-down, which gives four directions. Give each joint its own direction so he can move them separately."
+],
+[
+"meera_d12_stick",
+"Meera",
+"motivating",
+"When Vajrabahu pushes the stick, his arm should move. Let’s make that happen.",
+"When Vajrabahu pushes the stick, his arm should move. Let's make that happen."
+],
+[
+"meera_d12_run",
+"Meera",
+"urgent",
+"Lohdaitya is almost here, and Anaya is still wheezing. Pick up her inhaler and put it in her hands.",
+"Lohdaitya is almost here, and Anaya is still wheezing. Pick up her inhaler and put it in her hands."
+],
+[
+"meera_d12_did",
+"Meera",
+"proud, relieved",
+"You did it. The same joystick, Nano and servo chain moved every joint.",
+"You did it. The same joystick, Nano and servo chain moved every joint."
+],
+[
+"meera_d12_moment",
+"Meera",
+"clear, teaching",
+"A moment is how strongly a force turns something around a pivot.",
+"A moment is how strongly a force turns something around a pivot."
+],
+[
+"meera_d12_door",
+"Meera",
+"friendly, teaching",
+"Push a door near its hinge and it barely turns. Push at the handle and it swings.",
+"Push a door near its hinge and it barely turns. Push at the handle and it swings."
+],
+[
+"meera_d12_pivot",
+"Meera",
+"clear, teaching",
+"Your shoulder is the pivot. A 500 gram bottle pulls down with about 4.9 newtons.",
+"Your shoulder is the pivot. A five hundred gram bottle pulls down with about four point nine newtons."
+],
+[
+"meera_d12_ftimesd",
+"Meera",
+"clear, teaching",
+"Force times distance gives the moment, in newton-centimetres.",
+"Force times distance gives the moment, in newton-centimetres."
+],
+[
+"meera_d12_beat",
+"Meera",
+"clear",
+"The arm’s motor has to beat this moment to lift something.",
+"The arm's motor has to beat this moment to lift something."
+],
+[
+"meera_d12_one",
+"Meera",
+"clear, counting",
+"One: your brain decides.",
+"One: your brain decides."
+],
+[
+"meera_d12_two",
+"Meera",
+"clear, counting",
+"Two: a nerve carries the signal down your arm.",
+"Two: a nerve carries the signal down your arm."
+],
+[
+"meera_d12_three",
+"Meera",
+"clear, counting",
+"Three: your muscles pull, and your fingers close.",
+"Three: your muscles pull, and your fingers close."
+],
+[
+"meera_d12_same",
+"Meera",
+"warm, connecting the idea",
+"Vajrabahu’s new arm works the same way: the controller decides, a wire carries the signal, and the motor turns.",
+"Vajrabahu's new arm works the same way: the controller decides, a wire carries the signal, and the motor turns."
 ]
 ]

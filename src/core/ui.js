@@ -34,11 +34,12 @@ export class UI {
     this.hintBox = h('div', { id: 'hint', class: 'hidden', role: 'note' });
     this.cardLayer = h('div', { class: 'layer' });
     this.goalEl = h('div', { id: 'goal', class: 'hidden', role: 'status', 'aria-live': 'polite' });
+    this.spotEl = h('div', { id: 'spot', 'aria-hidden': 'true' });
     this.buildLog();
     this.story = h('div', { id: 'story', class: 'hidden' });
     this.wipe = h('div', { id: 'wipe' });
     this.levelup = h('div', { id: 'levelup', class: 'hidden' });
-    this.overlay.append(this.say_, this.tray, this.goalEl, this.cardLayer, this.log, this.hintBox, this.toast_, this.story, this.levelup, this.wipe, this.hud);
+    this.overlay.append(this.spotEl, this.say_, this.tray, this.goalEl, this.cardLayer, this.log, this.hintBox, this.toast_, this.story, this.levelup, this.wipe, this.hud);
     this.pinned = [];
     addEventListener('pointerdown', (e) => { this.lastTap = { x: e.clientX, y: e.clientY }; }, true);
   }
@@ -76,8 +77,8 @@ export class UI {
   setMk(mk, sub) {
     this.audio.music({ Rig: 1, Mk1: 1, Mk2: 2, Mk3: 3, Mk4: 4 }[mk] || 0);   // the score grows with the arm
     if (mk && /^Mk\d/.test(mk)) this._mkNow = mk;
-    this.mkHex.textContent = mk || '—';
-    this.mkHex.classList.toggle('none', !mk);
+    this.mkHex.textContent = mk === 'Rig' ? 'Model' : mk || '—';   // the bench model arm (internally 'Rig')
+    this.mkHex.classList.toggle('none', !mk); this.mkHex.classList.toggle('long', mk === 'Rig');
     if (sub) this.mkSub.textContent = sub;
     if (mk && mk !== this._mk) {
       gsap.fromTo(this.mkHex, { scale: 1.6, rotate: -20 }, { scale: 1, rotate: 0, duration: 0.6, ease: 'back.out(2)' });
@@ -121,8 +122,11 @@ export class UI {
   hideLog(hidden) { this.log.style.display = hidden ? 'none' : ''; this.logBtn.style.display = hidden || !this.logN ? 'none' : ''; }
 
   // Dialogue: speaker + one line, read aloud, revealed word by word. Resolves after a beat (or a tap).
-  say(who, text, { wait = true, face, hold = false } = {}) {
+  // focus: what the line is about (see spot()); it stays sharp while the rest of the screen softens.
+  say(who, text, { wait = true, face, hold = false, focus } = {}) {
     const tok = (this._sayTok = (this._sayTok || 0) + 1);
+    if (this.endCoach && this._coachKey === 'hint') this.endCoach();   // the "Stuck? Tap Hint" tip never sits over an explanation
+    this.spot(focus || null);
     gsap.killTweensOf(this.say_, 'opacity');
     this.say_.classList.remove('hidden');
     this.say_.innerHTML = '';
@@ -137,7 +141,7 @@ export class UI {
     const ms = Math.max(1800, text.split(' ').length * 330 + 900);
     if (this.onSay) this.onSay(who, ms);
     // Once read, the line fades away so it doesn't sit on screen; the goal card carries what to do.
-    if (!hold) setTimeout(() => { if (this._sayTok === tok) gsap.to(this.say_, { opacity: 0, duration: 0.5, onComplete: () => { if (this._sayTok === tok) this.say_.classList.add('hidden'); } }); }, ms + 2600);
+    if (!hold) setTimeout(() => { if (this._sayTok === tok) { this.spot(null); gsap.to(this.say_, { opacity: 0, duration: 0.5, onComplete: () => { if (this._sayTok === tok) this.say_.classList.add('hidden'); } }); } }, ms + 2600);
     if (!wait) return Promise.resolve();
     return new Promise((res) => {
       const done = () => { clearTimeout(t); this.say_.removeEventListener('click', done); res(); };
@@ -154,7 +158,7 @@ export class UI {
     if (key && seen.has(key)) return { done() {} };
     if (key) seen.add(key);
     this.endCoach && this.endCoach();
-    this.hush();   // one voice at a time: the coach line replaces any dialogue on screen
+    this.hush();   // one voice at a time: the coach line replaces any dialogue on screen (and its spotlight)
     const el = typeof target === 'function' ? null : target;
     // Everything is measured in overlay (design) pixels.
     const o = this.overlay;
@@ -166,8 +170,8 @@ export class UI {
     };
     // What the tip must never cover: the question and the choices around the control, the mission
     // banner, the dialogue, the HUD. The control's own panel counts only for its text and controls.
-    const KEEP = '#hud, #goal, #say, #hint, .card h2, .card p, .card .choice, .card button, .card input, .decide .q, .decide .choice, .panelbox, #tray > *, .mon, #pins .pin, .twin-card';
-    const cont = el && el.closest('.card, .decide, .panelbox, #tray > *');
+    const KEEP = '#hud, #goal, #say, #hint, .card h2, .card p, .card .choice, .card button, .card input, .decide .q, .decide .choice, .panelbox, #tray > *, .mon, #pins .pin, .twin-card, .twin-card h3, .twin-card .row, .twin-card .tryit, .parts-row';
+    const cont = el && el.closest('.card, .decide, .panelbox, .twin-card, #tray > *');
     const keepClear = () => {
       const out = [];
       document.querySelectorAll(KEEP).forEach((n) => {
@@ -259,11 +263,42 @@ export class UI {
     const onDown = (e) => { if (!el || el.contains(e.target)) done(); };
     const onKey = (e) => { if (gesture === 'drag' && /^(a|d|w|s|arrow)/i.test(e.key)) done(); if (gesture === 'type' && el && el.contains(e.target)) done(); };
     document.addEventListener('pointerdown', onDown, true); document.addEventListener('keydown', onKey, true);
-    this.endCoach = done;
+    this.endCoach = done; this._coachKey = key;
     return { done };
   }
 
-  hush() { this._sayTok = (this._sayTok || 0) + 1; this.say_.classList.add('hidden'); }
+  hush() { this._sayTok = (this._sayTok || 0) + 1; this.say_.classList.add('hidden'); this.spot(null); }
+
+  // ---- Spotlight -------------------------------------------------------------
+  // While something is explained, only the part being talked about stays sharp; the rest of the screen
+  // blurs a little and dims (dims only on the low tier: no backdrop blur there). focus is an element, a
+  // function giving a 3D point (projected each frame), {x, y, r} in overlay px, or a list of up to three.
+  spot(focus, { pad = 16, r = 80 } = {}) {
+    const el = this.spotEl;
+    if (this._spotTick) { gsap.ticker.remove(this._spotTick); this._spotTick = null; }
+    if (!focus) { el.classList.remove('on'); return; }
+    const o = this.overlay;
+    const box = (n) => { const b = n.getBoundingClientRect(), q = o.getBoundingClientRect(), k = o.offsetWidth / (q.width || 1); return { l: (b.left - q.left) * k, t: (b.top - q.top) * k, r: (b.right - q.left) * k, b: (b.bottom - q.top) * k }; };
+    const list = (Array.isArray(focus) ? focus : [focus]).slice(0, 3);
+    const hole = (f) => {
+      let q = null;
+      if (f && f.nodeType) { if (!f.isConnected || !f.getClientRects().length || f.closest('.hidden')) return null; /* getClientRects: works for SVG too (no offsetParent) */ const b = box(f); q = { l: b.l - pad, t: b.t - pad, r: b.r + pad, b: b.b + pad }; }
+      else if (typeof f === 'function') { const v = f(); if (!v) return null; const s = v.isVector3 ? this.toScreen(v) : v; const rr = s.r || r; q = { l: s.x - rr, t: s.y - rr, r: s.x + rr, b: s.y + rr }; }
+      else if (f && f.x != null) { const rr = f.r || r; q = { l: f.x - rr, t: f.y - rr, r: f.x + rr, b: f.y + rr }; }
+      if (!q) return null;
+      // The ellipse that holds the box, with a soft edge.
+      const ex = ((q.r - q.l) / 2) * 1.42 + 36, ey = ((q.b - q.t) / 2) * 1.42 + 36, f0 = Math.max(0, (1 - 44 / Math.min(ex, ey)) * 100).toFixed(1);
+      return `radial-gradient(ellipse ${ex.toFixed(0)}px ${ey.toFixed(0)}px at ${((q.l + q.r) / 2).toFixed(0)}px ${((q.t + q.b) / 2).toFixed(0)}px, transparent ${f0}%, #000 100%)`;
+    };
+    const tick = () => {
+      const m = list.map(hole).filter(Boolean).join(', ');
+      if (!m) { el.classList.remove('on'); return; }
+      if (m !== el._m) { el._m = m; el.style.webkitMaskImage = m; el.style.maskImage = m; }
+      el.classList.add('on');
+    };
+    tick();
+    this._spotTick = tick; gsap.ticker.add(tick);
+  }
 
   toast(text, ms = 2600) {
     this.toast_.textContent = text;
@@ -324,7 +359,7 @@ export class UI {
     this.cardLayer.append(card);
     gsap.fromTo(card, { opacity: 0, y: 20, xPercent: -50, yPercent: -50 }, { opacity: 1, y: 0, xPercent: -50, yPercent: -50, duration: 0.4, ease: 'power3.out' });
     card.style.transform = 'none';
-    return { el: card, close: () => new Promise((r) => gsap.to(card, { opacity: 0, duration: 0.25, onComplete: () => { card.remove(); r(); } })) };
+    return { el: card, close: () => new Promise((r) => { card.style.pointerEvents = 'none'; /* a fading card never eats a tap meant for the next one */ gsap.to(card, { opacity: 0, duration: 0.25, onComplete: () => { card.remove(); r(); } }); }) };
   }
 
   // Lower-third name card: who is this, in one line. Resolves when it has gone.
@@ -350,7 +385,7 @@ export class UI {
         h('div', { class: 'mrows' },
           h('div', {}, h('b', {}, 'WHO'), h('span', {}, 'Vajrabahu protects Navnagar. Saving a bus on the falling bridge, he lost the use of his right arm.')),
           h('div', {}, h('b', {}, 'HE NEEDS'), h('span', {}, 'An arm that reaches far and near, lifts safely and holds a child gently.')),
-          h('div', {}, h('b', {}, 'YOUR JOB'), h('span', {}, 'You are the engineer. We test small versions on Dr Meera’s bench first, then he wears the real one.'))),
+          h('div', {}, h('b', {}, 'YOUR JOB'), h('span', {}, 'You are the engineer. We test small versions on Meera’s bench first, then he wears the real one.'))),
         h('div', { class: 'mk-k', style: 'margin-top:14px' }, 'FOUR VERSIONS · “Mk” MEANS MARK, A VERSION NUMBER'),
         ver,
         h('div', { style: 'display:flex;justify-content:flex-end;margin-top:14px' }, ok)));
@@ -563,20 +598,16 @@ export class UI {
     this.overlay.append(box);
     setTimeout(() => box.remove(), 800);
   }
-  // Between acts: a comic chapter card with the Navnagar route, one stop per act; the current stop pulses.
-  // Gone after ~2.6 s or on any click, so it never holds the mission up.
-  async chapter(n, name, sub, stops) {
+  // Between acts: a comic chapter card with only the chapter number and the screen's title (the design-process
+  // stages stay behind the scenes). Gone after ~2.2 s or on any click, so it never holds the mission up.
+  async chapter(n, title) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const route = h('div', { class: 'route' }, ...stops.map((t, i) => h('div', { class: `stop${i < n - 1 ? ' past' : ''}${i === n - 1 ? ' here' : ''}` }, h('i'), h('span', {}, t))));
-    const card = h('div', { class: 'chcard' }, h('div', { class: 'ck' }, `CHAPTER ${n}`), h('div', { class: 'cn' }, name), h('div', { class: 'cs' }, sub), route);
+    const card = h('div', { class: 'chcard' }, h('div', { class: 'ck' }, `CHAPTER ${n}`), h('div', { class: 'cn' }, title));
     const box = h('div', { id: 'chapter' }, card);
     this.overlay.append(box);
     this.audio.whoosh && this.audio.whoosh();
-    if (!reduced) {
-      gsap.fromTo(card, { xPercent: -40, skewX: -12, opacity: 0 }, { xPercent: 0, skewX: -4, opacity: 1, duration: 0.45, ease: 'back.out(1.6)' });
-      gsap.fromTo(route.querySelectorAll('.stop'), { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, stagger: 0.07, delay: 0.25 });
-    }
-    await new Promise((res) => { const t = setTimeout(res, 2600); box.addEventListener('pointerdown', () => { clearTimeout(t); res(); }, { once: true }); });
+    if (!reduced) gsap.fromTo(card, { xPercent: -40, skewX: -12, opacity: 0 }, { xPercent: 0, skewX: -4, opacity: 1, duration: 0.45, ease: 'back.out(1.6)' });
+    await new Promise((res) => { const t = setTimeout(res, 2200); box.addEventListener('pointerdown', () => { clearTimeout(t); res(); }, { once: true }); });
     await gsap.to(card, { xPercent: 40, opacity: 0, duration: reduced ? 0.01 : 0.3, ease: 'power2.in' });
     gsap.to(box, { opacity: 0, duration: 0.2, onComplete: () => box.remove() });
   }

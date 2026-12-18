@@ -59,7 +59,7 @@ export async function s10(g) {
   });
   audio.rain(true);
   mon.status('STANDBY', 'Arm online. Watching for faults.', 'ok');
-  await ui.say('Dr Meera', "He's wearing your arm now. This screen is the rig feed: we watch his arm live from the workshop.");
+  await ui.say('Meera', "He's wearing your arm now. This screen is the rig feed: we watch his arm live from the workshop.");
   await ui.say('Vajrabahu', "I'm going up. Keep the arm honest, Engineer.");
   const climb = (i) => (fight ? fight.climb(i) : gsap.to(fig, { y: 40 - i * 22, duration: 1.4, ease: 'power2.inOut' }));
 
@@ -161,18 +161,18 @@ export async function s10(g) {
       setup: async (w) => { hatch.visible = false; rig.glow('shoulder', false); w.reset(); await rig.set({ shoulder: 35, elbow: -50, grip: 0 }, 0.8); },
       play: async (w) => { rig.glow('gripper', true); await w.run(false); await wait(500); },
       seen: '⚠ Gripper won’t move, though R-X and D9 both change',
-      q: 'The gripper won’t move. The trace shows the R-X number changing and the Nano’s pulse on D9 changing. Where is the fault?',
+      q: 'The gripper won’t move. The trace shows the R-X signal changing and the Nano’s command on D9 changing. Where is the fault?',
       opts: ['The joystick', 'The Nano’s map', 'The connection from D9 to the gripper servo (signal or power wire)'],
       key: 2,
       run: [
         // probe each suspect: a working part shows a changing reading
-        async (w) => { B(1); await w.probe(0, 'probe…', 'same'); await wait(400); B(2); await w.probe(0, 'R-X 880 → 140 ✓', 'ok'); await wait(1100); },
-        async (w) => { B(1); await w.probe(1, 'probe…', 'same'); await wait(400); B(2); await w.probe(1, 'D9 1.20 → 1.80 ms ✓', 'ok'); await wait(1100); },
-        // the wire at the servo end: no pulse arrives. Reseat it, then test the grip
-        async (w) => { B(1); await w.probe(2, 'no pulse ✗', 'bad'); const t = tag('D9 wire loose at the servo', up(TIP, 0, 2.6), 'bad'); await wait(900); await w.probe(2, 'pulse ✓', 'ok'); t.set('D9 wire reseated', 'ok'); audio.click(); await wait(500);
+        async (w) => { B(1); await w.probe(0, 'probe…', 'same'); await wait(400); B(2); await w.probe(0, 'R-X moving ✓', 'ok'); await wait(1100); },
+        async (w) => { B(1); await w.probe(1, 'probe…', 'same'); await wait(400); B(2); await w.probe(1, 'D9 sending ✓', 'ok'); await wait(1100); },
+        // the wire at the servo end: no signal arrives. Reseat it, then test the grip
+        async (w) => { B(1); await w.probe(2, 'no signal ✗', 'bad'); const t = tag('D9 wire loose at the servo', up(TIP, 0, 2.6), 'bad'); await wait(900); await w.probe(2, 'signal ✓', 'ok'); t.set('D9 wire reseated', 'ok'); audio.click(); await wait(500);
           B(2); rig.glow('gripper', false); const p = w.run(true); await wait(700); await rig.set({ grip: 45 }, 0.6); await rig.set({ grip: 5 }, 0.5); await p; t.set('Grips ✓', 'ok'); }],
-      why: ['The joystick was already sending: its number changes.', 'The Nano was already making the pulse: it decides correctly.', ''],
-      fixed: 'D9 → servo reconnected. The pulse reaches the gripper.',
+      why: ['The joystick was already sending: its number changes.', 'The Nano was already sending its command: it decides correctly.', ''],
+      fixed: 'D9 → servo reconnected. The signal reaches the gripper.',
       hints: ['Look at the signal trace.', 'Where does the signal stop?', 'Remember S9: joystick → Nano → servo. Find the broken link.'],
       win: 'Grip’s alive. Nearly there.',
     },
@@ -249,7 +249,7 @@ export async function s10(g) {
     climb(i + 1);
     await ui.say('Vajrabahu', q.win);
     // the gripper fault, as a knocked funny bone: a small scan inside the monitor, so he stays in view
-    if (i === 2) { const mx = mon.el.offsetLeft; await twinNerve(g, { lens: { x: mx + MON.w - 246, y: mon.el.offsetTop + 26, size: 230 }, card: { left: mx, width: MON.w, bottom: 14 } }); }
+    if (i === 2) { const mx = mon.el.offsetLeft; await twinNerve(g, { lens: { x: mx + MON.w - 246, y: mon.el.offsetTop + 26, size: 230, inset: true }, card: { left: mx, width: MON.w, bottom: 14 } }); }
   }
   clearTags(); B(0); gsap.ticker.remove(follow); hatch.visible = false;
   mon.show(null); mon.status('ALL CLEAR', 'Four faults fixed. The arm is honest.', 'ok');
@@ -336,8 +336,8 @@ function instChain() {
     async run(through) {
       nodes.forEach((n, i) => mark(i, '', '·'));
       const xs = nodes.map((n) => n.el.offsetLeft + n.el.offsetWidth / 2);
-      gsap.set(dot, { x: xs[0], opacity: 1 }); mark(0, 'ok', 'R-X 880 ✓');
-      await gsap.to(dot, { x: xs[1], duration: 0.6, ease: 'none' }); mark(1, 'ok', 'D9 1.20 ms ✓');
+      gsap.set(dot, { x: xs[0], opacity: 1 }); mark(0, 'ok', 'R-X ✓');
+      await gsap.to(dot, { x: xs[1], duration: 0.6, ease: 'none' }); mark(1, 'ok', 'D9 ✓');
       await gsap.to(dot, { x: xs[2], duration: 0.6, ease: 'none' });
       mark(2, through ? 'ok' : 'bad', through ? 'grips ✓' : 'no move ✗');
       gsap.to(dot, { opacity: 0, duration: 0.3 });
@@ -517,7 +517,7 @@ export async function s11(g) {
   rig.root.visible = false; g.bench.visible = false;
 
   // The judgment beat: say it out loud first, then tap.
-  await ui.say('Dr Meera', 'The arm passed 3 tests today. He wants to wear it on patrol tonight. Is that enough testing?');
+  await ui.say('Meera', 'The arm passed 3 tests today. He wants to wear it on patrol tonight. Is that enough testing?');
   let spoken = false;
   const meter = h('div', { style: 'display:flex;gap:4px;align-items:flex-end;height:30px' }, [0, 1, 2, 3, 4, 5].map(() => h('i', { style: 'width:8px;height:6px;border-radius:2px;background:rgba(35,40,74,.2);display:block' })));
   const step1 = h('div', { class: 'panelbox', style: 'background:rgba(31,168,152,.12);box-shadow:none' }, h('b', {}, 'Step 1 · Say your answer out loud first.'), meter);
@@ -530,7 +530,7 @@ export async function s11(g) {
   const rb = R.map((t) => h('button', { class: 'choice', style: 'min-height:48px;font-size:15px', onclick: () => { reason = t; rb.forEach((b) => b.classList.toggle('sel', b.textContent === t)); } }, t));
   const lock = h('button', { class: 'btn', disabled: true }, 'Lock my answer');
   const step2 = h('div', { style: 'opacity:.35;pointer-events:none;display:flex;flex-direction:column;gap:10px;margin-top:14px' }, h('b', {}, 'Step 2 · Tap your answer and one reason'), h('div', { style: 'display:flex;gap:10px' }, yn), h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, rb), h('div', { style: 'display:flex;justify-content:flex-end' }, lock));
-  const tests = h('div', { style: 'display:flex;gap:8px;margin:2px 0 12px;flex-wrap:wrap' }, ['1 · Reach: Anaya and the inhaler', '2 · Lift: the beam off the driver', '3 · Run: the crate to the clinic'].map((t) => h('span', { class: 'tag ok', style: 'font:800 16px Nunito;padding:4px 10px' }, `✓ ${t}`)));
+  const tests = h('div', { style: 'display:flex;gap:8px;margin:2px 0 12px;flex-wrap:wrap' }, ['1 · Reach: Anaya and the inhaler', '2 · Lift: the beam off the driver', '3 · Run: the inhaler to Anaya'].map((t) => h('span', { class: 'tag ok', style: 'font:800 16px Nunito;padding:4px 10px' }, `✓ ${t}`)));
   const card = ui.customCard(h('div', { style: 'width:780px' }, h('h2', { style: 'font-size:22px' }, 'Is three good tests enough to trust the arm?'), h('p', { style: 'font-size:17px;margin-bottom:6px' }, 'The tests you ran today:'), tests, step1, step2));
   card.el.style.top = '58%';
   let unlock = () => { step2.style.opacity = 1; step2.style.pointerEvents = 'auto'; step1.style.opacity = 0.7; };
@@ -567,7 +567,7 @@ export async function s11(g) {
     : yes === 'Yes' && reason === R[0] ? "It did. What hasn't it faced yet?"
     : yes === 'No' && reason === R[3] ? 'Cheap tests save heroes. Good call.'
     : "Noted. Tell me what you'd check first.";
-  await ui.say('Dr Meera', reply);
+  await ui.say('Meera', reply);
 }
 
 // ---------------------------------------------------------------- S12 Reflection
@@ -593,7 +593,7 @@ export async function s12(g) {
     Nano: '<rect x="5" y="9" width="22" height="14" rx="2" fill="#1f6e8c"/><g fill="#FFC83D"><rect x="8" y="5" width="2" height="4"/><rect x="13" y="5" width="2" height="4"/><rect x="18" y="5" width="2" height="4"/><rect x="23" y="5" width="2" height="4"/></g>',
     servo: '<rect x="5" y="12" width="22" height="14" rx="2" fill="#2E3462"/><circle cx="12" cy="12" r="4" fill="#C9CED8"/><rect x="10" y="4" width="14" height="4" rx="2" fill="#FFF8EC" stroke="#23284A"/>',
   };
-  const NOTE = { ring: 'reach zone, S6', meter: 'moment meter, S7', dial: 'servo dial, S8', run: 'crate run, S9', joystick: 'sends a number', Nano: 'the arm’s brain', servo: 'turns and holds' };
+  const NOTE = { ring: 'reach zone, S6', meter: 'moment meter, S7', dial: 'servo dial, S8', run: 'inhaler run, S9', joystick: 'you move it', Nano: 'the arm’s brain', servo: 'turns and holds' };
   const S = (opts) => {
     const wrap = h('span', { class: 'pickchips' });
     wrap.value = 'choose';
@@ -636,8 +636,8 @@ export async function s13(g) {
   const acrylic = new THREE.MeshPhysicalMaterial({ color: 0xdff6ff, roughness: 0.08, transmission: g.stage.high ? 0.9 : 0, opacity: g.stage.high ? 1 : 0.55, transparent: !g.stage.high, thickness: 1.2, ior: 1.49, clearcoat: 1 });
   [rig.upper, rig.fore].forEach((m) => { const from = m.material; m.material = from.clone(); gsap.to(m.material.color, { r: 0.87, g: 0.96, b: 1, duration: 1.6, onUpdate: () => stage.invalidate(), onComplete: () => { m.material = acrylic; stage.invalidate(); } }); });
   const labels = [['Base', () => new THREE.Vector3(0, 2, 6)], ['Shoulder', () => rig.shoulderWorld()], ['Elbow', () => rig.elbow.getWorldPosition(new THREE.Vector3())], ['Gripper', () => rig.tipWorld()]].map(([t, f]) => ui.pin(t, f));
-  await ui.say('Dr Meera', 'Now build it for real.');
-  await ui.say('Dr Meera', "Next class, you'll build this arm from the kit, one joint at a time.");
+  await ui.say('Meera', 'Now build it for real.');
+  await ui.say('Meera', "Next class, you'll build this arm from the kit, one joint at a time.");
   const map = (ev.data.events.filter((e) => e.name === 'map_complete').pop() || {}).map || { 'L-X': 'base', 'L-Y': 'shoulder', 'R-Y': 'elbow', 'R-X': 'gripper' };
   const pins = CONFIG.s9.axisPins, sp = CONFIG.s9.servoPins;
   const rows = Object.entries(map).map(([a, j]) => `${a} · ${pins[a.replace('-', '')]} → ${j} · ${sp[j]}`);
@@ -649,7 +649,7 @@ export async function s13(g) {
   const dl = h('button', { class: 'btn' }, 'Download my build card');
   const done = h('button', { class: 'btn ghost' }, 'Done');
   ui.setTray(cardEl, h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, dl, done));
-  await ui.say('Dr Meera', 'Your build card has your map and your pins. Bring it to the kit session.');
+  await ui.say('Meera', 'Your build card has your map and your pins. Bring it to the kit session.');
   dl.onclick = () => {
     const c = document.createElement('canvas'); c.width = 1200; c.height = 675;
     const x = c.getContext('2d');

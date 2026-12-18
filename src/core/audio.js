@@ -4,7 +4,7 @@
 // Sound is on from the start (Prady, 16 Dec); the player can switch it off, and that choice is remembered.
 // Browsers only let audio start after a click or key press, so the first one (usually Start) unlocks it.
 // Captions carry every cue either way.
-const SAMPLES = { loh_skytear: 'sfx/loh_skytear.mp3', loh_impact: 'sfx/loh_impact.mp3', loh_eye: 'sfx/loh_eye.mp3' };
+const SAMPLES = { loh_skytear: 'sfx/loh_skytear.mp3', loh_impact: 'sfx/loh_impact.mp3', loh_eye: 'sfx/loh_eye.mp3', wheeze: 'sfx/wheeze.mp3' };
 // Recorded versions of the everyday cues: audio.click() etc. play these once loaded, else the synth below.
 const RECORDED = { click: 0.7, good: 0.8, soft: 0.7, buzz: 0.8, drum: 0.9, chime: 0.8, whoosh: 0.6, crowd: 0.8,
   thud: 0.9, stomp: 1, groan: 0.8, splat: 0.9, splash: 0.9, snap: 0.9 };
@@ -63,7 +63,6 @@ export const VOICE = {
   "Your build card has your map and your pins. Bring it to the kit session.": 'vo/meera_s13_card.mp3',
   // Draft 11: opening, human-first pages, bridges
   "And Vajrabahu, our protector, can't stop it this time.": 'vo/meera_s1_vajra.mp3',
-  "I'm Dr Meera. I build arms for people who've lost theirs.": 'vo/meera_s1_intro.mp3',
   "We'll build him a robotic arm he can wear. It must reach far and near, lift safely and hold a child gently.": 'vo/meera_s1_need.mp3',
   "You're the engineer. We test small versions on my bench first. Then he wears the real one.": 'vo/meera_s1_role.mp3',
   "Before we build his arm, look at your own. Tap a joint and watch how it moves.": 'vo/meera_s3_own.mp3',
@@ -87,6 +86,50 @@ export const VOICE = {
   "He's wearing your arm now. This screen is the rig feed: we watch his arm live from the workshop.": 'vo/meera_s10_feed.mp3',
   "Next class, you'll build this arm from the kit, one joint at a time.": 'vo/meera_s13_next.mp3',
   "Here's the fix. Watch why it works.": 'vo/meera_hint_fix.mp3',
+  // Draft 12: review-2 lines (S1 opening, S3, S5 wrong-answer experiments, S6 reach zone, S7 moment, S8 angles, S9 wiring + run)
+  "I'm Meera, an engineer. I build arms for people who've lost theirs.": 'vo/meera_d12_intro.mp3',
+  "Twenty years I kept Navnagar safe. Tonight I can’t even lift a stone.": 'vo/vaj_d12_years.mp3',
+  "Lohdaitya is thirty kilometres from the old city. Without Vajrabahu, nobody can stop it.": 'vo/meera_d12_threat.mp3',
+  "This is the model arm, built exactly like your kit.": 'vo/meera_d12_model.mp3',
+  "Your arm can move seven ways. The model arm moves four. Each way to move needs its own motor.": 'vo/meera_d12_compare.mp3',
+  "That’s Anaya from the market. She has asthma. She never goes anywhere without her inhaler.": 'vo/vaj_d12_anaya.mp3',
+  "The motor lifted the beam easily, so strength wasn't the problem. The tip can still only move along the 20 cm arc.": 'vo/meera_d12_weak.mp3',
+  "Even at double speed, the tip stays on the 20 cm path. Moving faster can't reach a spot that isn't on the path.": 'vo/meera_d12_slow.mp3',
+  "A longer beam moves the arc farther out. Anaya is still inside it.": 'vo/meera_d12_long.mp3',
+  "A stronger motor swings the same beam. Same arc, still 20 cm.": 'vo/meera_d12_strong.mp3',
+  "That's it. A bend in the middle lets the tip come closer.": 'vo/meera_d12_bend.mp3',
+  "Anaya's wheezing. Her inhaler fell. She needs it now, and it's right by the base, much closer than she is.": 'vo/meera_d12_wheeze.mp3',
+  "The yellow area shows everywhere the tip can touch. Anything inside it can be picked up. Anything outside, it can't.": 'vo/meera_d12_zone.mp3',
+  "It’s too heavy held that far out.": 'vo/meera_d12_heavy.mp3',
+  "Good idea. Before we try it, two quick predictions.": 'vo/meera_d12_predict.mp3',
+  "The motor can only handle 18 newton-centimetres. Choose where to hang the beam so the meter drops below the line.": 'vo/meera_d12_limit.mp3',
+  "Holding the load closer to the shoulder makes it easier for the motor.": 'vo/meera_d12_closer.mp3',
+  "Mk3 has all its joints. Now we tell each motor how far to turn, so Vajrabahu can pick Anaya up safely.": 'vo/meera_d12_mk3.mp3',
+  "The controller sends each motor a signal that says which angle to turn to.": 'vo/meera_d12_signal.mp3',
+  "First, I need to turn to face her.": 'vo/vaj_d12_face.mp3',
+  "0° points the arm straight at her, and the motor holds it there.": 'vo/meera_d12_zero.mp3',
+  "Now I close my hand around her. Not too loose, not too tight.": 'vo/vaj_d12_close.mp3',
+  "45° holds her firmly without hurting her.": 'vo/meera_d12_45.mp3',
+  "Right now the joystick, Nano and servos aren’t connected. Wires carry the signal, just like your nerves.": 'vo/meera_d12_wires.mp3',
+  "The A pins are where the Nano listens to the joystick. The D pins are where it talks to the servos.": 'vo/meera_d12_pins.mp3',
+  "Left stick sideways goes into A0.": 'vo/meera_d12_a0.mp3',
+  "The Nano sends the base command out of D3, to the base servo.": 'vo/meera_d12_d3.mp3',
+  "Your turn: the shoulder. Follow its row.": 'vo/meera_d12_yourturn.mp3',
+  "Now the elbow and the gripper, on your own.": 'vo/meera_d12_own.mp3',
+  "In class, you'll plug in these same wires on your own arm.": 'vo/meera_d12_class.mp3',
+  "Vajrabahu has two thumbs on the controller. Each stick can go left-right or up-down, which gives four directions. Give each joint its own direction so he can move them separately.": 'vo/meera_d12_thumbs.mp3',
+  "When Vajrabahu pushes the stick, his arm should move. Let’s make that happen.": 'vo/meera_d12_stick.mp3',
+  "Lohdaitya is almost here, and Anaya is still wheezing. Pick up her inhaler and put it in her hands.": 'vo/meera_d12_run.mp3',
+  "You did it. The same joystick, Nano and servo chain moved every joint.": 'vo/meera_d12_did.mp3',
+  "A moment is how strongly a force turns something around a pivot.": 'vo/meera_d12_moment.mp3',
+  "Push a door near its hinge and it barely turns. Push at the handle and it swings.": 'vo/meera_d12_door.mp3',
+  "Your shoulder is the pivot. A 500 gram bottle pulls down with about 4.9 newtons.": 'vo/meera_d12_pivot.mp3',
+  "Force times distance gives the moment, in newton-centimetres.": 'vo/meera_d12_ftimesd.mp3',
+  "The arm’s motor has to beat this moment to lift something.": 'vo/meera_d12_beat.mp3',
+  "One: your brain decides.": 'vo/meera_d12_one.mp3',
+  "Two: a nerve carries the signal down your arm.": 'vo/meera_d12_two.mp3',
+  "Three: your muscles pull, and your fingers close.": 'vo/meera_d12_three.mp3',
+  "Vajrabahu’s new arm works the same way: the controller decides, a wire carries the signal, and the motor turns.": 'vo/meera_d12_same.mp3',
 };
 const PREF = 'skai_sound';
 const soundPref = () => { try { return localStorage.getItem(PREF) !== '0'; } catch { return true; } };

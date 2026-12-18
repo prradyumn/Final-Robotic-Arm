@@ -38,12 +38,15 @@ const rgb = (c) => ({ r: c.r, g: c.g, b: c.b });
 // Single-painting characters that talk through the sprite puppet (see world.sprite): face points in the
 // picture's uv (v up), measured on the 258 x 720 painting.
 const PUPPETS = {
+  // Meera (engineer, draft 12): jaw and head only; her glasses would make a painted blink look wrong.
+  meera_34: { who: 'Meera', rig: { mouth: [0.545, 0.814, 0.058, 0.007], eyes: [[0, 0, 1e-4, 1e-4], [0, 0, 1e-4, 1e-4]], lid: 0, neck: [0.52, 0.778], px: [272, 720] } },
   vajra_34: { who: 'Vajrabahu', rig: { mouth: [0.62, 0.8306, 0.07, 0.0069], eyes: [[0.5426, 0.8785, 0.04, 0.009], [0.688, 0.8785, 0.036, 0.009]], lid: 0.0145, neck: [0.581, 0.78], px: [258, 720] } },
 };
 
 export class Game {
   constructor({ stage, rig, ui, audio, speech, ev, A }) {
     Object.assign(this, { stage, rig, ui, audio, speech, ev, A });
+    ui.toScreen = (v) => stage.toScreen(v);   // the spotlight follows 3D points
     this.km = CONFIG.distance.startKm;
     this.clockOn = false; this.bounces = 0; this.hintsTotal = 0;
     this.plate = document.querySelector('#plate');
@@ -62,12 +65,6 @@ export class Game {
     ui.onSay = (who, ms) => {
       this.speaker = who; this.speakUntil = performance.now() + ms;
       this.audio.duckMusic(ms / 1000);
-      const m = this.cast && this.cast.meera;
-      if (!m || who !== 'Dr Meera' || !A.sheet_meera_talk) return;
-      m.userData.setSheet(A.sheet_meera_talk);
-      const tok = (this._talkTok = (this._talkTok || 0) + 1);
-      Promise.all([new Promise((r) => setTimeout(r, Math.min(ms, 2500))), ui.speech.whenDone()])   // as long as her recorded line
-        .then(() => { if (this._talkTok === tok) m.userData.setSheet(A.sheet_meera_idle); });
     };
     gsap.ticker.add((t) => this.puppets(t));
     this.lights = stage.scene.children.filter((o) => o.isLight);
@@ -88,7 +85,7 @@ export class Game {
   // The Mk badge and the arm's hardware move together.
   linkLook() {
     const set = this.ui.setMk.bind(this.ui);
-    // 'Rig' is Dr Meera's lab test rig: Mk2-style hobby servos, one motor per joint, which is what a DOF is.
+    // 'Rig' is Meera's lab test rig: Mk2-style hobby servos, one motor per joint, which is what a DOF is.
     this.ui.setMk = (mk, sub) => { set(mk, sub); const n = mk === 'Rig' ? 2 : parseInt(String(mk || '').replace(/\D/g, ''), 10); if (n) this.rig.setLook(n); };
   }
   // Meera's clip-on work lamp: a warm pool on the bench that lights only the arm and bench (the street is
@@ -228,10 +225,10 @@ export class Game {
     gsap.to(this.world.uGain, { value: lab ? 1.05 : 1.45, duration: 1, ease: 'power2.inOut', overwrite: true, onUpdate: () => this.stage.invalidate() });
     if (this.lamp) this.lamp.intensity = lab ? 18 : 10;
   }
-  // Dr Meera stands by her cart in every workshop scene; she talks while her lines play.
+  // Meera stands by her cart in every workshop scene: a painted puppet whose jaw follows her voice.
   meera() {
-    const m = this.person('meera_idle', { pos: [-125, -90, 18], height: 168, aspect: 0.42, tint: 0xffe0c0, rim: 0x86c2ff }, 'meera');
-    if (this.A.sheet_meera_talk) this.world.sheet(this.A.sheet_meera_talk, 4, 4);
+    const m = this.person('meera_34', { cols: 1, rows: 1, frames: 1, fps: 0, pos: [-125, -90, 18], height: 168, aspect: 272 / 720, tint: 0xffe0c0, rim: 0x86c2ff }, 'meera');
+    if (m && !m.userData.breathe) m.userData.breathe = gsap.to(m.scale, { y: 1.01, duration: 1.8, yoyo: true, repeat: -1, ease: 'sine.inOut' });
     return m;
   }
   // Mk upgrade: punch in on the new part, fly it in and snap it on, then pull back out.
@@ -420,7 +417,7 @@ export class Game {
     if (H.used >= 3 && ++H.failsAfter3 >= 1 && H.assist) {
       this.ev.assisted(this.ev.data.screen);
       this.ev.event('assisted');
-      await this.ui.say('Dr Meera', "Here's the fix. Watch why it works.");
+      await this.ui.say('Meera', "Here's the fix. Watch why it works.");
       await H.assist();
       return true;
     }
@@ -434,7 +431,9 @@ export class Game {
     const show = () => (v.textContent = fmt ? fmt(+input.value) : `${(+input.value).toFixed(step < 1 ? 2 : 0)}${unit}`);
     input.addEventListener('input', () => { show(); onInput(+input.value); });
     show();
-    const wrap = h('label', { class: 'slider' }, h('span', {}, label, keys ? h('span', { class: 'v' }, `  ${keys}`) : null), input, v);
+    const KEYNAME = { arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓' };
+    const keyTxt = keys ? keys.split('/').map((k) => KEYNAME[k.trim().toLowerCase()] || k.trim().toUpperCase()).join(' ') : '';
+    const wrap = h('label', { class: 'slider' }, h('span', {}, label, keys ? h('span', { class: 'v' }, `  keys ${keyTxt}`) : null), input, v);
     if (keys) {
       const [dn, up] = keys.split('/').map((k) => k.trim().toLowerCase());
       const loop = () => {
