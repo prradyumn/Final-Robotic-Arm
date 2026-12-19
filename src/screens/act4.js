@@ -7,6 +7,8 @@ import { saveFile } from '../core/save.js';
 import { wait, ik, signal, block } from './common.js';
 import { twinNerve } from './twin.js';
 import { makeLoh } from '../core/loh3d.js';
+import { lohCharge } from '../core/lohpower.js';
+import { bookend } from '../core/beats.js';
 
 // ---------------------------------------------------------------- S10 Faults in the fight
 // One place for each kind of information (1280×720 design space):
@@ -53,11 +55,11 @@ export async function s10(g) {
     rig.root.visible = true;
     rig.setMode('mk4', 8);
     rig.set({ base: 0, shoulder: 45, elbow: -50, grip: 0 });
-    ui.setMk('Mk4', '4 DOF · controlled');
+    ui.setMk('Mk4', '4 degrees of freedom · controlled');
     // frame the rig inside the monitor (left part of the screen)
     stage.cut({ pos: [27, 3, 190], look: [27, 3, 0], fov: 12 });
   });
-  audio.rain(true);
+  if (!g.dry) audio.rain(true);   // after Mk4 the storm has broken: thunder, no rain
   mon.status('STANDBY', 'Arm online. Watching for faults.', 'ok');
   await ui.say('Meera', "He's wearing your arm now. This screen is the rig feed: we watch his arm live from the workshop.");
   await ui.say('Vajrabahu', "I'm going up. Keep the arm honest, Engineer.");
@@ -424,14 +426,52 @@ function lohFight(g, R) {
     gsap.fromTo(R.u.rimK, { value: 1.5 }, { value: 0.22, duration: 1.0, ease: 'power2.out' });
     setTimeout(() => audio.rumble && audio.rumble(1.6), 300);
   };
-  // an armour plate knocked loose at the checkpoint: falls and tumbles, its edge still glowing
+  // An armour plate knocked loose at the checkpoint: it cracks into shards (a Voronoi split of the plate, made
+  // here, no file to load) that burst out, tumble under gravity, bounce once and cool from orange to dark.
+  const SHARD_MAT = new THREE.MeshStandardMaterial({ color: 0x2a1c22, metalness: 0.7, roughness: 0.45, emissive: 0xff5a2a, emissiveIntensity: 1.4 });
+  const shardGeos = (() => {
+    const W2 = 1.3, H2 = 0.9, seeds = [[-0.8, -0.5], [-0.2, 0.5], [0.5, -0.3], [0.9, 0.55], [-0.95, 0.4], [0.15, -0.6], [1.0, -0.6]];
+    const clip = (poly, nx, ny, c) => {   // keep the side where nx·x + ny·y <= c
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length], da = nx * a[0] + ny * a[1] - c, db = nx * b[0] + ny * b[1] - c;
+        if (da <= 0) out.push(a);
+        if ((da < 0) !== (db < 0)) { const t = da / (da - db); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+      }
+      return out;
+    };
+    return seeds.map((sd, i) => {
+      let poly = [[-W2, -H2], [W2, -H2], [W2, H2], [-W2, H2]];
+      seeds.forEach((o, j) => { if (j === i) return; const nx = o[0] - sd[0], ny = o[1] - sd[1]; poly = clip(poly, nx, ny, (nx * (o[0] + sd[0]) + ny * (o[1] + sd[1])) / 2); });
+      const cx = poly.reduce((a, p) => a + p[0], 0) / poly.length, cy = poly.reduce((a, p) => a + p[1], 0) / poly.length;
+      const shape = new THREE.Shape(poly.map(([x, y]) => new THREE.Vector2((x - cx) * 0.96, (y - cy) * 0.96)));
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.35, bevelEnabled: false }); geo.translate(0, 0, -0.175);
+      return { geo, cx, cy };
+    });
+  })();
   const plateOff = (p) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.7, 0.4), new THREE.MeshStandardMaterial({ color: 0x2a1c22, metalness: 0.7, roughness: 0.45, emissive: 0xff5a2a, emissiveIntensity: 0.8 }));
-    m.position.copy(p); stage.scene.add(m);
-    const tl = gsap.timeline({ onUpdate: () => stage.invalidate(), onComplete: () => { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } });
-    tl.to(m.position, { x: p.x - 5, duration: 1.3, ease: 'power1.out' }, 0)
-      .to(m.position, { y: p.y + 2, duration: 0.25, ease: 'power2.out' }, 0).to(m.position, { y: -24, duration: 1.05, ease: 'power2.in' }, 0.25)
-      .to(m.rotation, { x: 5, z: 2.5, duration: 1.3 }, 0).to(m.material, { emissiveIntensity: 0, duration: 1.3 }, 0);
+    const grp = new THREE.Group(); grp.position.copy(p); grp.rotation.y = -0.55; stage.scene.add(grp);
+    const mat = SHARD_MAT.clone();
+    const parts = shardGeos.map(({ geo, cx, cy }) => {
+      const m = new THREE.Mesh(geo, mat); m.position.set(cx, cy, 0); grp.add(m);
+      const r = Math.hypot(cx, cy) || 1;
+      return { m, x0: cx, y0: cy, vx: (cx / r) * (2.5 + Math.random() * 2) - 4, vy: (cy / r) * 2 + 4 + Math.random() * 3, vz: 2 + Math.random() * 4,
+        sx: (Math.random() - 0.5) * 14, sz: (Math.random() - 0.5) * 10 };
+    });
+    const floor = -24 - p.y, G = 30;
+    const o = { t: 0 };
+    gsap.timeline({ onUpdate: () => stage.invalidate(), onComplete: () => { grp.removeFromParent(); mat.dispose(); } })
+      .to(mat, { emissiveIntensity: 2.6, duration: 0.08 }, 0)   // the crack flashes
+      .to(o, { t: 1.6, duration: 1.6, ease: 'none', onUpdate: () => {
+        const t = Math.max(0, o.t - 0.1);   // a beat whole, then it bursts
+        for (const s of parts) {
+          let y = s.y0 + s.vy * t - 0.5 * G * t * t, x = s.x0 + s.vx * t, z = s.vz * t;
+          if (y < floor) { const tb = (s.vy + Math.sqrt(s.vy * s.vy + 2 * G * (s.y0 - floor))) / G, dt = t - tb, v2 = 0.35 * (G * tb - s.vy);   // one bounce
+            y = Math.max(floor, floor + v2 * dt - 0.5 * G * dt * dt); x = s.x0 + s.vx * (tb + dt * 0.5); }
+          s.m.position.set(x, y, z); s.m.rotation.set(s.sx * t, 0, s.sz * t);
+        }
+      } }, 0)
+      .to(mat, { emissiveIntensity: 0, duration: 1.4, ease: 'power2.in' }, 0.15);
   };
   return {
     show() {
@@ -445,6 +485,7 @@ function lohFight(g, R) {
       gsap.ticker.add(tick);
       ui.pins.prepend(svg);
       for (const p of [...cps, me]) { ui.pins.append(p.el); ui.pinned.push(p); }
+      gsap.delayedCall(0.8, () => { lohCharge(g, R); gsap.fromTo(st, { eye: 2.4 }, { eye: st.eyeBase, duration: 1.4, delay: 1.3, ease: 'power2.out' }); });   // he powers up as the fight starts
     },
     target(i) {   // the checkpoint he's going for next pulses; the ones he reached glow teal
       cps.forEach((c, j) => { c.el.className = j < i - 1 ? 'cp got' : j === i - 1 ? 'cp next' : 'cp'; });
@@ -494,6 +535,7 @@ function lohFight(g, R) {
 // ---------------------------------------------------------------- S11 Triumph + judgment
 export async function s11(g) {
   const { ui, ev, rig, stage, audio, A } = g;
+  [A.dock_shoulder, A.dock_fist].forEach((u) => { if (u) new Image().src = u; });   // the close-ups come in ~5 s
   // One 3D beat: the arm closes on the core at 45° and pulls it free.
   const core = new THREE.Mesh(new THREE.SphereGeometry(1.3, 32, 16), new THREE.MeshStandardMaterial({ color: 0xf0644a, emissive: 0xf0644a, emissiveIntensity: 1.4 }));
   await ui.transition(() => { g.clearSet(); g.setPlate(A.gate_clean || A.s10_gate, { blur: 6, dim: 0.35 }); rig.root.visible = true; core.position.copy(rig.planeToWorld(10, 1.5)); g.set.add(core); stage.cut({ pos: [-10, 14, 34], look: [10, 8, 0], fov: 34 }); });
@@ -507,7 +549,15 @@ export async function s11(g) {
   gsap.ticker.remove(follow);
   await gsap.to(core.position, { y: -30, duration: 1.0, ease: 'power2.in', onUpdate: () => stage.invalidate() });
   audio.splash();
+  // Suit-up close-ups (Draft 13): the arm docks on his shoulder, then the fist closes. Then the ghat.
+  const dock = A.dock_shoulder && A.dock_fist ? [
+    { layers: [{ img: A.dock_shoulder, depth: 0.3 }], cam: { from: 1.2, to: 1.04, ease: 'power3.out' }, ms: 2300,
+      glow: { at: '48% 42%', color: 'rgba(31,224,200,.4)', speed: 0.45, peak: 0.6 }, sfx: () => { audio.snap(); audio.drum(); } },
+    { layers: [{ img: A.dock_fist, depth: 0.3 }], cam: { from: 1.0, to: 1.12, ease: 'power2.in' }, ms: 2100,
+      sfx: () => { audio.whirr(3); setTimeout(() => { audio.snap(); audio.thud && audio.thud(); }, 900); } },
+  ] : [];
   const P = await ui.panels([
+    ...dock,
     { layers: A.ghat_clean && A.ghat_fig ? [{ img: A.ghat_clean, depth: 0.25, anim: 'cheer' }, { img: A.ghat_fig, depth: 0.9, anim: 'rise' }] : [{ img: A.s11_ghat, depth: 0.3, anim: 'breathe' }],
       glow: { at: '75% 25%', color: 'rgba(255,200,61,.5)', speed: 2 }, who: 'Vajrabahu', line: "You didn't give me my strength back, Engineer. You gave me reach.", cam: { from: 1.1, to: 1.0, y0: 20, y1: 0 }, ms: 7000, sfx: () => audio.crowd() },
   ], { skipFrom: 9 });
@@ -573,7 +623,7 @@ export async function s11(g) {
 // ---------------------------------------------------------------- S12 Reflection
 export async function s12(g) {
   const { ui, ev, audio } = g;
-  await ui.transition(() => { g.clearSet(); g.lab({ blur: 10, dim: 0.3 }); g.rig.root.visible = false; g.bench.visible = false; ui.setMk('Mk4', '4 DOF · controlled'); });
+  await ui.transition(() => { g.clearSet(); g.lab({ blur: 10, dim: 0.3 }); g.rig.root.visible = false; g.bench.visible = false; ui.setMk('Mk4', '4 degrees of freedom · controlled'); });
   const guess = ev.data.firstGuess || 'More strength';
   ev.event('first_guess_revealed', { guess });
   const env = ui.customCard(h('div', { style: 'width:560px;text-align:center' }, h('div', { style: 'font:600 13px Chakra;letter-spacing:.1em' }, 'YOUR ENVELOPE FROM S2'), h('h2', { style: 'margin-top:8px' }, `You said the arm needed: ${guess}.`)));
@@ -630,8 +680,12 @@ export async function s12(g) {
 // ---------------------------------------------------------------- S13 Kit handoff
 export async function s13(g) {
   const { ui, ev, rig, stage, audio, A } = g;
-  await ui.transition(() => { g.clearSet(); g.lab({ blur: 5 }); rig.setMode('mk4', 8); rig.set({ base: -20, shoulder: 45, elbow: -55, grip: 10 }); stage.cut({ pos: [-30, 20, 50], look: [5, 7, 0], fov: 30 }); });
-  stage.shot({ pos: [30, 18, 52], look: [5, 7, 0], fov: 30 }, 6, 'sine.inOut');
+  // Draft 14 · the bookend: S1's bridge, the night he couldn't hold it, dissolves into the same frame at dawn.
+  ui.hush();
+  await bookend(g);
+  await ui.transition(() => { g.clearSet(); g.lab({ blur: 5 }); rig.setMode('mk4', 8); rig.set({ base: -20, shoulder: 45, elbow: -55, grip: 10 }); stage.cut({ pos: [-26, 17, 57], look: [11, 4, 0], fov: 30 }); });
+  // panned so the arm sits up and left: the kit list takes the right, the build card the bottom left
+  stage.shot({ pos: [38, 15, 59], look: [11, 4, 0], fov: 30 }, 6, 'sine.inOut');
   // The painted digital twin turns into clear acrylic, like the kit.
   const acrylic = new THREE.MeshPhysicalMaterial({ color: 0xdff6ff, roughness: 0.08, transmission: g.stage.high ? 0.9 : 0, opacity: g.stage.high ? 1 : 0.55, transparent: !g.stage.high, thickness: 1.2, ior: 1.49, clearcoat: 1 });
   [rig.upper, rig.fore].forEach((m) => { const from = m.material; m.material = from.clone(); gsap.to(m.material.color, { r: 0.87, g: 0.96, b: 1, duration: 1.6, onUpdate: () => stage.invalidate(), onComplete: () => { m.material = acrylic; stage.invalidate(); } }); });
@@ -641,7 +695,7 @@ export async function s13(g) {
   const map = (ev.data.events.filter((e) => e.name === 'map_complete').pop() || {}).map || { 'L-X': 'base', 'L-Y': 'shoulder', 'R-Y': 'elbow', 'R-X': 'gripper' };
   const pins = CONFIG.s9.axisPins, sp = CONFIG.s9.servoPins;
   const rows = Object.entries(map).map(([a, j]) => `${a} · ${pins[a.replace('-', '')]} → ${j} · ${sp[j]}`);
-  const kitList = h('div', { class: 'panelbox', style: 'position:absolute;right:80px;top:90px;flex-direction:column;align-items:flex-start;gap:6px' },
+  const kitList = h('div', { class: 'panelbox', style: 'position:absolute;right:32px;top:150px;flex-direction:column;align-items:flex-start;gap:6px' },
     h('b', { style: 'font:600 15px Chakra;letter-spacing:.1em' }, 'IN YOUR KIT'), ...['Acrylic base plate and turntable', 'Two arm links: 8 cm and 12 cm', 'Gripper jaws', '4 servo motors', '2 joysticks', 'Arduino Nano (the brain)', 'Battery pack and jumper wires'].map((t, i) => h('div', { style: 'font-size:17px' }, `${i + 1}. ${t}`)),
     h('div', { style: 'margin-top:6px;padding:6px 10px;border-radius:8px;background:#FFF1C9;border-left:5px solid #FFC83D;font:800 16px Nunito;max-width:300px' }, '⚡ Power the servos from the battery pack, not the Nano’s 5 V pin.'));
   ui.cardLayer.append(kitList);
@@ -649,6 +703,7 @@ export async function s13(g) {
   const dl = h('button', { class: 'btn' }, 'Download my build card');
   const done = h('button', { class: 'btn ghost' }, 'Done');
   ui.setTray(cardEl, h('div', { style: 'display:flex;flex-direction:column;gap:10px' }, dl, done));
+  ui.tray.style.left = 'calc(50% - 130px)';   // left of the kit list
   await ui.say('Meera', 'Your build card has your map and your pins. Bring it to the kit session.');
   dl.onclick = () => {
     const c = document.createElement('canvas'); c.width = 1200; c.height = 675;
@@ -664,7 +719,7 @@ export async function s13(g) {
   };
   await new Promise((r) => (done.onclick = r));
   ev.event('mission_completed', { hints: g.hintsTotal, km: +g.km.toFixed(1) });
-  ui.clearTray(); ui.hush(); kitList.remove(); labels.forEach((l) => l.remove());
+  ui.clearTray(); ui.tray.style.left = ''; ui.hush(); kitList.remove(); labels.forEach((l) => l.remove());
   g.clockOn = false;
   const end = ui.customCard(h('div', { style: 'width:620px;text-align:center' },
     h('h2', { style: 'font-size:34px' }, 'Mission complete'),

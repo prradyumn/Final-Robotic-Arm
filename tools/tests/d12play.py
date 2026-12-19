@@ -43,17 +43,18 @@ async def s5(b):
 
 async def s6(b):
     pg, e = await start(b, 's6')
-    await click(pg, pg.get_by_role('button', name='Now the robot')); await pg.wait_for_timeout(9000); await shot(pg, 's6_wheeze')
+    # Draft 13: Mk1 and your arm side by side; one button bends both
+    await click(pg, pg.locator('.twin-ctl button', has_text='Bend both')); await pg.wait_for_timeout(3000); await shot(pg, 's6_twin')
+    await click(pg, pg.locator('.twin-ctl button', has_text='Give it an elbow')); await pg.wait_for_timeout(9000); await shot(pg, 's6_wheeze')
     await pg.wait_for_timeout(9000); await shot(pg, 's6_zone')
     await pg.get_by_role('button', name='Test reach').wait_for(timeout=T); await pg.wait_for_timeout(800); await shot(pg, 's6_task')
     print('s6', e, await say(pg)); await pg.close()
 
 async def s7(b):
     pg, e = await start(b, 's7')
-    chips = pg.locator('.lens-chips .chip'); await chips.nth(1).wait_for(timeout=T); await pg.wait_for_timeout(800); await shot(pg, 's7_door')
-    for i in range(2):
-        await click(pg, chips.nth(i)); await pg.wait_for_timeout(1500)
-    await click(pg, pg.get_by_role('button', name='Now the beam'))
+    await click(pg, pg.locator('.twin-door button', has_text='Now the arms')); await pg.wait_for_timeout(600)
+    await click(pg, pg.locator('.twin-ctl .chip', has_text='Tucked in')); await pg.wait_for_timeout(2500); await shot(pg, 's7_twin')
+    await click(pg, pg.locator('.twin-ctl button', has_text='Now the beam'))
     await click(pg, pg.get_by_role('button', name='Hold it closer')); await pg.wait_for_timeout(600)
     await click(pg, pg.get_by_role('button', name='⬇ Down')); await click(pg, pg.get_by_role('button', name='Yes, it lifts'))
     await pg.wait_for_timeout(3000); await shot(pg, 's7_16')
@@ -70,14 +71,16 @@ async def s8(b):
     await sl.evaluate(SET, 0); await pg.wait_for_timeout(2500); await shot(pg, 's8_faced')
     close = pg.get_by_role('button', name='Close the hand'); await close.wait_for(timeout=T)
     sl = pg.locator('input[type=range]').first
-    for v, tag in [(15, 'loose'), (90, 'tight'), (45, 'safe')]:
-        await sl.evaluate(SET, v); await pg.wait_for_timeout(400); await click(pg, close); await pg.wait_for_timeout(2600); await shot(pg, f's8_{tag}')
-        if tag != 'safe': await close.wait_for(timeout=T)
+    for n, (v, tag) in enumerate([(15, 'loose'), (90, 'tight'), (45, 'safe')]):   # each result lands in the too loose | holds | too tight strip
+        await sl.evaluate(SET, v); await pg.wait_for_timeout(400); await click(pg, close)
+        await pg.wait_for_function(f"document.querySelectorAll('.grip-cell.got').length >= {n + 1}", timeout=T)   # the hand has closed and the result is in
+        await pg.wait_for_timeout(1200); await shot(pg, f's8_{tag}')
     await pg.wait_for_timeout(4000); print('s8', e, await say(pg)); await pg.close()
 
 async def s9(b):
     pg, e = await start(b, 's9')
-    await click(pg, pg.get_by_role('button', name='Now the robot'))
+    await click(pg, pg.locator('.twin-ctl button', has_text='Send a signal'))
+    await click(pg, pg.locator('.twin-ctl button', has_text='robot’s parts'))
     await pg.locator('.part-card').first.wait_for(timeout=T); await pg.wait_for_timeout(4000); await shot(pg, 's9_parts')
     for t in ['Joystick', 'Nano', 'Servo']:
         await click(pg, pg.locator('.choice:not(.pic)', has_text=t))

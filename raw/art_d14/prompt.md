@@ -1,0 +1,10 @@
+You are making story art for an educational game (Pixar-like painted 3D style, cinematic lighting, warm and hopeful, no gore). Use your image generation tool. Save the result as a PNG in the current directory with exactly the filename given. Landscape 16:9 if possible (otherwise 1536x1024 with all important content inside the middle 16:9 band), full-bleed painted background (NOT transparent). No text, no letters, no logos, no watermarks, no speech bubbles.
+
+Reference images are attached:
+- s1_hold.png is the OPENING shot of the story: at night in a monsoon storm, the hero Vajrabahu stands on a stone pier under a cracking concrete bridge, straining with BOTH bare arms to hold up the falling slab while a blue-green city bus crosses above. This is the shot to mirror.
+- vajra_mk4.png shows Vajrabahu now wearing his robotic RIGHT arm (dark navy armour plates, coral-red rings at the joints, small glowing teal lights, a chunky robotic hand). Keep the arm's design and colours exactly.
+- vajra_34.png shows his face. Keep his face, beard, skin tone, dark kurta, dark trousers and saffron scarf exactly.
+
+1. s13_hold.png - the CLOSING shot, a bookend that mirrors s1_hold.png: the SAME camera position, lens, framing and layout (the bridge, the pier, the pillar on the right, the river, the bus at the top left), so the two images line up when cross-faded. But now it is DAWN after the storm: the rain has stopped, the sky is clearing with a soft golden-pink sunrise behind the city, warm light on wet concrete, calm river with golden reflections, a few birds. Vajrabahu stands on the same pier in a strong, relaxed stance holding up the same cracked slab with ONLY his robotic right arm raised overhead (the robotic hand flat under the slab, teal lights glowing), his left hand resting on his hip, a calm confident smile. The bus drives safely across above him, headlights still on. Heroic and peaceful, same scale of figure as in s1_hold.png.
+
+When the file exists in the current directory, reply with the filename and its pixel size. Do not create any other files.

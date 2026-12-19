@@ -10,6 +10,8 @@ import { s1, s2, s3, s4, s5, s6 } from './screens/act1.js';
 import { s7, s8, s9 } from './screens/act3.js';
 import { s10, s11, s12, s13 } from './screens/act4.js';
 import { lohdaityaEntry, preloadEntry } from './core/entry.js';
+import { lohPowerUp } from './core/lohpower.js';
+import { bookend } from './core/beats.js';
 import { installQA, pendingQAJump } from './core/qa.js';
 import { Lens } from './core/human.js';
 import * as TWIN from './screens/twin.js';
@@ -21,11 +23,12 @@ const IMAGES = [
   'gate_clean.webp', 'gate_fig.webp', 'ghat_clean.webp', 'ghat_fig.webp', 'hold_clean.webp',
   'hold_fig.webp', 'hospital_clean.webp', 'hospital_fig.webp', 'lab.webp', 'lohdaitya_clean.webp',
   'lohdaitya_cut.webp', 'lohdaitya_fig.webp', 'mandi_far_lm.webp', 'mandi_near_lm.webp', 'meera_34.webp',
-  'meera_front.webp', 's10_gate.webp', 's11_ghat.webp', 's1_bridge.webp', 's1_hold.webp',
+  'meera_front.webp', 's10_gate.webp', 's11_ghat.webp', 's1_bridge.webp', 's1_hold.webp', 's13_hold.webp',
   's1_hospital.webp', 's1_lohdaitya.webp', 's4_mandi.webp', 's7_rickshaw.webp', 's9_clinic.webp',
   'sheet_anaya_scared.webp', 'sheet_anaya_wave.webp', 'sheet_loh_land.webp', 'sheet_vajra_flex.webp',
   'vajra_34.webp', 'vajra_floor.webp', 'vajra_front.webp', 'vajra_mk4.webp',
   'anaya_inhaler.webp', 'part_joystick.webp', 'part_nano.webp', 'part_servo.webp',
+  'dock_shoulder.webp', 'dock_fist.webp',
 ];
 const A = {};
 for (const f of IMAGES) A[f.replace(/\.\w+$/, '')] = new URL(`./assets/${f}`, import.meta.url).href;
@@ -137,7 +140,7 @@ function title() {
       h('p', {}, 'Navnagar needs its hero back. You are his engineer.'),
       h('div', { style: 'display:flex;flex-direction:column;gap:14px;align-items:center' }, name, sound, h('div', { style: 'display:flex;gap:14px' }, resume, start), night),
       h('p', { style: 'font-size:13px;margin-top:26px' }, 'Keyboard works everywhere · Read-aloud on every line · Teacher menu: Ctrl+Shift+T · QA level jump: Q'),
-      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 12 · REVIEW 2 · 18 DEC'),
+      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 14 · STORY & CLEAN UI · 18 DEC'),
     ));
   scr.style.backgroundImage = `radial-gradient(ellipse at center, rgba(35,40,74,.55), rgba(11,13,28,.95)), url(${A.s1_lohdaitya || A.lab})`;
   scr.style.backgroundSize = 'cover';
@@ -171,6 +174,27 @@ async function twinDev(which) {
   await run();
   window.__twinDone = true;
 }
+// Dev: #suit-elbow | -shoulder | -hand plays one Mk suit-up on the cart in the night mandi (src/core/suitup.js).
+async function suitDev(part) {
+  // ?plate films it the way S6/S7/S9 play it: on the painted mandi plate, not in the 3D street
+  if (/plate/.test(location.search)) g.setPlate(A.s4_mandi || A.lab, { blur: 4, dim: 0.15 }); else await g.enterWorld('mandi');
+  g.bench.visible = true; rig.root.visible = true;
+  rig.setMode(part === 'elbow' ? 'mk2' : 'mk4', 8);
+  ui.setMk(part === 'elbow' ? 'Mk1' : part === 'shoulder' ? 'Mk2' : 'Mk3', '');
+  rig.set({ base: 0, shoulder: 25, elbow: -30, grip: 10 });
+  g.measure({ cx: 8, cy: 6, span: 34 }, 0);
+  window.__suitReady = true;
+  await new Promise((r) => (window.__suitGo = r));
+  await g.ceremony(part);
+  window.__suitDone = true;
+}
+// Dev: #bookend plays S13's opening bookend (S1's bridge dissolving into dawn) over the title backdrop.
+async function bookendDev() {
+  window.__bookReady = true;
+  await new Promise((r) => (window.__bookGo = r));
+  await bookend(g);
+  window.__bookDone = true;
+}
 // Dev: #lohentry plays only Lohdaitya's S1 entry in the night mandi, for fast iteration.
 // With ?step it waits for window.__lohGo() and hands the timeline to the test, which drives the clock.
 async function lohEntryDev() {
@@ -180,7 +204,10 @@ async function lohEntryDev() {
   const t = A.sheet_loh_land ? g.world.sheet(A.sheet_loh_land, 4, 4) : g.world.sheet(A.lohdaitya_cut, 1, 1);
   while (!(t.image && t.image.complete)) await new Promise((r) => setTimeout(r, 50));
   const skip = new Promise((r) => (window.__lohSkip = r));
-  const run = () => lohdaityaEntry(g, (p) => Promise.race([p, skip])).then((r) => { window.__lohDone = r; });
+  const run = () => lohdaityaEntry(g, (p) => Promise.race([p, skip])).then(async (r) => {
+    window.__lohDone = r;
+    if (location.hash === '#lohpower' && r && r.robot) { window.__powStart = true; await lohPowerUp(g, r.robot); window.__powDone = true; }   // dev: the power-up after the entry
+  });
   if (new URLSearchParams(location.search).has('step')) {
     window.__lohGo = () => { window.__lohStep = (tl) => { window.__lohTl = tl; }; run(); return gsap.globalTimeline.time(); };
     window.__lohReady = true;
@@ -191,10 +218,12 @@ installQA({ screens: SCREENS, current: () => (document.getElementById('title') ?
 function qaStart(id, sound) {
   if (sound && !audio.on) { audio.toggle(); ui.soundBtn.classList.remove('off'); speech.enabled = true; }
   if (id === 'title') title();
-  else if (id === 'lohentry') lohEntryDev();
+  else if (id === 'lohentry' || id === 'lohpower') lohEntryDev();
   else if (id === 'armlens') armLensDev();
+  else if (id === 'bookend') bookendDev();
   else if (id.startsWith('twin-')) twinDev(id.slice(5));
+  else if (id.startsWith('suit-')) suitDev(id.slice(5));
   else play(id);
 }
 loadArm().then(() => { rig.attachLooks(); stage.invalidate(); })
-  .finally(() => { if (!pendingQAJump(qaStart)) location.hash === '#lohentry' ? lohEntryDev() : location.hash === '#armlens' ? armLensDev() : location.hash.startsWith('#twin-') ? twinDev(location.hash.slice(6)) : title(); });
+  .finally(() => { if (!pendingQAJump(qaStart)) location.hash === '#lohentry' || location.hash === '#lohpower' ? lohEntryDev() : location.hash === '#armlens' ? armLensDev() : location.hash === '#bookend' ? bookendDev() : location.hash.startsWith('#twin-') ? twinDev(location.hash.slice(6)) : location.hash.startsWith('#suit-') ? suitDev(location.hash.slice(6)) : title(); });

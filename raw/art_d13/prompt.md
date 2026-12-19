@@ -1,0 +1,8 @@
+You are making story art for an educational game (Pixar-like painted 3D style, cinematic lighting, warm and friendly, no gore). Use your image generation tool. Save every result as a PNG in the current directory with exactly the filename given. Landscape canvas about 1536x1024, full-bleed painted background (NOT transparent). No text, no letters, no logos, no watermarks, no speech bubbles.
+
+Reference images are attached: vajra_mk4.png shows the hero "Vajrabahu" wearing his robotic right arm (dark navy armour plates, coral-red rings at the joints, small glowing teal lights, a chunky robotic fist); vajra_34.png shows his face. Keep his face, beard, skin tone, dark kurta, saffron scarf and the robotic arm's design and colours exactly. It is night, after a monsoon storm, at a riverside ghat in an Indian town; wet stone, warm lamp light, a cool blue rim light, a faint red glow far in the background.
+
+1. dock_shoulder.png — extreme close-up, low angle, of Vajrabahu's RIGHT shoulder at the instant the robotic arm docks on: a heavy circular metal clamp ring closes around his shoulder, small bolts locking, a burst of warm sparks, the teal lights along the arm switching on one after another. We see the side of his determined face and beard at the edge of the frame, eyes looking forward. Dramatic, heroic, shallow depth of field.
+2. dock_fist.png — close-up of the robotic right hand closing into a strong fist, held up at chest height in front of him, raindrops flying off the knuckles, teal light glowing in the joint lines, his determined face slightly out of focus behind the fist. Heroic, shallow depth of field.
+
+When both files exist in the current directory, reply with the two filenames and their pixel sizes. Do not create any other files.

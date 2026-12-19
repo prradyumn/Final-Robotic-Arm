@@ -61,3 +61,13 @@ Prompt: "A young girl wheezing from an asthma attack: two short strained breaths
 `ffmpeg -i raw/audio/sfx/sfx_wheeze_2.mp3 -af "loudnorm=I=-20:TP=-2,afade=t=out:st=1.75:d=0.25" -ac 1 -ar 44100 -b:a 96k src/audio/sfx/wheeze.mp3`
 
 Spend: about 3,990 credits (86 voice takes + 2 SFX).
+
+## Draft 13 (18 Dec 2026): no "DOF"
+
+Prady: say "degree of freedom" in full everywhere. Three Meera lines were re-voiced with the same voice (JSZ6mrlwqYAjKBo9OVaS), model eleven_v4 and tag `[clear teacher]`, 2 takes each, on flow TLcI3fdAyivUaby5TCxN:
+- `meera_s3_base`: "The base turns left and right. One movement. One degree of freedom."
+- `meera_s3_dof`: "One way a joint can move on its own is one degree of freedom." (the trailing "One DOF." is gone)
+- `meera_s3_shoulder`: "Your shoulder is one joint that moves three ways. So it has three degrees of freedom."
+
+Raw takes: `vo/<id>_d13_<n>.mp3` (the older `<id>_<n>.mp3` takes say "D-O-F"). All six matched the text in whisper.cpp; picks are take 1 of each (shoulder take 2 pauses after "Your"). `vo_lines.json`, `vo_sessions.json` and `vo_picks.json` now point at these takes. Same encode line as above, input `_d13_1`. Spend: about 260 credits.
+

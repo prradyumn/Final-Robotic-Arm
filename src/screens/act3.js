@@ -6,6 +6,7 @@ import { CONFIG, moment, servoAngle, SHEET_ASPECT } from '../config.js';
 import { h } from '../core/ui.js';
 import { wait, shuffle, ik, signal, block, ibeam, inhaler } from './common.js';
 import { twinMoment, twinSignal } from './twin.js';
+import { quiet, breathe } from '../core/beats.js';
 
 // ---------------------------------------------------------------- S7 Lift the beam: Mk3
 function meter(ui) {
@@ -40,9 +41,9 @@ export async function s7(g) {
     g.lab({ blur: 3 });
     g.setPlate(A.s7_rickshaw || A.lab, { blur: 3, dim: 0.12 });
     rig.setMode('mk4', 8);
-    ui.setMk('Mk2', '3 DOF · jointed');
+    ui.setMk('Mk2', '3 degrees of freedom · jointed');
     g.set.add(load);
-    g.measure({ cx: 9, cy: 8, span: 30 }, 0.01);
+    g.measure({ cx: 9, cy: 5.8, span: 30 }, 0.01);   // low enough that the lower row of hang spots clears the tray
   });
   const M = meter(ui);
   const distPin = ui.pin('', () => rig.planeToWorld(0, -5.4));
@@ -71,7 +72,7 @@ export async function s7(g) {
   // 1 · The problem: held 20 cm out, the arm strains and stalls; the meter goes red.
   await setLoad(20, 0.01);
   placeMeter(); M.el.style.visibility = '';
-  const loadPin = ui.pin('I-beam · 1.2 N ↓', () => load.position.clone().add(new THREE.Vector3(2.6, -1.2, 0)));
+  const loadPin = ui.pin('I-beam · 1.2 N ↓', () => load.position.clone().add(new THREE.Vector3(4.2, -1.2, 0)));
   ui.nameCard('DRIVER', 'Trapped under a fallen I-beam', 3200);
   await ui.say('Driver', 'Arre, the beam! I can’t get out!');
   const stall = async (sag = 4) => {
@@ -219,9 +220,8 @@ export async function s7(g) {
   gsap.ticker.remove(follow);
   M.remove(); distPin.remove(); loadPin.remove();
   await g.ceremony('shoulder');
-  rig.sweep();
   await ui.levelUp('Mk3');
-  ui.setMk('Mk3', '3 DOF · strong');
+  ui.setMk('Mk3', '3 degrees of freedom · strong');
   await ui.say('Vajrabahu', 'Closer to the shoulder... of course.');
   g.set.remove(load);
 }
@@ -235,7 +235,7 @@ export async function s8(g) {
   const { ui, ev, audio, A } = g;
   await ui.transition(() => {
     g.clearSet();
-    ui.setMk('Mk3', '3 DOF · strong');
+    ui.setMk('Mk3', '3 degrees of freedom · strong');
     return g.backdrop();
   });
   const NS = 'http://www.w3.org/2000/svg';
@@ -296,6 +296,15 @@ export async function s8(g) {
     draw();
     return { el, close, reset, show: () => { el.style.display = ''; reset(true); } };
   })();
+  // Every grip tried, side by side (Draft 13): too loose | holds | too tight, filled in as the student tests.
+  const gripCells = ['TOO LOOSE', 'HOLDS', 'TOO TIGHT'].map((t, i) => h('div', { class: `grip-cell c${i}` }, h('b', {}, t), h('span', {}, '—')));
+  const gripRes = h('div', { class: 'grip-res', style: 'display:none' }, gripCells);
+  const gripMark = (r, a) => {
+    const i = r === 'slip' ? 0 : r === 'hold' ? 1 : 2;
+    gripCells[i].lastChild.textContent = `${a}°: ${['slips out', 'holds her ✓', 'squeezes'][i]}`;
+    gripCells[i].classList.add('got');
+    gsap.fromTo(gripCells[i], { scale: 1.08 }, { scale: 1, duration: 0.4, ease: 'back.out(2)' });
+  };
   const angleLbl = h('div', { class: 'mono', style: 'font-size:26px;text-align:center' }, '0°');
   // The signal idea in degrees only (review #17): each signal names an angle; the motor turns there and holds.
   const mini = (deg) => { const d = document.createElement('div'); const a = (180 - deg) * Math.PI / 180, x = 40 + 30 * Math.cos(a), y = 40 - 30 * Math.sin(a);
@@ -308,7 +317,7 @@ export async function s8(g) {
   const task = h('div', { style: 'font-size:19px;line-height:1.5;background:#FFF1C9;border-left:6px solid #FFC83D;border-radius:10px;padding:10px 14px' });
   const dialNote = h('div', { style: 'text-align:center;font:800 18px Nunito;color:#c2410c;min-height:26px' }, '');
   const panel = h('div', { class: 'card', style: 'width:1080px;max-width:none;display:grid;grid-template-columns:480px minmax(0,1fr);gap:24px;align-items:start' },
-    h('div', {}, dial, angleLbl, dialNote),
+    h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, dial, angleLbl, dialNote, gripRes),   // results under the dial: the card keeps its height (the tray sits just below it)
     h('div', { style: 'display:flex;flex-direction:column;gap:14px' }, sigPic, task, grip.el));
   [sigPic, task].forEach((e) => (e.style.visibility = 'hidden'));
   const reveal = (...els) => els.forEach((e) => { e.style.visibility = ''; gsap.fromTo(e, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45 }); });
@@ -359,16 +368,17 @@ export async function s8(g) {
   gsap.to(halo, { attr: { opacity: 0.6 }, duration: 0.4, yoyo: true, repeat: 3 });
   audio.good(); gl8.tick(0);
   ev.event('servo_angle_set', { joint: 'base', angle: 0, attempts: bTries });
-  ui.addLog('S8 · base', 'Turned to 0°: facing Anaya. The servo holds it there.', 'ok');
+  ui.addLog('S8 · base', 'Turned to 0°: facing Anaya. The servo holds it there.', 'ok', false);   // no peek: the card fills the width
   await ui.say('Meera', '0° points the arm straight at her, and the motor holds it there.', { focus: dial });
 
   // 2 · Gripper: find the safe close yourself.
   mode = 'gripper';
   angle.set(0); angleLbl.textContent = '0°'; dialNote.textContent = 'Now the hand: its closing angle';
-  grip.show();
+  grip.show(); gripRes.style.display = '';
   task.innerHTML = '<b>2.</b> Close the <b>hand</b> on the doll. Not too loose, not too tight.';
   await ui.say('Vajrabahu', 'Now I close my hand around her. Not too loose, not too tight.', { focus: [grip.el, task] });
   ui.setTray(h('div', { class: 'panelbox' }, angle.el), closeBtn);
+  ui.tray.style.left = 'calc(50% + 270px)';   // under the doll, so the console leaves the result strip under the dial in view
   let gTries = 0;
   g.setHints([{ text: 'Too loose and it slips. Too tight and it squeezes. Try between.' }, { text: 'It slipped at 30° and squeezed at 60°. What is halfway?' }, { text: 'Watch: 45° holds it firmly.', show: async () => { angle.set(45); grip.previewAngle = 45; } }],
     async () => { angle.set(45); grip.previewAngle = 45; closeBtn.click(); });
@@ -377,18 +387,18 @@ export async function s8(g) {
     gTries++;
     const a = +angle.input.value;
     const r = await grip.close(a);
+    gripMark(r, a);
     if (r === 'hold') break;
     audio.soft();
-    ui.toast(r === 'slip' ? `Too loose at ${a}°: the doll slips out. Close a little more.` : `⚠ Too tight at ${a}°: it squeezes. Firm, not crushing.`, 2600);
     await wait(700); grip.reset(true);
     if (await g.fail()) { angle.set(45); }
   }
   audio.good(); gl8.tick(1);
   ev.event('servo_angle_set', { joint: 'gripper', angle: 45, attempts: gTries });
-  ui.addLog('S8 · gripper', 'Safe close found: 45° holds without squeezing.', 'ok');
+  ui.addLog('S8 · gripper', 'Safe close found: 45° holds without squeezing.', 'ok', false);
   await ui.say('Meera', '45° holds her firmly without hurting her.', { focus: grip.el });
   await wait(600);
-  ui.clearTray();
+  ui.clearTray(); ui.tray.style.left = '';
   await gsap.to(panel, { opacity: 0, duration: 0.4 }); panel.remove();
 }
 
@@ -638,7 +648,7 @@ async function mapStep(g, map) {
 
 export async function s9(g) {
   const { ui, ev, rig, stage, audio, A } = g;
-  await ui.transition(() => { g.clearSet(); ui.setMk('Mk3', '4 DOF · being wired'); return g.backdrop(); });
+  await ui.transition(() => { g.clearSet(); ui.setMk('Mk3', '4 degrees of freedom · being wired'); return g.backdrop(); });
   const steps = ['A · Chain', 'B · Wire', 'C · Map', 'D · Run'].map((t) => h('span', { class: 'chip', style: 'font-family:Nunito;font-weight:800;height:38px' }, t));
   const stepper = h('div', { style: 'position:absolute;left:40px;bottom:40px;display:flex;gap:6px' }, steps);
   ui.cardLayer.append(stepper);
@@ -704,7 +714,7 @@ export async function s9(g) {
 
   // D · the inhaler run (review #23, #25, #26): same story, practice first, keys on the joints, a live checklist.
   stepOn(3);
-  let inhM, marker;
+  let inhM, marker, anayaRun;
   await ui.transition(() => {
     g.lab({ blur: 3 });
     g.setPlate(A.s4_mandi || A.lab, { blur: 3, dim: 0.1 });
@@ -715,7 +725,7 @@ export async function s9(g) {
     const counter = block(5, d.y - 1.35, 4, 0x9a6b3e); counter.position.set(d.x + 0.6, (d.y - 1.35) / 2, 0);
     inhM = inhaler(); inhM.scale.setScalar(1.3); inhM.position.set(p.x, p.y + 0.05, 0);
     g.set.add(shelf, counter, inhM);
-    if (A.anaya_34) g.addCard(A.anaya_34, { h: 7.5, aspect: 259 / 720, x: d.x + 2.3, y: d.y - 1.35, z: -1 });
+    if (A.anaya_34) anayaRun = g.addCard(A.anaya_34, { h: 7.5, aspect: 259 / 720, x: d.x + 2.3, y: d.y - 1.35, z: -1 });
     stage.cut({ pos: [-24, 22, 58], look: [7, 6, 0], fov: 30 });
   });
   const inhMat = inhM.children[0].material;
@@ -727,6 +737,18 @@ export async function s9(g) {
   ghost.setMode('mk4', 8); ghost.root.visible = false; ghost.root.renderOrder = 2;
   g.set.add(ghost.root);
   let lastRun = null, cur = [], ghostTag = null;
+  // Draft 14 · wordless: before any instruction, Anaya, still wheezing, and the inhaler out of her reach.
+  breathe(g, anayaRun, 'wheeze');
+  if (!stage.reduced && anayaRun) {
+    const dA = rig.planeToWorld(DROP.x, DROP.y);
+    quiet(g, true);
+    audio.cue('wheeze', { gain: 0.7 });
+    await g.closeOn(new THREE.Vector3(dA.x + 2.3, dA.y + 3.6, -1), 20, 1.1);
+    await wait(1300);
+    await g.closeOn(inhM.position.clone().add(new THREE.Vector3(0, 1, 0)), 22, 1.0);
+    await wait(500);
+    quiet(g, false);
+  }
   g.measure({ cx: 8, cy: 8, span: 30 }, 1.6);
   const pickPin = ui.pin('inhaler · 12 cm', () => rig.planeToWorld(PICK.x, PICK.y + 2.6));
   const dropPin = ui.pin('Anaya’s hands · 16 cm', () => rig.planeToWorld(DROP.x, DROP.y + 3.2));
@@ -884,6 +906,15 @@ export async function s9(g) {
     gsap.globalTimeline.timeScale(1);
     rig.sparks(d.clone().add(new THREE.Vector3(0, 1, 0)), { color: 0x5fe0cf });
     audio.good(); audio.crowd();
+    // Draft 14 · wordless: the inhaler in her hands, she breathes again; a moment before anyone speaks.
+    breathe(g, anayaRun, 'calm');
+    if (!stage.reduced && anayaRun) {
+      quiet(g, true);
+      await g.closeOn(new THREE.Vector3(d.x + 2.3, d.y + 3.4, -1), 18, 1.2);
+      audio.chime && audio.chime(0.3);
+      await wait(1900);
+      quiet(g, false);
+    }
     ui.toast(clockOn ? `In her hands in ${secs} s${gentle ? ' · gently' : ''}` : `In her hands${gentle ? ' · gently' : ''}`, 3000);
     if (gentle) ev.event('gentle_drop');
     await wait(1400);
@@ -896,9 +927,8 @@ export async function s9(g) {
   dropPin.set('✓ in her hands', 'ok');
   ui.clearTray(); stepper.remove();
   await g.ceremony('hand');
-  rig.sweep();
   await ui.levelUp('Mk4');
-  ui.setMk('Mk4', '4 DOF · controlled');
+  ui.setMk('Mk4', '4 degrees of freedom · controlled');
   // Vajrabahu flexes the full-size arm.
   const s = await ui.panels([{ layers: [{ img: A.lab, depth: 0.2 }, ...(A.sheet_vajra_flex ? [{ sprite: A.sheet_vajra_flex, aspect: SHEET_ASPECT.vajra_flex, height: 560, depth: 0.9, anim: 'rise', style: 'left:calc(50% - 160px);bottom:12%' }] : A.vajra_mk4 ? [{ img: A.vajra_mk4, depth: 0.9, anim: 'rise' }] : [])], who: 'Vajrabahu', line: 'It listens now. To you, and to me.', cam: { from: 1.08, to: 1.0 }, ms: 4200 }], { skipFrom: 9 });
   await s.hide();

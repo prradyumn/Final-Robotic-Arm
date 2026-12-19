@@ -500,7 +500,7 @@ export class World {
     if (this.skyline) this.skyline.material.color.setScalar(1 - 0.45 * k);
     const f = this.stage.scene.fog; if (f && this.active) lerp3(f.color, S.fog[0], S.fog[1], S.fog[2], k);
     // rain thins from 0.5 and has stopped by 0.75
-    const amt = Math.max(0, Math.min(1, (0.75 - k) / 0.25));
+    const amt = this.dry ? 0 : Math.max(0, Math.min(1, (0.75 - k) / 0.25));   // dry: the rain stopped at Mk4
     this.rain.material.uniforms.amt.value = amt;
     this.rainStopped = amt <= 0;
     if (this.rainStopped) this.rain.visible = false;

@@ -284,7 +284,9 @@ export function heroBeat(g, { robot = null, vajra = null, caption = () => {} } =
   tl.call(() => { stomp(1); blowBulb(); }, null, 6.5);
   tl.call(() => caption(''), null, 7.6);
   tl.call(strike, null, 7.9);
-  tl.to({}, { duration: 0.01 }, 8.5);
+  // Dolly zoom on the reveal: Vajrabahu's street holds its size while Lohdaitya swells behind it.
+  tl.add(() => T(stage.vertigo(1.55, 2.2, 'sine.inOut')), 7.9);
+  tl.to({}, { duration: 0.01 }, 10.1);
 
   const restore = () => {
     live.forEach((t) => t.kill()); live.length = 0;

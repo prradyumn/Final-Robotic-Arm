@@ -78,6 +78,8 @@ export class Stage {
     this.dirty = true;
     this.live = 0; // continuous animations holding the loop open
     this.parallax = { x: 0, y: 0, on: false, amount: 2.2 };
+    // Lean: while a line is about a point in 3D, the camera eases a little toward it (on top of any shot).
+    this.leanK = 0; this.leanF = null; this._lp = new THREE.Vector3(); this._lt = new THREE.Vector3(); this._ld = new THREE.Vector3();
     this.minFrame = this.high ? 0 : 1000 / 30;
     this.last = 0;
     gsap.ticker.add(() => this.tick());
@@ -126,9 +128,23 @@ export class Stage {
     const px = (this.parallax.on ? this.parallax.x * this.parallax.amount : 0) + (Math.random() - 0.5) * sk;
     const py = (this.parallax.on ? -this.parallax.y * this.parallax.amount * 0.5 : 0) + (Math.random() - 0.5) * sk;
     c.position.x += px; c.position.y += py;
-    c.lookAt(this.target);
+    const lk = this.leanK, lt = this._lt.copy(this.target), ld = this._ld.set(0, 0, 0);
+    if (lk > 0.001 && this.leanF) {
+      const P = this.leanF(); if (P && P.isVector3) this._lp.copy(P);
+      ld.copy(this._lp).sub(c.position).multiplyScalar(0.1 * lk);   // a tenth of the way in
+      lt.lerp(this._lp, 0.32 * lk);                                   // and a third of the way round
+      c.position.add(ld);
+    }
+    c.lookAt(lt);
     if (this.composer) this.composer.render(); else this.renderer.render(this.scene, c);
+    c.position.sub(ld);
     c.position.x -= px; c.position.y -= py;
+  }
+  // Focus with the camera, not a blur: lean(fn) eases toward the point fn() returns; lean(null) eases back.
+  lean(fn, dur = 0.8) {
+    if (this.reduced) return;
+    if (fn) this.leanF = fn;
+    gsap.to(this, { leanK: fn ? 1 : 0, duration: fn ? dur : 0.35, ease: 'sine.inOut', overwrite: true, onUpdate: () => this.invalidate(), onComplete: () => { if (!fn) this.leanF = null; } });
   }
 
   // shot: { pos:[x,y,z], look:[x,y,z], fov }
@@ -141,8 +157,28 @@ export class Stage {
     if (s.fov) tl.to(c, { fov: s.fov, duration: dur, ease }, 0);
     return tl;
   }
+  // Dolly zoom ("vertigo"): the camera slides back across the ground (height kept) while the lens narrows, so
+  // everything at the look point keeps its size and whatever stands far behind it looms. k = new / old distance.
+  vertigo(k = 1.5, dur = 2, ease = 'sine.inOut') {
+    const c = this.camera, L = this.target.clone(), P0 = c.position.clone();
+    const flat = new THREE.Vector3(P0.x - L.x, 0, P0.z - L.z).normalize();
+    const D0 = P0.distanceTo(L), t0 = Math.tan(THREE.MathUtils.degToRad(c.fov / 2));
+    // horizontal slide m that makes the distance k·D0 (solve |P0 + m·flat − L| = k·D0)
+    const v = P0.clone().sub(L), bq = 2 * v.dot(flat), cq = v.lengthSq() - k * k * D0 * D0;
+    const m = (-bq + Math.sqrt(Math.max(0, bq * bq - 4 * cq))) / 2;
+    const st = { u: 0 };
+    return gsap.to(st, { u: 1, duration: this.reduced ? Math.min(dur, 0.4) : dur, ease, onUpdate: () => {
+      c.position.copy(P0).addScaledVector(flat, m * st.u);
+      c.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(t0 * D0 / c.position.distanceTo(L)));
+      c.updateProjectionMatrix(); this.invalidate();
+    } });
+  }
   cut(s) {
     const c = this.camera;
+    // a cut is final: a shot still easing (slow frames stretch it past its beat) must not drag the camera back
+    if (s.pos) gsap.killTweensOf(c.position);
+    if (s.look) gsap.killTweensOf(this.target);
+    if (s.fov) gsap.killTweensOf(c, 'fov');
     if (s.pos) c.position.set(...s.pos);
     if (s.look) this.target.set(...s.look);
     if (s.fov) { c.fov = s.fov; c.updateProjectionMatrix(); }

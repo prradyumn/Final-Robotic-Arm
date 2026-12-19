@@ -27,7 +27,8 @@ export class Loh3D {
     this.root = root;
     root.scale.setScalar(LOH_SCALE);
     this.group.add(root);
-    this.u = { rim: { value: new THREE.Color(1.0, 0.22, 0.12) }, rimK: { value: 0.6 }, hot: { value: 0 }, fogScale: { value: fogScale } };
+    this.u = { rim: { value: new THREE.Color(1.0, 0.22, 0.12) }, rimK: { value: 0.6 }, hot: { value: 0 }, fogScale: { value: fogScale },
+      sweep: { value: -1e5 }, pow: { value: 0 }, band: { value: 120 } };   // power-up: red lines burn up to world height `sweep`
     root.traverse((o) => {
       if (!o.isMesh) return;
       o.frustumCulled = false;      // skinned bounds don't follow the pose
@@ -60,11 +61,19 @@ export class Loh3D {
     this.pose('idle', 0);
   }
   patch(sh) {
-    Object.assign(sh.uniforms, { uRim: this.u.rim, uRimK: this.u.rimK, uHot: this.u.hot, uFogScale: this.u.fogScale });
-    sh.fragmentShader = 'uniform vec3 uRim; uniform float uRimK; uniform float uHot; uniform float uFogScale;\n' + sh.fragmentShader
+    Object.assign(sh.uniforms, { uRim: this.u.rim, uRimK: this.u.rimK, uHot: this.u.hot, uFogScale: this.u.fogScale, uSweep: this.u.sweep, uPow: this.u.pow, uBand: this.u.band });
+    sh.vertexShader = 'varying float vLohY;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vLohY = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'uniform vec3 uRim; uniform float uRimK; uniform float uHot; uniform float uFogScale; uniform float uSweep; uniform float uPow; uniform float uBand; varying float vLohY;\n' + sh.fragmentShader
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         { float fr = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 4.0);
-          totalEmissiveRadiance += uRim * fr * uRimK + vec3(1.0, 0.42, 0.16) * uHot * (0.05 + 1.4 * fr); }`)
+          totalEmissiveRadiance += uRim * fr * uRimK + vec3(1.0, 0.42, 0.16) * uHot * (0.05 + 1.4 * fr);
+          if (uPow > 0.0) {   // power-up: a hot front climbing the body, circuit bands and charged edges below it
+            float d = (vLohY - uSweep) / uBand;
+            float front = exp(-d * d);
+            float below = 1.0 - smoothstep(-0.2, 0.2, d);
+            float lines = smoothstep(0.975, 1.0, abs(sin(vLohY * 0.045)));
+            totalEmissiveRadiance += vec3(1.0, 0.07, 0.03) * uPow * (front * 1.8 + below * (lines * 1.1 + fr * 0.55));
+          } }`)
       .replace('#include <fog_fragment>', `#ifdef USE_FOG
         { float fd = vFogDepth * uFogScale;
         #ifdef FOG_EXP2

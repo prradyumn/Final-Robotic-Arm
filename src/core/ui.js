@@ -17,6 +17,7 @@ const ICON = {
   bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFC83D" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>',
   speak: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFF8EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
   music: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFF8EC" stroke-width="2" stroke-linecap="round"><path d="M9 18V6l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFF8EC" stroke-width="2.4" stroke-linecap="round"><path d="M5 7h14M5 12h14M5 17h14"/></svg>',
   steps: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FFC83D" stroke-width="2"><path d="M7 4c2 0 3 2 3 5s-1 4-3 4-3-1-3-4 1-5 3-5z"/><path d="M17 9c2 0 3 2 3 5s-1 4-3 4-3-1-3-4 1-5 3-5z"/></svg>',
 };
 
@@ -42,6 +43,17 @@ export class UI {
     this.overlay.append(this.spotEl, this.say_, this.tray, this.goalEl, this.cardLayer, this.log, this.hintBox, this.toast_, this.story, this.levelup, this.wipe, this.hud);
     this.pinned = [];
     addEventListener('pointerdown', (e) => { this.lastTap = { x: e.clientX, y: e.clientY }; }, true);
+    // Idle: the goal tucks itself away while the student is busy and comes back when they stop.
+    this.lastInput = performance.now();
+    const busy = () => { this.lastInput = performance.now(); if (this._goalIdle) { this._goalIdle = false; this.goalPeek(1200); } };
+    addEventListener('pointerdown', busy, true); addEventListener('keydown', busy, true);
+    setInterval(() => {
+      const g = this.goalEl;
+      // listening to a line (or a beat with the chrome away) is not being stuck: the 7 s count starts after it
+      if (!this.say_.classList.contains('hidden') || document.querySelector('#app.quiet')) { this.lastInput = performance.now(); return; }
+      if (!g || g.classList.contains('hidden') || !g.classList.contains('mini')) return;
+      if (performance.now() - this.lastInput > 7000) { this._goalIdle = true; clearTimeout(this._goalT); g.classList.remove('mini'); gsap.fromTo(g, { y: -4 }, { y: 0, duration: 0.4, ease: 'back.out(3)' }); }
+    }, 1000);
   }
 
   buildHud() {
@@ -67,19 +79,38 @@ export class UI {
     this.missionBtn.onclick = () => { this.audio.click(); this.missionCard(); };
     this.missionBtn.style.display = 'none';   // shown once the mission has been given (end of S1)
     const steps = h('span'); steps.innerHTML = ICON.steps;
+    // Draft 14 · a quieter HUD: Hint stays in reach; Mission, Log, Read again and Sound live in one menu.
+    this.readBtn.innerHTML = `${ICON.speak}<span>Read again</span>`;
+    this.soundBtn.innerHTML = `${ICON.music}<span>Sound</span>`;
+    this.menuBtn = h('button', { class: 'pill', 'aria-label': 'Menu', 'aria-haspopup': 'true', 'aria-expanded': 'false', title: 'Menu' });
+    this.menuBtn.innerHTML = ICON.menu;
+    this.menu = h('div', { class: 'hudmenu hidden', role: 'menu' }, this.missionBtn, this.logBtn, this.readBtn, this.soundBtn);
+    const shut = () => { this.menu.classList.add('hidden'); this.menuBtn.setAttribute('aria-expanded', 'false'); };
+    this.menuBtn.onclick = (e) => { e.stopPropagation(); const open = this.menu.classList.toggle('hidden'); this.menuBtn.setAttribute('aria-expanded', String(!open)); };
+    this.menu.addEventListener('click', () => setTimeout(shut, 120));
+    addEventListener('pointerdown', (e) => { if (!this.menu.contains(e.target) && e.target !== this.menuBtn && !this.menuBtn.contains(e.target)) shut(); }, true);
+    // The threat is a small chip (eye + km); it opens into the full gauge when he stomps closer, or on hover.
+    this.dist = h('div', { class: 'dist mini' }, steps, h('span', { class: 'lbl' }, 'LOHDAITYA'), h('div', { class: 'bar' }, this.barFill), this.kmText);
+    this.dist.addEventListener('pointerenter', () => this.peekThreat(2500));
     this.hud.append(
       (this.mkBox = h('div', { class: 'mk' }, this.mkHex, h('div', { class: 'mktxt' }, this.mkName, this.mkSub))),
-      h('div', { class: 'dist' }, steps, h('span', { class: 'lbl' }, 'LOHDAITYA'), h('div', { class: 'bar' }, this.barFill), this.kmText),
-      h('div', { class: 'hudbtns' }, this.missionBtn, this.hintBtn, this.logBtn, this.readBtn, this.soundBtn),
+      this.dist,
+      h('div', { class: 'hudbtns' }, this.hintBtn, h('div', { class: 'menuwrap' }, this.menuBtn, this.menu)),
     );
   }
-  showHud(on = true) { this.hud.classList.toggle('hidden', !on); }
+  peekThreat(ms = 4000) {
+    if (!this.dist) return;
+    this.dist.classList.remove('mini'); clearTimeout(this._distT);
+    this._distT = setTimeout(() => { if (!this.dist.classList.contains('near')) this.dist.classList.add('mini'); }, ms);
+  }
+  showHud(on = true) { const was = this.hud.classList.contains('hidden'); this.hud.classList.toggle('hidden', !on); if (on && was) this.peekThreat(3500); }
   setMk(mk, sub) {
     this.audio.music({ Rig: 1, Mk1: 1, Mk2: 2, Mk3: 3, Mk4: 4 }[mk] || 0);   // the score grows with the arm
     if (mk && /^Mk\d/.test(mk)) this._mkNow = mk;
     this.mkHex.textContent = mk === 'Rig' ? 'Model' : mk || '—';   // the bench model arm (internally 'Rig')
     this.mkHex.classList.toggle('none', !mk); this.mkHex.classList.toggle('long', mk === 'Rig');
     if (sub) this.mkSub.textContent = sub;
+    if (this.onMk) this.onMk(mk);   // the arm wears its own Mk stamp (game.js)
     if (mk && mk !== this._mk) {
       gsap.fromTo(this.mkHex, { scale: 1.6, rotate: -20 }, { scale: 1, rotate: 0, duration: 0.6, ease: 'back.out(2)' });
       // The name and stats only show when the arm changes; the rest of the time, just the hex.
@@ -89,11 +120,14 @@ export class UI {
   }
   setDistance(km, start = 30) {
     this.kmText.textContent = `${km.toFixed(1)} km`;
+    if (this.dist) { const near = km < 5; this.dist.classList.toggle('near', near); if (near) this.dist.classList.remove('mini'); }
+    if (this.onKm) this.onKm(km);
     this.barFill.style.width = `${Math.max(0, Math.min(1, km / start)) * 100}%`;
   }
   // The distance bar flinches when Lohdaitya stomps.
   hudHit() {
     const bar = this.barFill.parentElement;
+    this.peekThreat(4000);
     bar.classList.add('hit'); clearTimeout(this._hit); this._hit = setTimeout(() => bar.classList.remove('hit'), 700);
     gsap.fromTo(this.hud, { y: 0 }, { y: 3, duration: 0.05, yoyo: true, repeat: 7, clearProps: 'y' });
   }
@@ -141,10 +175,13 @@ export class UI {
     const ms = Math.max(1800, text.split(' ').length * 330 + 900);
     if (this.onSay) this.onSay(who, ms);
     // Once read, the line fades away so it doesn't sit on screen; the goal card carries what to do.
-    if (!hold) setTimeout(() => { if (this._sayTok === tok) { this.spot(null); gsap.to(this.say_, { opacity: 0, duration: 0.5, onComplete: () => { if (this._sayTok === tok) this.say_.classList.add('hidden'); } }); } }, ms + 2600);
-    if (!wait) return Promise.resolve();
+    // The spotlight is for listening: it lifts once the line has been heard (or tapped past), and spot()
+    // also lifts it the moment the student touches anything. Nothing they need stays soft.
+    const lift = () => { if (this._sayTok === tok) this.spot(null); };
+    if (!hold) setTimeout(() => { if (this._sayTok === tok) { gsap.to(this.say_, { opacity: 0, duration: 0.5, onComplete: () => { if (this._sayTok === tok) this.say_.classList.add('hidden'); } }); } }, ms + 2600);
+    if (!wait) { setTimeout(() => this.speech.whenDone().then(lift), ms); return Promise.resolve(); }
     return new Promise((res) => {
-      const done = () => { clearTimeout(t); this.say_.removeEventListener('click', done); res(); };
+      const done = () => { clearTimeout(t); this.say_.removeEventListener('click', done); lift(); res(); };
       const t = setTimeout(() => this.speech.whenDone().then(done), ms);   // a voiced line is never cut off
       this.say_.addEventListener('click', done);
     });
@@ -273,17 +310,32 @@ export class UI {
   // While something is explained, only the part being talked about stays sharp; the rest of the screen
   // blurs a little and dims (dims only on the low tier: no backdrop blur there). focus is an element, a
   // function giving a 3D point (projected each frame), {x, y, r} in overlay px, or a list of up to three.
+  // The robot is never softened: spotKeep (set by the game) adds the whole arm's outline as one more hole.
   spot(focus, { pad = 16, r = 80 } = {}) {
     const el = this.spotEl;
     if (this._spotTick) { gsap.ticker.remove(this._spotTick); this._spotTick = null; }
-    if (!focus) { el.classList.remove('on'); return; }
+    if (this._spotOff) { removeEventListener('pointerdown', this._spotOff, true); removeEventListener('keydown', this._spotOff, true); this._spotOff = null; }
+    if (!focus) { el.classList.remove('on'); if (this.lean) this.lean(null); return; }
+    // The student is acting (a tap, a drag, a key): the spotlight steps aside at once.
+    this._spotOff = () => this.spot(null);
+    addEventListener('pointerdown', this._spotOff, true); addEventListener('keydown', this._spotOff, true);
+    const raw = (Array.isArray(focus) ? focus : [focus]).slice(0, 3);
+    // Draft 14 · only points in the scene: the camera leans toward them, no dimming at all.
+    if (this.lean && !raw.some((f) => f && f.nodeType)) {
+      const pts = raw.map((f) => (typeof f === 'function' ? f : () => f));
+      const c = { x: 0, y: 0, z: 0 };
+      this.lean(() => { let n = 0; c.x = c.y = c.z = 0; for (const f of pts) { const v = f(); if (v && v.isVector3) { c.x += v.x; c.y += v.y; c.z += v.z; n++; } } return n ? this._leanV.set(c.x / n, c.y / n, c.z / n) : null; });
+      el.classList.remove('on');
+      return;
+    }
+    if (this.lean) this.lean(null);
     const o = this.overlay;
     const box = (n) => { const b = n.getBoundingClientRect(), q = o.getBoundingClientRect(), k = o.offsetWidth / (q.width || 1); return { l: (b.left - q.left) * k, t: (b.top - q.top) * k, r: (b.right - q.left) * k, b: (b.bottom - q.top) * k }; };
-    const list = (Array.isArray(focus) ? focus : [focus]).slice(0, 3);
+    const list = [...(Array.isArray(focus) ? focus : [focus]).slice(0, 3), ...(this.spotKeep || [])];
     const hole = (f) => {
       let q = null;
       if (f && f.nodeType) { if (!f.isConnected || !f.getClientRects().length || f.closest('.hidden')) return null; /* getClientRects: works for SVG too (no offsetParent) */ const b = box(f); q = { l: b.l - pad, t: b.t - pad, r: b.r + pad, b: b.b + pad }; }
-      else if (typeof f === 'function') { const v = f(); if (!v) return null; const s = v.isVector3 ? this.toScreen(v) : v; const rr = s.r || r; q = { l: s.x - rr, t: s.y - rr, r: s.x + rr, b: s.y + rr }; }
+      else if (typeof f === 'function') { const v = f(); if (!v) return null; if (v.l != null) q = v; else { const s = v.isVector3 ? this.toScreen(v) : v; const rr = s.r || r; q = { l: s.x - rr, t: s.y - rr, r: s.x + rr, b: s.y + rr }; } }
       else if (f && f.x != null) { const rr = f.r || r; q = { l: f.x - rr, t: f.y - rr, r: f.x + rr, b: f.y + rr }; }
       if (!q) return null;
       // The ellipse that holds the box, with a soft edge.
@@ -303,7 +355,7 @@ export class UI {
   toast(text, ms = 2600) {
     this.toast_.textContent = text;
     this.toast_.classList.remove('hidden');
-    gsap.fromTo(this.toast_, { y: -12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3 });
+    this.enter(this.toast_);
     clearTimeout(this._toast);
     this._toast = setTimeout(() => gsap.to(this.toast_, { opacity: 0, duration: 0.3, onComplete: () => this.toast_.classList.add('hidden') }), ms);
   }
@@ -411,7 +463,9 @@ export class UI {
     this.goalEl.append(gk, h('div', { class: 'gt' }, title));
     if (items.length) this.goalEl.append(h('ol', {}, items));
     this.goalEl.classList.remove('hidden');
-    gsap.fromTo(this.goalEl, { x: 24, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: 'power3.out' });
+    this.goalEl.classList.toggle('steps', items.length > 0);
+    this.enter(this.goalEl);
+    this.goalPeek(4500);
     const mark = (i, on = true) => {
       const li = items[i];
       if (li && li.classList.contains('done') !== on) { li.classList.toggle('done', on); if (on) gsap.fromTo(li, { x: -6 }, { x: 0, duration: 0.35, ease: 'back.out(3)' }); }
@@ -419,11 +473,20 @@ export class UI {
       items.forEach((x) => x.classList.toggle('now', x === next));
       // Only the current step shows; the label says where you are.
       gk.textContent = items.length > 1 ? (next ? `STEP ${items.indexOf(next) + 1}/${items.length}` : 'DONE') : 'GOAL';
-      if (on && i >= 0 && next) gsap.fromTo(next, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35 });
+      if (on && i >= 0 && next) { gsap.fromTo(next, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35 }); this.goalPeek(3500); }
     };
     mark(-1);
     return { mark, tick: (i) => mark(i, true), title: (t) => { this.goalEl.querySelector('.gt').textContent = t; } };
   }
+  // The goal opens in full (title + current step) for a moment, then tucks into its tag and step.
+  goalPeek(ms = 4000) {
+    const g = this.goalEl; if (!g) return;
+    g.classList.remove('mini'); clearTimeout(this._goalT);
+    this._goalT = setTimeout(() => { if (!this._goalIdle) g.classList.add('mini'); }, ms);
+  }
+  // One way in, one way out, for every panel (Draft 14 motion grammar).
+  enter(el, { y = 10, dur = 0.35 } = {}) { return gsap.fromTo(el, { y, opacity: 0 }, { y: 0, opacity: 1, duration: dur, ease: 'power3.out', clearProps: 'transform' }); }
+  leave(el, { dur = 0.25 } = {}) { return gsap.to(el, { opacity: 0, y: -6, duration: dur, ease: 'power2.in' }); }
   // A spinning target ring pinned to a point in the 3D scene (not clickable).
   marker(getWorld) {
     const el = h('div', { class: 'target' });

@@ -24,8 +24,8 @@
 "meera_s3_base",
 "Dr Meera",
 "clear teacher",
-"The base turns left and right. One movement. One DOF.",
-"The base turns left and right. One movement. One D-O-F."
+"The base turns left and right. One movement. One degree of freedom.",
+"The base turns left and right. One movement. One degree of freedom."
 ],
 [
 "meera_s3_tap",
@@ -374,15 +374,15 @@
 "meera_s3_dof",
 "Dr Meera",
 "clear teacher",
-"One way a joint can move on its own is one degree of freedom. One DOF.",
-"One way a joint can move on its own is one degree of freedom. One D-O-F."
+"One way a joint can move on its own is one degree of freedom.",
+"One way a joint can move on its own is one degree of freedom."
 ],
 [
 "meera_s3_shoulder",
 "Dr Meera",
 "clear teacher",
-"Your shoulder is one joint that moves three ways. So it has three DOF.",
-"Your shoulder is one joint that moves three ways. So it has three D-O-F."
+"Your shoulder is one joint that moves three ways. So it has three degrees of freedom.",
+"Your shoulder is one joint that moves three ways. So it has three degrees of freedom."
 ],
 [
 "meera_s3_seven",

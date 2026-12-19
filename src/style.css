@@ -580,6 +580,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 #spot.on { opacity: 1; }
 .lowfx #spot { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8,10,24,.42); }
 #say, #hud, #toast, #hint, .namecard { z-index: 10; }
+#tray { z-index: 8; }   /* the controls sit level with the spotlight and after it in the DOM: never softened, never look disabled */
 @media (prefers-reduced-motion: reduce) { #spot { transition: none; } }
 .mk .hex.long { font-size: 11px; letter-spacing: 0; }
 /* Draft 12 · twin cards top-left under the HUD; the dialogue docks bottom-left while one is up. */
@@ -629,3 +630,155 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .pin.keypin { background: #23284A; color: #FFF8EC; font: 800 14px 'Nunito'; border: 2px solid #FFC83D; } .pin.keypin::after { border-top-color: #FFC83D; }
 .pin.keypin.hot { background: #FFC83D; color: #23284A; transform: translate(-50%, -120%) scale(1.15); }
 .target.hot { border-color: #3ddc84 !important; box-shadow: 0 0 18px #3ddc84; }
+
+/* ---- Draft 13: robot ⟷ you, one layout everywhere (twin.js twinLayout) ----
+   Robot circle on the left (the main camera aimed into a hole in a dimming mask), your arm in the lens on the
+   right at the same size and height, a table under both that reads across, one row of controls under that. */
+.twin-mask { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: rgba(7,9,22,.8);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; transition: opacity .45s ease; }
+.twin-mask.on { opacity: 1; }
+.lowfx .twin-mask { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(7,9,22,.86); }
+.twin-win { position: absolute; z-index: 5; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 5px var(--ink), 0 0 0 10px #F0644A, 9px 11px 0 10px rgba(8,9,18,.85), inset 0 0 46px rgba(0,0,0,.6); }
+.twin-ring { position: absolute; inset: -20px; border-radius: 50%; border: 2px dashed rgba(255,150,120,.45); animation: lensSpin 60s linear infinite reverse; }
+.twin-who, .lens.twin .lens-title { position: absolute; left: 50%; top: auto; bottom: -18px; transform: translateX(-50%); white-space: nowrap;
+  font: 700 14px 'Chakra'; letter-spacing: .14em; padding: 4px 14px; border: 3px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); z-index: 2; color: var(--navy); }
+.twin-who { background: #F0644A; }
+.lens.twin .lens-title { background: #1FA898; }
+.lens.twin.inset .lens-title { bottom: -14px; font-size: 12px; padding: 2px 10px; }
+.twin-tags { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+.twin-tag, .lens.twin .lens-tag { position: absolute; transform: translate(-50%, -135%); white-space: nowrap; background: rgba(9,14,28,.92); color: #dff8ff;
+  border: 2px solid #7fe8ff; border-radius: 8px; padding: 3px 10px; font: 800 15px 'Nunito'; box-shadow: 2px 2px 0 rgba(0,0,0,.6); }
+.twin-tag.low, .lens.twin .lens-tag.low { transform: translate(-50%, 40%); }
+.twin-tag.ok, .lens.twin .lens-tag.ok, .twin-tag.dist, .lens.twin .lens-tag.dist { border-color: var(--sun); color: #fff1c2; }
+.twin-tag.warn, .lens.twin .lens-tag.warn, .twin-tag.force, .lens.twin .lens-tag.force { border-color: var(--coral); color: #ffd9cf; }
+.twin-tag.good, .lens.twin .lens-tag.good { border-color: #1FA898; color: #c9fff6; }
+.twin-tag.pivot, .lens.twin .lens-tag.pivot { border-color: #7fe8ff; color: #dff8ff; }
+.twin-dot { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #7fe8ff; box-shadow: 0 0 0 4px rgba(127,232,255,.35), 0 0 18px 6px rgba(127,232,255,.7); }
+.twin-dot.stop { background: var(--coral); box-shadow: 0 0 0 4px rgba(240,100,74,.35), 0 0 18px 6px rgba(240,100,74,.7); }
+.twin-foot { position: absolute; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.twin-table { width: 100%; display: grid; grid-template-columns: 1fr 128px 1fr; background: #fff8ec; color: var(--navy); border: 3px solid var(--ink);
+  border-radius: 14px; box-shadow: 5px 5px 0 rgba(8,9,18,.8); padding: 4px 0; }
+.twin-table.solo { grid-template-columns: 128px 1fr; }
+.twin-table > div { padding: 6px 16px; font: 700 17px/1.3 'Nunito'; border-top: 1px dashed #d6cfbd; transition: background .3s; }
+.twin-table > .first { border-top: 0; }
+.twin-table > .r { text-align: right; }
+.twin-table > .k { font: 700 13px 'Chakra'; letter-spacing: .12em; color: #6b6f99; text-align: center; display: grid; place-items: center; padding: 6px 4px; }
+.twin-table > .h { font: 700 12px 'Chakra'; letter-spacing: .14em; padding-top: 2px; padding-bottom: 2px; }
+.twin-table > .h.r { color: #d4582a; } .twin-table > .h.y { color: #128a7c; }
+.twin-table b { font-weight: 800; background: #ffe9a8; padding: 0 4px; border-radius: 3px; }
+.twin-table .dim { color: #a3a6bf; }
+.twin-table > .on { background: #fff0c4; }
+.twin-table > .k.on { color: var(--navy); }
+.twin-ctl { display: flex; gap: 10px; align-items: center; justify-content: center; min-height: 46px; }
+.twin-ctl .chip { height: 46px; padding: 0 18px; font: 800 18px 'Nunito'; white-space: nowrap; }
+.twin-ctl .chip[disabled] { opacity: .45; cursor: default; }
+.twin-ctl .chip.next { background: var(--sun); color: #1d2030; animation: coach2 1.3s ease-in-out infinite; }
+.twin-ctl .chip.done { background: #1FA898; color: var(--navy); opacity: 1; }
+.twin-ctl .btn { margin: 0; }
+.twin-try { display: flex; gap: 10px; align-items: center; flex: 1; max-width: 640px; padding: 8px 14px; background: #23284A; color: #fff8ec; border-radius: 12px;
+  border: 3px solid var(--ink); font: 700 16px/1.3 'Nunito'; box-shadow: 4px 4px 0 rgba(8,9,18,.8); }
+.twin-try .tag { flex: none; background: var(--sun); color: var(--navy); }
+.twin-door { position: absolute; z-index: 7; width: 560px; background: #fff8ec; color: var(--navy); border: 3px solid var(--ink); border-radius: 14px;
+  box-shadow: 5px 5px 0 rgba(8,9,18,.8); padding: 18px 22px; text-align: center; }
+.twin-door h3 { margin: 0 0 6px; font: 700 16px 'Chakra'; letter-spacing: .12em; color: #c2410c; }
+.twin-door p { margin: 0 0 8px; font: 700 19px/1.4 'Nunito'; }
+.twin-door b { background: #ffe9a8; padding: 0 4px; border-radius: 3px; }
+/* S8: every grip tried, side by side */
+.grip-res { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.grip-cell { border: 2px dashed #c9c2b0; border-radius: 10px; padding: 6px 8px; text-align: center; background: #fffdf6; }
+.grip-cell b { display: block; font: 700 12px 'Chakra'; letter-spacing: .12em; color: #8a8ea8; }
+.grip-cell span { font: 800 16px 'Nunito'; color: #a3a6bf; }
+.grip-cell.got { border-style: solid; }
+.grip-cell.c0.got, .grip-cell.c2.got { border-color: var(--coral); background: #fff0ea; } .grip-cell.c0.got span, .grip-cell.c2.got span { color: #b8361c; }
+.grip-cell.c1.got { border-color: #1FA898; background: #e8fbf7; } .grip-cell.c1.got span { color: #0f7a6d; }
+/* S5: an idea's result stays under its card */
+.idea-res { display: block; font: 800 15px 'Nunito'; font-style: normal; margin-top: 4px; }
+.idea-res.bad { color: #b8361c; }
+.twin-tag.right, .lens.twin .lens-tag.right { transform: translate(0, -50%); }
+
+/* ---- Draft 13: suit-up (src/core/suitup.js) ---- */
+#app.suiting #hud, #app.suiting #goal, #app.suiting #pins, #app.suiting #tray, #app.suiting .gl-step { opacity: 0 !important; pointer-events: none; transition: opacity .3s; }
+.cine-bars { position: absolute; inset: 0; pointer-events: none; z-index: 9; }
+.cine-bars i { position: absolute; left: 0; right: 0; height: 0; background: #05060c; animation: cineBar .5s ease-out forwards; }
+.cine-bars i:first-child { top: 0; } .cine-bars i:last-child { bottom: 0; }
+@keyframes cineBar { to { height: 9%; } }
+.cine-flash { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, #fff7e0, rgba(255,200,61,.5) 40%, transparent 75%); opacity: 0; pointer-events: none; z-index: 9; mix-blend-mode: screen; }
+.cine-skip { position: absolute; right: 24px; bottom: calc(9% + 14px); z-index: 11; font: 700 15px 'Chakra'; letter-spacing: .08em; color: var(--cream); background: rgba(5,6,12,.55);
+  border: 1.5px solid rgba(255,248,236,.45); border-radius: 18px; padding: 7px 16px; cursor: pointer; }
+.cine-skip:hover { background: rgba(255,248,236,.18); }
+.bootup { position: absolute; right: 56px; top: calc(9% + 28px); z-index: 10; width: 290px; padding: 14px 16px; pointer-events: none;
+  background: linear-gradient(160deg, rgba(10,40,44,.82), rgba(6,16,24,.78)); border: 1.5px solid rgba(80,230,210,.7); border-radius: 6px;
+  box-shadow: 0 0 24px rgba(31,168,152,.35), inset 0 0 18px rgba(31,168,152,.18); color: #b8fff2; font: 600 15px 'Chakra'; letter-spacing: .06em; }
+.boot-head { font-size: 13px; color: #6fe6d4; letter-spacing: .14em; margin-bottom: 8px; }
+.boot-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.boot-row i { flex: 1; border-bottom: 1px dashed rgba(111,230,212,.4); }
+.boot-row b { color: #fff; font-weight: 700; }
+.boot-foot { margin-top: 10px; text-align: center; font: 700 20px 'Chakra'; color: #ffc83d; letter-spacing: .12em; text-shadow: 0 0 12px rgba(255,200,61,.6); }
+.bootup.red { left: 56px; right: auto; border-color: rgba(255,80,60,.8); color: #ffd0c8;
+  background: linear-gradient(160deg, rgba(60,8,8,.84), rgba(20,4,8,.8)); box-shadow: 0 0 26px rgba(240,60,40,.4), inset 0 0 18px rgba(240,60,40,.2); }
+.bootup.red .boot-head { color: #ff8a70; }
+.bootup.red .boot-row i { border-bottom-color: rgba(255,120,100,.45); }
+.bootup.red .boot-foot { color: #ff5a3a; text-shadow: 0 0 14px rgba(255,60,40,.7); }
+.cine-flash.red { background: radial-gradient(circle at 50% 45%, #fff0e0, rgba(255,60,30,.55) 40%, transparent 75%); }
+
+/* ---- Draft 14: words up top, hands at the bottom. Two looks only: STORY (cream comic panel, ink border, hard
+   shadow) for what people say and what happened; CONSOLE (dark gunmetal, sun accents) for what you operate. ---- */
+/* The dialogue is one caption strip under the HUD, centred (by margins: GSAP owns transform). */
+#say { left: 0; right: 0; top: 72px; margin-inline: auto; width: fit-content; min-width: 380px; max-width: 760px; align-items: center; transform-origin: 50% 0; }
+#say .face { width: 62px; height: 62px; border-radius: 50%; border: 3px solid var(--sun); box-shadow: 3px 3px 0 #0b0c18; position: relative; z-index: 1; flex: none; }
+#say > div:last-child { margin: 0 0 0 -16px; padding: 11px 22px 11px 30px; background: #fff8ec; border: 3px solid #1d2030; border-radius: 14px; box-shadow: 5px 5px 0 #0b0c18; }
+#say > div:last-child::before { display: none; }
+#say .who { top: -13px; left: 28px; }
+#say .txt { font: 700 19.5px/1.4 'Nunito'; }
+#overlay:has(> .twin-card) #say { top: 72px; bottom: auto; }
+/* While a line plays, the goal steps out of its slot (the strip has it); it comes back when the line fades. */
+#say:not(.hidden) ~ #goal { left: 0; right: 0; margin-inline: auto; visibility: hidden; }
+/* The goal tucks into its tag and the current step; it opens again when a step ticks or the student goes idle. */
+#goal.mini.steps .gt { display: none; }
+#goal.mini.steps ol { margin: 0; padding: 9px 18px 9px 8px; }
+#goal.mini { opacity: .94; }
+/* The HUD: the Mk level is stamped on the arm now; the threat is a centred chip that opens when he stomps. */
+#hud .mk { display: none; }
+#hud .dist { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); margin: 0; transition: border-color .3s, box-shadow .3s; }
+.dist .lbl { display: inline-block; max-width: 120px; overflow: hidden; white-space: nowrap; transition: max-width .4s ease, opacity .3s; }
+.dist .bar { transition: width .4s ease, opacity .3s, margin .4s; }
+.dist.mini .lbl { max-width: 0; opacity: 0; }
+.dist.mini .bar { width: 0; opacity: 0; margin: 0 -6px; }
+.dist.near { border-color: #ff5b3d; box-shadow: 0 0 0 2px rgba(255,91,61,.35), 0 0 18px rgba(255,91,61,.35); }
+.dist.near .km { color: #ff8a70; }
+.hudbtns { margin-left: auto; }
+.menuwrap { position: relative; }
+.hudmenu { position: absolute; right: 0; top: 50px; display: flex; flex-direction: column; gap: 6px; padding: 8px; min-width: 190px;
+  background: #1b1e33; border: 1px solid rgba(255,200,61,.35); border-radius: 14px; box-shadow: 0 14px 30px rgba(0,0,0,.5); }
+.hudmenu.hidden { display: none; }
+.hudmenu .pill { width: 100%; justify-content: flex-start; gap: 10px; }
+.hudmenu .pill .count { margin-left: auto; }
+/* The spotlight dims only (no blur): things in the scene get a camera lean instead (stage.lean). */
+#spot, .lowfx #spot { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(8,10,24,.36); }
+/* The controls sit in a console seat, like a panel bolted to the cart. */
+#tray:not(:empty) { padding: 10px 14px 12px; border-radius: 20px; background: linear-gradient(180deg, rgba(43,48,80,.9), rgba(22,24,42,.94));
+  border: 1px solid rgba(255,200,61,.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 30px rgba(0,0,0,.45); }
+/* Toasts are STORY panels (what just happened), centred by margins. */
+#toast { left: 0; right: 0; margin-inline: auto; width: fit-content; max-width: 520px; top: 160px; transform: none; background: #fff8ec; color: #1d2030;
+  border: 3px solid #1d2030; border-radius: 12px; box-shadow: 4px 4px 0 #0b0c18; font: 800 17px/1.35 'Nunito'; padding: 9px 16px; }
+/* Pins: one shape (ink border, hard shadow, Nunito); the colour still says what it means. */
+#pins .pin { font: 800 15px 'Nunito'; border: 2px solid #1d2030; border-radius: 8px; box-shadow: 2px 2px 0 #0b0c18; padding: 3px 10px; }
+#pins .pin::after { border-top-color: #1d2030; bottom: -8px; }
+#pins .pin.low::after { border-top-color: transparent; border-bottom-color: #1d2030; top: -8px; bottom: auto; }
+#pins .pin.legend { border-color: #ffc83d; box-shadow: none; }
+/* Draft 14 · wordless beats (src/core/beats.js): the chrome steps away; letterbox; the threat from below. */
+#app.quiet #hud, #app.quiet #goal, #app.quiet #tray, #app.quiet #pins, #app.quiet #toast, #app.quiet .twin-tags, #app.quiet #hint { opacity: 0 !important; pointer-events: none; transition: opacity .4s; }
+.beat-bars { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
+.beat-bars i { position: absolute; left: 0; right: 0; height: 9%; background: #000; }
+.beat-bars i:first-child { top: 0; transform-origin: 50% 0; } .beat-bars i:last-child { bottom: 0; transform-origin: 50% 100%; }
+.beat-wrap { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; background: #05060c; }
+.beat-plate { position: absolute; inset: 0; background-size: 150% auto; background-repeat: no-repeat; filter: saturate(.9) contrast(1.08); }
+.beat-eye { position: absolute; left: 42.5%; top: 27%; width: 360px; height: 360px; margin: -180px 0 0 -180px; border-radius: 50%; mix-blend-mode: screen;
+  background: radial-gradient(closest-side, rgba(255,90,60,.9), rgba(255,40,20,.35) 35%, rgba(255,0,0,0) 100%); }
+.beat-vaj { position: absolute; left: 70px; bottom: 0; height: 78%; z-index: 2; pointer-events: none; filter: drop-shadow(0 18px 30px rgba(0,0,0,.55)) brightness(.92); }
+.beat-sun { position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(ellipse at 84% 8%, rgba(255,214,150,.55), rgba(255,190,120,0) 60%), linear-gradient(112deg, rgba(0,0,0,0) 38%, rgba(255,205,130,.16) 52%, rgba(0,0,0,0) 66%); }
+.bookend { position: absolute; inset: 0; z-index: 26; overflow: hidden; background: #000; }
+.bookend > i { position: absolute; left: 0; right: 0; height: 9%; background: #000; z-index: 2; }
+.bookend > i:first-of-type { top: 0; } .bookend > i:last-of-type { bottom: 0; }

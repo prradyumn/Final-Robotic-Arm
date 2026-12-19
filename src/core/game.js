@@ -6,6 +6,8 @@ import { CONFIG, SCREENS } from '../config.js';
 import { contactShadow, card as makeCard } from './stage.js';
 import { h } from './ui.js';
 import { World } from './world.js';
+import { suitUp, loadShots } from './suitup.js';
+import { breath, rainTurn, stopBreathing, MEERA_EYE } from './beats.js';
 
 // Each district: its baked GLB and its glow positions (JSON from tools/world/lights_json.py), loaded on first entry.
 const asset = (f) => new URL(`../assets/${f}`, import.meta.url).href;
@@ -47,6 +49,10 @@ export class Game {
   constructor({ stage, rig, ui, audio, speech, ev, A }) {
     Object.assign(this, { stage, rig, ui, audio, speech, ev, A });
     ui.toScreen = (v) => stage.toScreen(v);   // the spotlight follows 3D points
+    ui.spotKeep = [() => this.armBox()];        // ...and never softens the robot arm
+    ui.lean = (fn) => stage.lean(fn); ui._leanV = new THREE.Vector3();   // points in the scene: the camera leans in
+    ui.onMk = (mk) => this.armStamp(mk);        // the Mk level is stamped on the arm's base, not in the HUD
+    gsap.ticker.add(() => this.stampTick());
     this.km = CONFIG.distance.startKm;
     this.clockOn = false; this.bounces = 0; this.hintsTotal = 0;
     this.plate = document.querySelector('#plate');
@@ -59,6 +65,7 @@ export class Game {
     stage.scene.add(rig.root);
     rig.root.visible = false;
     this.world = new World(stage, A);
+    loadShots();
     this.sprites = [];
     // Whoever is speaking animates: Meera's talk loop plays for the length of her line.
     // Vajrabahu (a single painting) talks through the sprite puppet; every speaker's portrait bobs with the voice.
@@ -170,9 +177,81 @@ export class Game {
     ng.putImageData(img, 0, 0);
     document.querySelector('#grain').style.background = `url(${n.toDataURL()})`;
   }
-  rain(on) { this.raining = on; if (this.weather) this.weather.classList.toggle('on', on); }
+  get dry() { return !!this.rainDone || (this.dayK || 0) >= 0.5; }   // the rain stopped at Mk4 (S9); S10 on is dry
+  rain(on) { if (on && this.dry) on = false; this.raining = on; if (this.weather) this.weather.classList.toggle('on', on); }
 
   // ---- the set -------------------------------------------------------------
+  // Draft 14 · a riveted plate on the front of the arm's base: the Mk level stencilled, and a little green LCD
+  // with the joint angles (redrawn at most 10 times a second, only when they change). One canvas, one draw.
+  armStamp(mk) {
+    const rig = this.rig;
+    if (!this._stamp) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 192;
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.2, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35, polygonOffset: true, polygonOffsetFactor: -2 });
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.375), mat);
+      mesh.renderOrder = 2;
+      rig.root.add(mesh);
+      this._stamp = { c, x: c.getContext('2d'), tex, mesh, mk: null, key: '' };
+    }
+    const S = this._stamp;
+    S.mk = mk && /^Mk\d|^Rig$/.test(mk) ? (mk === 'Rig' ? 'MODEL' : mk.toUpperCase().replace('MK', 'MK·')) : null;
+    S.key = '';
+    this.placeStamp();
+    this.stampTick(true);
+  }
+  placeStamp() {
+    const S = this._stamp, rig = this.rig; if (!S) return;
+    const base = rig.part && rig.part('base');
+    const box = new THREE.Box3();
+    if (base && base.visible) box.setFromObject(base); else box.setFromObject(rig.turntable);
+    if (box.isEmpty()) { S.mesh.visible = false; return; }
+    const lo = rig.root.worldToLocal(box.min.clone()), hi = rig.root.worldToLocal(box.max.clone());
+    const w = Math.min(4.2, Math.max(2.4, (hi.x - lo.x) * 0.5));
+    S.mesh.scale.set(w, w, 1);
+    S.mesh.position.set((lo.x + hi.x) / 2, Math.max(0.5, lo.y + Math.min(2.2, (hi.y - lo.y) * 0.45)), hi.z + 0.06);
+    S.mesh.visible = !!S.mk;
+  }
+  stampTick(force = false) {
+    const S = this._stamp; if (!S || !S.mk || !this.rig.root.visible) return;
+    const now = performance.now(); if (!force && now - (S.t || 0) < 100) return;
+    const a = this.rig.angles, key = `${S.mk}|${Math.round(a.base)}|${Math.round(a.shoulder)}|${Math.round(a.elbow)}|${Math.round(a.grip)}`;
+    if (key === S.key) return;
+    S.key = key; S.t = now;
+    if (force || this._stampLook !== this.rig.lookN) { this._stampLook = this.rig.lookN; this.placeStamp(); }
+    const x = S.x, W = 512, H = 192;
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = '#23284a'; x.beginPath(); x.roundRect(4, 4, W - 8, H - 8, 22); x.fill();
+    x.strokeStyle = '#ffc83d'; x.lineWidth = 6; x.stroke();
+    x.fillStyle = '#8d93b8'; [[24, 24], [W - 24, 24], [24, H - 24], [W - 24, H - 24]].forEach(([cx, cy]) => { x.beginPath(); x.arc(cx, cy, 7, 0, Math.PI * 2); x.fill(); });
+    x.fillStyle = '#ffc83d'; x.font = '700 76px Chakra, sans-serif'; x.textBaseline = 'middle'; x.fillText(S.mk, 44, 66);
+    x.fillStyle = '#0f2a22'; x.beginPath(); x.roundRect(40, 112, W - 80, 54, 8); x.fill();
+    x.fillStyle = '#6dffd9'; x.font = '500 34px Mono, monospace';
+    const f = (v) => `${Math.round(v)}°`;
+    x.fillText(this.rig.mode === 'mk1' ? `SH ${f(a.shoulder)}` : `B ${f(a.base)}  S ${f(a.shoulder)}  E ${f(a.elbow)}`, 56, 140);
+    S.tex.needsUpdate = true;
+    this.stage.invalidate();
+  }
+
+  // The arm's outline on screen (overlay px), for the spotlight: base, shoulder, elbow and tip, padded for the
+  // housings and the gripper. null when the arm is hidden or off screen.
+  armBox() {
+    const { rig, stage, ui } = this;
+    if (!rig.root.visible || !ui.overlay) return null;
+    const V = () => new THREE.Vector3();
+    const pts = [rig.root.getWorldPosition(V()), rig.shoulderWorld(), rig.elbow.getWorldPosition(V()), rig.tipWorld()];
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    for (const v of pts) {
+      if (v.clone().project(stage.camera).z > 1) continue;   // behind the camera
+      const s = stage.toScreen(v);
+      l = Math.min(l, s.x); r = Math.max(r, s.x); t = Math.min(t, s.y); b = Math.max(b, s.y);
+    }
+    const W = ui.overlay.offsetWidth, H = ui.overlay.offsetHeight;
+    if (!(r > 0 && b > 0 && l < W && t < H)) return null;
+    const k = Math.min(60, Math.max(22, (r - l + b - t) * 0.08));   // housings and fingers: bigger when the arm is close
+    return { l: l - k, t: t - k, r: r + k, b: b + k };
+  }
+
   setPlate(url, { blur = 0, dim = 0 } = {}) {
     if (url && this.inWorld) this.leaveWorld();
     // Outdoor monsoon scenes get rain; indoor ones stay dry.
@@ -199,7 +278,8 @@ export class Game {
     this.world.timeOfDay(k, dur);
     gsap.to('#dawn', { opacity: 0.55 * k, duration: Math.max(0.01, dur), ease: 'sine.inOut' });
     if (this.inWorld) this.dayLights(dur);
-    if (k >= 0.75) { this.audio.rain(false); if (this.raining) this.rain(false); }
+    if (this.world) this.world.dry = this.dry;
+    if (this.dry) { this.audio.rain(false); if (this.raining) this.rain(false); }
   }
   dayLights(dur = 0) {
     const k = this.dayK || 0, [hemi, key] = this.lights;
@@ -215,7 +295,7 @@ export class Game {
     this.meera();
     this.world.blur(3.2, 0);
     this.focus(true);
-    this.stage.cut({ pos: [90, 14, 430], look: [-40, -5, 18], fov: 36 });
+    this.stage.cut(MEERA_EYE);   // camera grammar: Meera at her eye level
   }
   // Two looks for the street: 'street' (the full night mandi) and 'lab' (the workbench moments: the district
   // dims so the lamp-lit arm on the bench is the brightest thing on screen). Screens set the haze themselves.
@@ -233,6 +313,13 @@ export class Game {
   }
   // Mk upgrade: punch in on the new part, fly it in and snap it on, then pull back out.
   async ceremony(part) {
+    if (!this.stage.reduced) {
+      await suitUp(this, part);       // Draft 13: the full suit-up (src/core/suitup.js)
+      this.armStamp({ elbow: 'Mk2', shoulder: 'Mk3', hand: 'Mk4' }[part]);   // the new level is on the arm in the hold
+      await breath(this, part);       // Draft 14: a silent hold on what you built, then the threat from below
+      if (part === 'hand') await rainTurn(this);   // Mk4: the rain stops
+      return;
+    }
     const { stage, rig } = this;
     const c = stage.camera, back = { pos: [c.position.x, c.position.y, c.position.z], look: [stage.target.x, stage.target.y, stage.target.z], fov: c.fov };
     rig.root.updateMatrixWorld(true);
@@ -242,6 +329,7 @@ export class Game {
     await new Promise((r) => setTimeout(r, 300));
     await rig.ceremony(part, this.audio);
     await stage.shot(back, 0.7, 'power2.inOut');
+    if (part === 'hand') await rainTurn(this);
   }
   // ---- the night world ---------------------------------------------------
   // A baked 3D district replaces the painted plate. The arm's real-time lights switch to the street's
@@ -332,6 +420,7 @@ export class Game {
   focus(on = true) { this.vign.classList.toggle('on', on); if (this.world && this.world.rain) { this.world.rain.visible = !on && !!this.inWorld && !this.world.rainStopped; this.stage.invalidate(); } }
   clearSet() {
     this.focus(false);
+    stopBreathing(this);
     this.set.clear();
     this.ui.clearPins();
     this.rig.clearGhosts();
