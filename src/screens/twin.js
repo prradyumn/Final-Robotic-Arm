@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { h } from '../core/ui.js';
-import { Lens, preloadArm } from '../core/human.js';
+import { Lens, preloadArm, unclash } from '../core/human.js';
 import { CONFIG, moment } from '../config.js';
 import { wait } from './common.js';
 
@@ -28,10 +28,19 @@ async function twinLayout(g, { robot = 'ROBOT', you = 'YOU', solo = false, inset
   if (!arm) return null;
   L.reset();
   const W = ui.overlay.offsetWidth || 1280, H = ui.overlay.offsetHeight || 720;
-  const S = size, gap = 60, cy = Math.round(H / 2 - 8);
+  let S = size;   // the circle size; focus() grows it for a result beat and puts it back
+  const gap = 60, cy = Math.round(H / 2 - 8);
   const R = solo || inset ? null : { cx: W / 2 - gap / 2 - S / 2, cy, size: S };
   const Y = inset ? { cx: inset.x + inset.size / 2, cy: inset.y + inset.size / 2, size: inset.size } : { cx: solo ? W / 2 : W / 2 + gap / 2 + S / 2, cy, size: S };
   L.el.classList.add('twin'); L.el.classList.toggle('inset', !!inset);
+  // A comparison shows two arms and nothing else (Draft 15): the story cut-outs and the screen rain step out
+  // of the robot circle, and the top goes quiet (no goal: the button below says what to do; the threat chip
+  // keeps only its eye). Not in the S10 inset: the fight keeps its HUD.
+  const app = document.getElementById('app');
+  const hiddenCards = inset ? [] : g.set.children.filter((o) => o.userData.card && o.visible);
+  hiddenCards.forEach((o) => (o.visible = false));
+  if (!inset) app.classList.add('twinning');
+  const unhide = () => { hiddenCards.forEach((o) => (o.visible = true)); hiddenCards.length = 0; app.classList.remove('twinning'); stage.invalidate(); };
   L.open({ x: Y.cx - Y.size / 2, y: Y.cy - Y.size / 2, size: Y.size, title: you });
 
   const made = [];
@@ -52,7 +61,7 @@ async function twinLayout(g, { robot = 'ROBOT', you = 'YOU', solo = false, inset
   const tagLayer = add(h('div', { class: 'twin-tags' }));
   const rtags = [];
   // A robot label whose point is outside the circle is hidden: it would sit on the blurred mask or on your lens.
-  const place = () => { for (const t of rtags) { const s = stage.toScreen(t.at()); t.el.style.left = `${s.x}px`; t.el.style.top = `${s.y}px`; t.el.style.visibility = R && Math.hypot(s.x - R.cx, s.y - R.cy) > S / 2 + 6 ? 'hidden' : ''; } };
+  const place = () => { for (const t of rtags) { const s = stage.toScreen(t.at()); t.el.style.left = `${s.x}px`; t.el.style.top = `${s.y}px`; t.el.style.visibility = R && Math.hypot(s.x - R.cx, s.y - R.cy) > S / 2 + 6 ? 'hidden' : ''; } unclash(rtags.map((t) => t.el)); };
   gsap.ticker.add(place);
   const rtag = (text, at, cls = '') => {
     const el = h('div', { class: `twin-tag ${cls}` }, text); tagLayer.append(el);
@@ -73,17 +82,77 @@ async function twinLayout(g, { robot = 'ROBOT', you = 'YOU', solo = false, inset
   // The robot into its circle: the world point P at the circle's centre (dx, dy in px), `span` cm across it.
   // The first framing is a cut, hidden by the circle popping in: a tween would show the robot spilling out of
   // its circle under the blur while it travels.
-  let framed = false;
-  const aim = (P, span, dur = 1, dx = 0, dy = 0) => {
-    if (!R) return null;
-    if (!framed) { framed = true; dur = 0; }
+  let framed = false, lastAim = null;
+  const aimShot = (P, span, dx, dy) => {
     const el = stage.renderer.domElement, w = el.clientWidth || W, hh = el.clientHeight || H, c = stage.camera;
     const fov = 24, tn = Math.tan(THREE.MathUtils.degToRad(fov / 2)), ppu = S / span;
     const D = (hh * c.zoom) / (2 * ppu * tn);
     const x = P.x - (R.cx + dx - w / 2) / ppu, y = P.y + (R.cy + dy - hh / 2) / ppu;
-    const s = { pos: [x, y, P.z + D], look: [x, y, P.z], fov };
+    return { pos: [x, y, P.z + D], look: [x, y, P.z], fov };
+  };
+  const aim = (P, span, dur = 1, dx = 0, dy = 0) => {
+    if (!R) return null;
+    if (!framed) { framed = true; dur = 0; }
+    lastAim = { P: P.clone(), span, dx, dy };
+    const s = aimShot(P, span, dx, dy);
     if (dur <= 0.05) { stage.cut(s); return null; }
     return stage.shot(s, dur, 'power2.inOut');
+  };
+
+  // Focus: for a result beat both circles grow together (same size, same height, still side by side), the
+  // table and the chrome step back and the room goes darker; when the beat is over they settle back and the
+  // table, already filled in, returns. Both stay sharp: the robot circle is a hole over the live scene (the
+  // camera moves with it), the lens is laid out at the big size once and scaled with a transform, then
+  // re-rendered at its new size. who: [robot, you] swaps the two circle labels while it is big (a function is
+  // read after the beat, for labels that show its result).
+  const winEl = () => made.find((e) => e.classList.contains('twin-win'));
+  const maskEl = () => made.find((e) => e.classList.contains('twin-mask'));
+  const drawR = () => {
+    const win = winEl(), mask = maskEl();
+    if (win) Object.assign(win.style, { left: `${R.cx - S / 2}px`, top: `${R.cy - S / 2}px`, width: `${S}px`, height: `${S}px` });
+    if (mask) { const m = `radial-gradient(circle ${S / 2}px at ${R.cx}px ${R.cy}px, transparent ${S / 2 - 1}px, #000 ${S / 2 + 1}px)`; mask.style.webkitMaskImage = m; mask.style.maskImage = m; }
+    if (lastAim) stage.cut(aimShot(lastAim.P, lastAim.span, lastAim.dx * S / size, lastAim.dy * S / size));
+  };
+  let zoomed = false;
+  const focus = async (fn, { hold = 600, who } = {}) => {
+    if (inset || zoomed || stage.reduced) { await fn(); return; }
+    zoomed = true;
+    // the big frame: under the caption strip (a line may play while it is big), clear of the edges
+    const top = 182, gapB = 90;
+    const SB = Math.max(S, Math.round(solo ? Math.min(H - top - 46, 560) : Math.min(H - top - 46, (W - 140 - gapB) / 2, 560)));
+    const cyB = top + SB / 2;
+    const A = { s: S, rx: R ? R.cx : 0, ry: R ? R.cy : 0, yx: Y.cx, yy: Y.cy };
+    const B = { s: SB, rx: W / 2 - gapB / 2 - SB / 2, ry: cyB, yx: solo ? W / 2 : W / 2 + gapB / 2 + SB / 2, yy: cyB };
+    const st = { ...A };
+    const lensBig = () => Object.assign(L.el.style, { left: `${B.yx - SB / 2}px`, top: `${B.yy - SB / 2}px`, width: `${SB}px`, height: `${SB}px` });
+    const lensSmall = () => Object.assign(L.el.style, { left: `${A.yx - A.s / 2}px`, top: `${A.yy - A.s / 2}px`, width: `${A.s}px`, height: `${A.s}px` });
+    const apply = () => {
+      if (R) { S = st.s; R.cx = st.rx; R.cy = st.ry; R.size = S; drawR(); }
+      gsap.set(L.el, { x: st.yx - B.yx, y: st.yy - B.yy, scale: st.s / SB });
+    };
+    const whoEl = winEl() && winEl().querySelector('.twin-who');
+    const was = [whoEl && whoEl.textContent, L.titleEl.textContent];
+    // out (the lens's own resize watcher waits: it would re-size the canvas to the scaled box on every frame)
+    L.ro.unobserve(L.glass);
+    lensBig(); apply();
+    app.classList.add('twinzoom');
+    gsap.to(footEl, { opacity: 0, duration: 0.25 }); footEl.style.pointerEvents = 'none';
+    if (g.audio.whoosh) g.audio.whoosh();
+    await gsap.to(st, { ...B, duration: 0.55, ease: 'power3.out', onUpdate: apply });
+    gsap.set(L.el, { x: 0, y: 0, scale: 1 }); L.resize(); L.invalidate();
+    const setWho = (w) => { if (!w) return; if (whoEl && w[0]) whoEl.innerHTML = w[0]; if (w[1]) L.titleEl.innerHTML = w[1]; };
+    if (Array.isArray(who)) setWho(who);
+    try { await fn(); if (typeof who === 'function') setWho(who()); await wait(hold); } finally {
+      // back
+      if (who) { if (whoEl && was[0] != null) whoEl.textContent = was[0]; L.titleEl.textContent = was[1]; }
+      await gsap.to(st, { ...A, duration: 0.6, ease: 'power2.inOut', onUpdate: apply });
+      lensSmall(); gsap.set(L.el, { x: 0, y: 0, scale: 1 }); L.resize(); L.invalidate();
+      L.ro.observe(L.glass);
+      Y.cx = A.yx; Y.cy = A.yy;
+      app.classList.remove('twinzoom');
+      footEl.style.pointerEvents = ''; gsap.to(footEl, { opacity: 1, duration: 0.35 });
+      zoomed = false;
+    }
   };
 
   // The table and the controls, under both circles.
@@ -165,15 +234,17 @@ async function twinLayout(g, { robot = 'ROBOT', you = 'YOU', solo = false, inset
     await gsap.to(hole, { r: Math.hypot(W, H), duration: 0.9, ease: 'power2.in', onUpdate: cut });
     if (mask) mask.remove();
     stage.parallax.on = par;
+    unhide();
   };
   const close = async ({ camera = true } = {}) => {
     gsap.ticker.remove(place);
     made.forEach((e) => gsap.to(e, { opacity: 0, duration: 0.3, onComplete: () => e.remove() }));
     await L.close(); L.el.classList.remove('twin', 'inset');
     stage.parallax.on = par;
+    unhide();
     if (camera && R) stage.shot(cam, 0.8, 'power2.inOut');
   };
-  return { L, arm, R, Y, aim, rtag, clearR, rdot, row, set, on, rows, table, ctl, button, chips, tapper, next, clearCtl, close, matchCut };
+  return { L, arm, R, Y, aim, focus, rtag, clearR, rdot, row, set, on, rows, table, ctl, button, chips, tapper, next, clearCtl, close, matchCut };
 }
 
 // ------------------------------------------------------------------ S3 · degrees of freedom, your arm first
@@ -218,12 +289,17 @@ export async function twinDOF(g, { prep } = {}) {
     L.glow(tr.glow, 1);
     T.set('joint', 'y', `${NAME[k]}: watch it move.`);
     const t = L.tag(k[0].toUpperCase() + k.slice(1), k === 'forearm' ? mid : tr.frame.at, 'ok');
-    if (k === 'elbow') await L.mode('muscle', 0.4);
-    await moveYours(L, k, (s) => t.set(s));
-    t.set(`${tr.ways} way${tr.ways > 1 ? 's' : ''} to move · ${dof(tr.ways)}`, 'ok');
+    const watch = async () => {
+      if (k === 'elbow') await L.mode('muscle', 0.4);
+      await moveYours(L, k, (s) => t.set(s));
+      t.set(`${tr.ways} way${tr.ways > 1 ? 's' : ''} to move · ${dof(tr.ways)}`, 'ok');
+      if (k === 'elbow') await ui.say('Meera', 'One way a joint can move on its own is one degree of freedom.');
+    };
+    // the first joint is the idea itself: one joint, one way to move, seen big
+    if (k === 'elbow') await T.focus(watch, { hold: 300 }); else await watch();
     T.set('joint', 'y', DONE[k]);
     got.push(k); T.set('count', 'y', sum());
-    if (k === 'elbow') { await ui.say('Meera', 'One way a joint can move on its own is one degree of freedom.'); await L.mode('xray', 0.4); }
+    if (k === 'elbow') await L.mode('xray', 0.4);
     if (k === 'shoulder') await ui.say('Meera', 'Your shoulder is one joint that moves three ways. So it has three degrees of freedom.');
     L.glow(tr.glow, 0);
   };
@@ -300,6 +376,22 @@ export async function compareDOF(g) {
   const all = T.chips([['shoulder', 'Shoulder'], ['elbow', 'Elbow'], ['hand', 'Hand']], run);
   await all;
   T.clearR(); L.clearTags();
+  // The count, big: every joint moving at once on both arms, four ways against seven.
+  await T.focus(async () => {
+    const stop = whirr();
+    const RJ = ['base', 'shoulder', 'elbow', 'gripper'], YJ = ['shoulder', 'elbow', 'radioulnar', 'wrist'];
+    RJ.forEach((j) => rig.glow(j, true)); YJ.forEach((j) => L.glow(j, 1));
+    await Promise.all([
+      rig.set({ base: -30, shoulder: 60, elbow: -90, grip: 70 }, 1.3),
+      L.pose({ shFlex: 40, shAway: 30, shRot: 20, elbow: 80, pron: 60, wristFlex: 40, wristDev: 15 }, 1.3, 'sine.inOut'),
+    ]);
+    await Promise.all([
+      rig.set({ base: 0, shoulder: 35, elbow: -45, grip: 10 }, 1.1),
+      L.pose({ shFlex: 0, shAway: 0, shRot: 0, elbow: 0, pron: 0, wristFlex: 0, wristDev: 0 }, 1.1, 'sine.inOut'),
+    ]);
+    stop();
+    RJ.forEach((j) => rig.glow(j, false)); YJ.forEach((j) => L.glow(j, 0));
+  }, { hold: 1300, who: ['MODEL ARM · <b>4</b> ways', 'YOU · <b>7</b> ways'] });
   T.rows.joint.k.textContent = 'JOINTS';
   T.set('joint', 'r', 'base, shoulder, elbow, gripper'); T.set('joint', 'y', 'shoulder 3, elbow 1, forearm 1, wrist 2');
   T.set('total', 'r', '<b>4 degrees of freedom</b>'); T.set('total', 'y', '<b>7 degrees of freedom</b>');
@@ -325,28 +417,30 @@ export async function twinElbowIntro(g) {
   const up = arm.world('J_shoulder').distanceTo(arm.world('J_elbow')), fore = arm.world('J_elbow').distanceTo(arm.world('J_wrist'));
   L.frame({ x: 0.3, y: 0.06, z: 0, dist: 1.7, yaw: 0, pitch: 0 }, 0);
   L.mode('xray', 0);
-  T.row('elbow', 'ELBOW', 'none: one straight pipe', `in the <b>middle</b>: ${cm(up)} cm + ${cm(fore)} cm`);
-  T.row('reach', 'REACH', `tip <b>${mk1} cm</b> out`, `hand <b>${cm(up + fore)} cm</b> out`);
+  T.row('elbow', 'ELBOW', '<b>none</b> · one pipe', `<b>middle</b> · ${cm(up)} + ${cm(fore)} cm`);
+  T.row('reach', 'REACH', `<b>${mk1} cm</b>`, `<b>${cm(up + fore)} cm</b>`);
   ui.goal('Where the elbow sits', ['Press “Bend both”']);
-  const rt = T.rtag('No elbow', () => rig.planeToWorld(9, -1.6), 'warn low');
-  const tip = T.rtag(`tip · ${mk1} cm`, () => rig.tipWorld(), 'ok');
+  // one label per circle names the part; the numbers live in the table
+  const rt = T.rtag('No elbow', () => rig.planeToWorld(9, 1.6), 'warn');
   const e = L.tag('Elbow · middle', () => L.arm.world('J_elbow').add(new THREE.Vector3(0, 0.06, 0)), 'ok');
-  const w = L.tag(`hand · ${cm(up + fore)} cm out`, 'J_wrist', 'ok low');
+  let w = null;
   const bend = T.button('▶ Bend both');
   await ui.say('Meera', "Look where your own elbow sits: near the middle of your arm. That's how your hand reaches near and far.");
   await bend;
-  // Mk1 tries: a shiver, nothing folds.
-  gsap.to(rig.angles, { shoulder: 3, duration: 0.12, yoyo: true, repeat: 5, onUpdate: () => rig.apply() });
-  rt.set('can’t bend', 'warn');
-  await L.pose({ elbow: 140 }, 2.2, 'sine.inOut');
-  w.set('hand comes near', 'good low');
-  T.set('reach', 'r', `only <b>${mk1} cm</b>: one distance`); T.set('reach', 'y', '<b>far</b> and <b>near</b>');
+  // The result, big: Mk1 tries (a shiver, nothing folds) while your arm folds and reaches out again.
+  await T.focus(async () => {
+    gsap.to(rig.angles, { shoulder: 3, duration: 0.12, yoyo: true, repeat: 5, onUpdate: () => rig.apply() });
+    rt.set('can’t bend', 'warn');
+    await L.pose({ elbow: 140 }, 2.2, 'sine.inOut');
+    w = L.tag('hand comes near', 'J_wrist', 'good low');
+    await wait(1200);
+    await L.pose({ elbow: 0 }, 1.4); w.set('hand goes far', 'ok low');
+  }, { hold: 400 });
+  T.set('reach', 'r', `<b>${mk1} cm</b> only`); T.set('reach', 'y', '<b>far</b> and <b>near</b>');
   T.on('reach');
-  await wait(1200);
-  await L.pose({ elbow: 0 }, 1.4); w.set('hand goes far', 'ok low');
   await T.next('Give it an elbow', 'Reach out far, then touch your shoulder. Your elbow does both.');
   ui.goal(null);
-  tip.remove(); e.remove();
+  e.remove();
   await T.close();
   rig.setMode(was.mode, was.L1); rig.set(was.angles);
 }
@@ -373,26 +467,31 @@ export async function twinReach(g) {
   T.row('close', 'CLOSEST', '<span class="dim">—</span>', '<span class="dim">—</span>');
   T.row('bends', 'BENDS', '<span class="dim">—</span>', '<span class="dim">—</span>');
   ui.goal('Two elbows', ['Press “Fold both”']);
-  const rt = T.rtag(`tip · ${u + f} cm out`, () => rig.tipWorld(), 'ok');
-  const w = L.tag(`wrist · ${cm(up + fore)} cm out`, 'J_wrist', 'ok');
+  const rt = T.rtag('tip', () => rig.tipWorld(), 'ok');
+  const w = L.tag('wrist', 'J_wrist', 'ok');
   const fold = T.button('▶ Fold both');
   await ui.say('Meera', 'Your own elbow sits near the middle of your arm, just like the kit’s.');
   await fold;
+  await T.focus(async () => {
+    rig.set({ elbow: -165 }, 2.6);
+    await L.pose({ elbow: 145 }, 2.6, 'sine.inOut');
+    rt.set(`closest ${f} − ${u} = ${Math.abs(f - u)} cm`, 'ok');
+    w.set(`wrist · ${cm(stopAt)} cm out`, 'warn');
+  }, { hold: 1400 });
   T.on('close');
-  rig.set({ elbow: -165 }, 2.6);
-  await L.pose({ elbow: 145 }, 2.6, 'sine.inOut');
-  rt.set(`closest ${f} − ${u} = ${Math.abs(f - u)} cm`, 'ok');
-  w.set(`wrist · ${cm(stopAt)} cm out`, 'warn');
   T.set('close', 'r', `${f} − ${u} = <b>${Math.abs(f - u)} cm</b>`);
   T.set('close', 'y', `elbow stops at 145°: wrist <b>${cm(stopAt)} cm</b> out`);
   ui.goal('Two elbows', ['Press “Bend the other way”']);
   await T.button('▶ Bend the other way');
+  await T.focus(async () => {
+    rig.set({ elbow: 50 }, 1.6);
+    await L.pose({ elbow: 0 }, 1.2);
+    L.glow('elbow', 1, 0xff6a4a);
+    rt.set('bends back too', 'good');
+    w.set('elbow locks straight at 0°', 'warn');
+    await wait(400);
+  }, { hold: 1200 });
   T.on('bends');
-  rig.set({ elbow: 50 }, 1.6);
-  await L.pose({ elbow: 0 }, 1.2);
-  L.glow('elbow', 1, 0xff6a4a);
-  rt.set('bends back too', 'good');
-  w.set('elbow locks straight at 0°', 'warn');
   T.set('bends', 'r', '<b>both</b> ways'); T.set('bends', 'y', '<b>one</b> way only');
   await ui.say('Meera', 'One difference: a servo turns both ways. Your elbow only bends one way.');
   await T.next('Next', 'Try to bend your elbow backwards. It stops when your arm is straight.');
@@ -494,7 +593,7 @@ export async function twinMoment(g) {
   const rP = T.rtag('pivot: shoulder', () => rig.shoulderWorld(), 'pivot');
   const rF = T.rtag(`force ${F} N ↓`, () => rig.tipWorld().add(new THREE.Vector3(0.8, -4, 0)), 'force right');
   const rD = T.rtag('distance', () => rig.planeToWorld(rDist() / 2, RY), 'dist low');
-  let yD, yF, yP;
+  let yD, yF, yP, last = null;
   const show = async (which) => {
     const out = which === 'out';
     await Promise.all([
@@ -510,6 +609,8 @@ export async function twinMoment(g) {
     L.strain(out ? 1 : 0.25);
     T.set('dist', 'r', `<b>${dr} cm</b>`); T.set('dist', 'y', `<b>${Y.d} cm</b>`);
     T.set('moment', 'r', `${F} × ${dr} = <b>${mr} N·cm</b>`); T.set('moment', 'y', `${WATER_N} × ${Y.d} = <b>${my} N·cm</b>`);
+    const was = last; last = { mr, my };
+    return was;
   };
   T.row('force', 'FORCE', `load <b>${F} N</b>`, `500 g bottle <b>${WATER_N} N</b>`);
   T.row('dist', 'DISTANCE', '—', '—');
@@ -527,7 +628,15 @@ export async function twinMoment(g) {
     T.clearCtl();
     [['out', 'Straight out'], ['tuck', 'Tucked in']].forEach(([key, label]) => {
       const b = h('button', { class: `chip${key === 'out' ? ' done' : ' next'}` }, label);
-      b.onclick = async () => { audio.click(); T.ctl.querySelectorAll('.chip').forEach((c) => c.classList.remove('next', 'done')); b.classList.add('done'); k[key] = true; T.on('moment'); await show(key); if (k.tuck) res(); };
+      b.onclick = async () => {
+        audio.click(); T.ctl.querySelectorAll('.chip').forEach((c) => c.classList.remove('next', 'done')); b.classList.add('done'); T.on('moment');
+        // the first tuck is the result: big, with the moment dropping on both circles
+        if (key === 'tuck' && !k.tuck) {
+          let was;
+          await T.focus(async () => { was = await show(key); }, { hold: 2200, who: () => was && [`moment ${was.mr} → <b>${last.mr} N·cm</b>`, `moment ${was.my} → <b>${last.my} N·cm</b>`] });
+        } else await show(key);
+        k[key] = true; if (k.tuck) res();
+      };
       T.ctl.append(b);
     });
   });
@@ -585,7 +694,7 @@ export async function twinSignal(g) {
     if (talk) await ui.say('Meera', 'Three: your muscles pull, and your fingers close.'); else await wait(500);
   };
   await T.button('▶ Send a signal');
-  await send(true);
+  await T.focus(() => send(true), { hold: 900 });
   T.on(null);
   await ui.say('Meera', 'Vajrabahu’s new arm works the same way: the controller decides, a wire carries the signal, and the motor turns.');
   // Again (optional), then on.

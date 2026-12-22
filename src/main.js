@@ -29,6 +29,7 @@ const IMAGES = [
   'vajra_34.webp', 'vajra_floor.webp', 'vajra_front.webp', 'vajra_mk4.webp',
   'anaya_inhaler.webp', 'part_joystick.webp', 'part_nano.webp', 'part_servo.webp',
   'dock_shoulder.webp', 'dock_fist.webp',
+  'fit_mk2_a.webp', 'fit_mk2_b.webp', 'fit_mk3_a.webp', 'fit_mk3_b.webp', 'fit_mk4_a.webp', 'fit_mk4_b.webp',
 ];
 const A = {};
 for (const f of IMAGES) A[f.replace(/\.\w+$/, '')] = new URL(`./assets/${f}`, import.meta.url).href;
@@ -140,7 +141,7 @@ function title() {
       h('p', {}, 'Navnagar needs its hero back. You are his engineer.'),
       h('div', { style: 'display:flex;flex-direction:column;gap:14px;align-items:center' }, name, sound, h('div', { style: 'display:flex;gap:14px' }, resume, start), night),
       h('p', { style: 'font-size:13px;margin-top:26px' }, 'Keyboard works everywhere · Read-aloud on every line · Teacher menu: Ctrl+Shift+T · QA level jump: Q'),
-      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 14 · STORY & CLEAN UI · 18 DEC'),
+      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 15 · FOCUS, FIT TESTS & CLEAN UI · 22 DEC'),
     ));
   scr.style.backgroundImage = `radial-gradient(ellipse at center, rgba(35,40,74,.55), rgba(11,13,28,.95)), url(${A.s1_lohdaitya || A.lab})`;
   scr.style.backgroundSize = 'cover';
@@ -162,14 +163,14 @@ async function armLensDev() {
   await lens.frame({ x: 0.33, y: 0, z: 0, dist: 1.75 }, 0);
   window.__lensReady = true;
 }
-// Dev: #twin-dof | -reach | -moment | -signal | -nerve runs one human-arm comparison on a plain set.
+// Dev: #twin-dof | -compare | -elbow | -reach | -moment | -signal | -nerve runs one human-arm comparison on a plain set.
 async function twinDev(which) {
   g.clearSet();
   if (which === 'signal' || which === 'nerve') await g.backdrop(); else { await g.lab({ blur: 5 }); g.meera(); }
   rig.setMode('mk4', 8); rig.set({ base: 0, shoulder: 35, elbow: -45, grip: 10 });
-  ui.setMk(which === 'dof' ? 'Rig' : which === 'reach' ? 'Mk2' : which === 'moment' ? 'Mk2' : 'Mk3', '');
+  ui.setMk(which === 'dof' || which === 'compare' ? 'Rig' : which === 'elbow' ? 'Mk1' : which === 'reach' ? 'Mk2' : which === 'moment' ? 'Mk2' : 'Mk3', '');
   if (which !== 'signal' && which !== 'nerve') { rig.root.visible = true; g.focus(true); stage.cut({ pos: [-17, 17, 40], look: [4, 9, 0], fov: 30 }); }
-  const run = { dof: () => TWIN.twinDOF(g, { pos: [-17, 17, 40], look: [4, 9, 0], fov: 30 }), reach: () => TWIN.twinReach(g), moment: () => TWIN.twinMoment(g), signal: () => TWIN.twinSignal(g), nerve: () => TWIN.twinNerve(g) }[which];
+  const run = { dof: () => TWIN.twinDOF(g, { pos: [-17, 17, 40], look: [4, 9, 0], fov: 30 }), compare: () => TWIN.compareDOF(g), elbow: () => TWIN.twinElbowIntro(g), reach: () => TWIN.twinReach(g), moment: () => TWIN.twinMoment(g), signal: () => TWIN.twinSignal(g), nerve: () => TWIN.twinNerve(g) }[which];
   window.__twinReady = true;
   await run();
   window.__twinDone = true;

@@ -321,8 +321,12 @@ export async function s4(g) {
   await ui.say('Anaya', "Vajrabahu bhaiya! I can't get out!");
   await ui.say('Meera', "The stall fell on her. The gap is too narrow for any of us to crawl in, and his arm can't lift it.");
   if (world) {
-    stage.shot({ pos: [40, 5, 270], look: [-110, -12, 18], fov: 34 }, 1.3, 'power3.inOut');
-    await ui.say('Meera', 'The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm’s scale.');
+    // Meera on the left third, her face under the caption; the cart and the little arm on the right (the line
+    // is about them); the street soft behind (Draft 15). She is in the shot, so the caption drops her portrait.
+    g.world.blur(3.4, 1.0);
+    stage.shot({ pos: [-50, 35, 330], look: [-73, 30, 10], fov: 34 }, 1.3, 'power3.inOut');
+    await ui.say('Meera', 'The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm’s scale.', { face: false });
+    g.world.blur(1.6, 1.0);
     await stage.shot(PLAY, 1.4, 'power3.inOut');
     g.world.haze(0.0007); g.mood('lab');
   }
@@ -430,22 +434,26 @@ export async function s5(g) {
   g.rig.root.visible = true; g.bench.visible = true;
   const vaj = g.person('vajra_34', { cols: 1, rows: 1, frames: 1, pos: [-45, -90, -330], height: 182, aspect: 0.36, tint: 0x9a9cba, rim: 0x86c2ff }, 'vajra');
   if (vaj) vaj.visible = true;
-  stage.cut({ pos: [75, -62, 40], look: [-45, 5, -330], fov: 31 });
-  stage.shot({ pos: [45, -66, -40], look: [-45, 12, -330], fov: 29 }, 6, 'sine.inOut');
-  const armPin = ui.pin('Right arm · can’t lift', () => new THREE.Vector3(-70, 28, -330), 'warn');
-  await ui.say('Vajrabahu', "I couldn't reach her. That's what scares me now. Not the machine.", { hold: true });
+  // A slow push in that ends waist-up: his whole face in the shot, under the caption, him on the left third
+  // and the right side free for your reply (Draft 15). He is in the shot, so his lines drop the portrait.
+  g.world.blur(3.2, 0.8);
+  stage.cut({ pos: [40, 30, 20], look: [-8, 50, -330], fov: 33 });
+  stage.shot({ pos: [22, 38, -58], look: [-6, 56, -330], fov: 30 }, 6, 'sine.inOut');
+  await ui.say('Vajrabahu', "I couldn't reach her. That's what scares me now. Not the machine.", { hold: true, face: false });
   const replies = ['The arm failed, not you.', 'Then we make sure it can reach.', "She's safe. Let's find out why."];
   const answers = ["Then let's find out exactly how it failed.", "Good. That's all I'm asking.", 'She is. Next time, I want it to be me.'];
   const pick = signal();
-  const box = h('div', { style: 'position:absolute;right:40px;bottom:90px;z-index:6;display:grid;gap:10px;width:420px' },
-    replies.map((r, i) => h('button', { class: 'choice', onclick: () => { audio.click(); pick.resolve(i); } }, r)));
+  // Your reply, in the story look: one cream panel, three lines to say (his line stays up while you choose).
+  const box = h('div', { class: 'reply-panel' }, h('div', { class: 'tag' }, 'YOU SAY'),
+    replies.map((r, i) => h('button', { class: 'reply', onclick: () => { audio.click(); pick.resolve(i); } }, r)));
   ui.overlay.append(box);
-  gsap.fromTo(box.children, { x: 30, opacity: 0 }, { x: 0, opacity: 1, stagger: 0.1, duration: 0.4 });
+  gsap.fromTo(box, { x: 30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.4, ease: 'power3.out' });
   const i = await pick;
-  box.remove(); armPin.remove();
+  box.remove();
   ev.event('empathy_reply', { choice: replies[i] });
-  await ui.say('Vajrabahu', answers[i]);
-  await ui.say('Vajrabahu', 'Whatever you build, it has to hold a child without hurting her.');
+  await ui.say('Vajrabahu', answers[i], { face: false });
+  await ui.say('Vajrabahu', 'Whatever you build, it has to hold a child without hurting her.', { face: false });
+  g.world.blur(1.6, 0.6);
   ui.addLog('His need', 'Hold a child without hurting her.', 'need');
   if (vaj) vaj.visible = false;
 

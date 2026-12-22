@@ -164,7 +164,7 @@ export class UI {
     gsap.killTweensOf(this.say_, 'opacity');
     this.say_.classList.remove('hidden');
     this.say_.innerHTML = '';
-    const faceUrl = face || this.faces[who];
+    const faceUrl = face === false ? null : face || this.faces[who];   // face: false when the speaker is in the shot
     if (faceUrl) this.say_.append(h('div', { class: 'face', style: `background-image:url(${faceUrl})` }));
     const txt = h('div', { class: 'txt' });
     text.split(' ').forEach((w, i) => { const s = h('span', {}, w); txt.append(s, ' '); });

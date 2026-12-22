@@ -7,7 +7,7 @@ import { contactShadow, card as makeCard } from './stage.js';
 import { h } from './ui.js';
 import { World } from './world.js';
 import { suitUp, loadShots } from './suitup.js';
-import { breath, rainTurn, stopBreathing, MEERA_EYE } from './beats.js';
+import { breath, rainTurn, stopBreathing, fitTest, preloadFit, MEERA_EYE } from './beats.js';
 
 // Each district: its baked GLB and its glow positions (JSON from tools/world/lights_json.py), loaded on first entry.
 const asset = (f) => new URL(`../assets/${f}`, import.meta.url).href;
@@ -314,10 +314,12 @@ export class Game {
   // Mk upgrade: punch in on the new part, fly it in and snap it on, then pull back out.
   async ceremony(part) {
     if (!this.stage.reduced) {
+      preloadFit(this, part);         // the fit-test frames come in ~10 s
       await suitUp(this, part);       // Draft 13: the full suit-up (src/core/suitup.js)
       this.armStamp({ elbow: 'Mk2', shoulder: 'Mk3', hand: 'Mk4' }[part]);   // the new level is on the arm in the hold
       await breath(this, part);       // Draft 14: a silent hold on what you built, then the threat from below
       if (part === 'hand') await rainTurn(this);   // Mk4: the rain stops
+      await fitTest(this, part);      // Draft 15: Vajrabahu tries the full-size version on
       return;
     }
     const { stage, rig } = this;
@@ -431,8 +433,9 @@ export class Game {
   // A picture card standing in the scene: people and dioramas (2.5D).
   addCard(url, { h: height = 10, aspect = 0.4, x = 0, y = 0, z = 0, shadow = true } = {}) {
     const m = makeCard(url, this.stage, { w: height * aspect, h: height, x, y, z });
+    m.userData.card = true;   // story cut-outs step out of the robot circle during a comparison (twin.js)
     this.set.add(m);
-    if (shadow) { const s = contactShadow(height * aspect * 1.2, 3, 0.3); s.position.set(x, y + 0.03, z); this.set.add(s); }
+    if (shadow) { const s = contactShadow(height * aspect * 1.2, 3, 0.3); s.position.set(x, y + 0.03, z); s.userData.card = true; this.set.add(s); }
     return m;
   }
 

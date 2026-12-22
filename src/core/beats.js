@@ -203,3 +203,30 @@ export async function bookend(g) {
   if (tl.progress() < 1) { tl.kill(); await gsap.to(wrap, { opacity: 0, duration: 0.3 }); }
   stopRain(); wrap.remove();
 }
+
+// ---- Draft 15 · fit test -------------------------------------------------------------------------------------
+// After each new Mk, Meera clips the full-size version onto Vajrabahu's right shoulder for a moment and he tries
+// the one new thing it can do: Mk2 bends its elbow to his own chest (near as well as far), Mk3 lifts a stall
+// plank with the elbow tucked in (a smaller moment), Mk4 closes its fingers gently around Anaya's hand (hold a
+// child without hurting her). Two painted frames, no words; the arm goes back on the cart, and S11's docking
+// stays the real fitting. Skip with the panel's Skip button.
+export const FIT = { elbow: ['fit_mk2_a', 'fit_mk2_b'], shoulder: ['fit_mk3_a', 'fit_mk3_b'], hand: ['fit_mk4_a', 'fit_mk4_b'] };
+export function preloadFit(g, part) { (FIT[part] || []).forEach((k) => { if (g.A[k]) new Image().src = g.A[k]; }); }
+export async function fitTest(g, part) {
+  const { A, ui, audio, stage } = g;
+  const [a, b] = (FIT[part] || []).map((k) => A[k]);
+  if (!a || !b || stage.reduced) return;
+  const wet = part !== 'hand';   // Mk4 comes after the rain has stopped
+  const SFX = {
+    elbow: [() => { audio.snap(); audio.thud && audio.thud(); }, () => { audio.whirr(2); setTimeout(() => audio.whirr(2), 260); }],
+    shoulder: [() => { audio.snap(); audio.drum && audio.drum(); }, () => { audio.groan && audio.groan(); setTimeout(() => audio.whirr(3), 400); }],
+    hand: [() => setTimeout(() => audio.chime(0.3), 300), () => setTimeout(() => audio.chime(0.16), 1300)],   // lights on; the gentle close
+  }[part];
+  quiet(g, true);
+  const P = await ui.panels([
+    { layers: [{ img: a, depth: 0.3 }], cam: { from: 1.16, to: 1.03, ease: 'power3.out' }, ms: 2600, rain: wet, sfx: SFX[0] },
+    { layers: [{ img: b, depth: 0.3 }], cam: { from: 1.0, to: 1.08, ease: 'sine.inOut' }, ms: part === 'hand' ? 4400 : 3600, rain: wet, sfx: SFX[1] },
+  ], { skipFrom: 0 });
+  await P.hide();
+  quiet(g, false);
+}

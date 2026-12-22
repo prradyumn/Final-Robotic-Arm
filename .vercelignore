@@ -1,0 +1,16 @@
+# The game is static: it runs from index.html, src/ and vendor/ only. Everything else stays in the repo for
+# making the game (art and audio sources, Blender files, tests, notes) and is not uploaded to Vercel.
+raw/
+tools/
+node_modules/
+*.zip
+*.blend
+*.blend1
+CLAUDE.md
+README.md
+package.json
+package-lock.json
+.vscode/
+.DS_Store
+/sheet_loh_land.webp
+Steel Town Night Shift*

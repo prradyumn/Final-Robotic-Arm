@@ -29,7 +29,7 @@ async def say(pg):
 
 async def s5(b):
     pg, e = await start(b, 's5')
-    await click(pg, pg.locator('.choice', has_text='The arm failed, not you.'))
+    await click(pg, pg.locator('.reply-panel .reply', has_text='The arm failed, not you.'))
     weak = pg.get_by_role('button', name='Its motor is too weak to lift the beam')
     await click(pg, weak); await click(pg, pg.get_by_role('button', name='Check', exact=True))
     await pg.wait_for_timeout(2500); await shot(pg, 's5_weak')

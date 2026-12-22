@@ -782,3 +782,32 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .bookend { position: absolute; inset: 0; z-index: 26; overflow: hidden; background: #000; }
 .bookend > i { position: absolute; left: 0; right: 0; height: 9%; background: #000; z-index: 2; }
 .bookend > i:first-of-type { top: 0; } .bookend > i:last-of-type { bottom: 0; }
+
+/* Draft 15 · focus: for a result beat both comparison circles grow together (twin.js focus()); the chrome steps
+   back and the room goes darker, then everything settles back. */
+.twin-mask { transition: opacity .45s ease, background-color .45s ease; }
+#app.twinzoom .twin-mask { background-color: rgba(4,5,14,.9); }
+#app.twinzoom #hud, #app.twinzoom #goal, #app.twinzoom #tray, #app.twinzoom #hint, #app.twinzoom #pins, #app.twinzoom #toast { opacity: 0 !important; pointer-events: none; transition: opacity .3s; }
+/* while big, the circle labels carry the result: read them from the back of the class */
+#app.twinzoom .twin-who, #app.twinzoom .lens.twin .lens-title { font-size: 17px; padding: 5px 16px; bottom: -22px; }
+#app.twinzoom .twin-who b, #app.twinzoom .lens.twin .lens-title b { font-weight: 800; }
+
+/* Draft 15 · a comparison shows two arms and nothing else: no goal (the button says it), the threat chip keeps
+   only its eye, no screen rain over the robot circle. */
+#app.twinning #goal { opacity: 0 !important; pointer-events: none; }
+#app.twinning #hud .dist.mini { opacity: .6; }
+#app.twinning #hud .dist.mini .km { display: none; }
+#app.twinning #weather { opacity: 0 !important; }
+
+/* Draft 15 · your reply to a character, in the story look: one cream panel, a tag, three lines to say. A soft
+   dark patch behind it keeps the street lights from fighting the text. */
+.reply-panel { position: absolute; right: 48px; bottom: 64px; z-index: 6; width: 372px; padding: 22px 8px 8px;
+  background: #fff8ec; border: 3px solid var(--ink); border-radius: 14px; box-shadow: var(--hard), 0 0 120px 70px rgba(6,8,20,.42); }
+.reply-panel .tag { position: absolute; top: -14px; left: 16px; background: #1d2030; color: var(--sun); font: 700 12.5px 'Chakra';
+  letter-spacing: .14em; padding: 4px 10px; border-radius: 4px; }
+.reply-panel .reply { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 9px; cursor: pointer;
+  padding: 11px 14px 11px 34px; position: relative; font: 800 18px/1.3 'Nunito'; color: #1d2030; }
+.reply-panel .reply + .reply { border-top: 1px dashed #d6cfbd; border-radius: 0 0 9px 9px; }
+.reply-panel .reply::before { content: '›'; position: absolute; left: 14px; top: 9px; font-size: 22px; color: #c2410c; opacity: .45; transition: opacity .2s, transform .2s; }
+.reply-panel .reply:hover, .reply-panel .reply:focus-visible { background: #ffe9a8; outline: none; }
+.reply-panel .reply:hover::before, .reply-panel .reply:focus-visible::before { opacity: 1; transform: translateX(3px); }

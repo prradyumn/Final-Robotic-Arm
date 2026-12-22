@@ -156,6 +156,28 @@ export class HumanArm {
 }
 
 // The lens: a round scanner window over the game, with its own renderer and labels.
+// Labels never sit on each other (Draft 15): boxes are taken top to bottom and one that overlaps a label
+// already placed slides down below it (a margin, so each label's own transform stays). Cheap: a few labels.
+export function unclash(els) {
+  const vis = els.filter((e) => e.isConnected && e.style.visibility !== 'hidden');
+  vis.forEach((e) => (e.style.marginTop = ''));
+  if (vis.length < 2) return;
+  const r = vis.map((e) => e.getBoundingClientRect());
+  const k = vis[0].offsetHeight / (r[0].height || 1);   // design px per screen px (the app is scaled with CSS)
+  const order = vis.map((_, i) => i).sort((a, b) => r[a].top - r[b].top);
+  const placed = [];
+  for (const i of order) {
+    let top = r[i].top; const hgt = r[i].height;
+    for (let pass = 0; pass < vis.length; pass++) {
+      const hit = placed.find((q) => r[i].left < q.right - 2 && r[i].right > q.left + 2 && top < q.bottom + 3 && top + hgt > q.top - 3);
+      if (!hit) break;
+      top = hit.bottom + 4;
+    }
+    placed.push({ left: r[i].left, right: r[i].right, top, bottom: top + hgt });
+    if (top !== r[i].top) vis[i].style.marginTop = `${(top - r[i].top) * k}px`;
+  }
+}
+
 export class Lens {
   constructor(host, { high = true } = {}) {
     this.high = high;
@@ -194,11 +216,14 @@ export class Lens {
   resize() {
     const r = this.glass.getBoundingClientRect();
     if (!r.width) return;
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.high ? 1.5 : 1));
+    // setSize clears the canvas: skip it when nothing changed (a cleared lens would flash empty for a frame)
+    const pr = Math.min(devicePixelRatio, this.high ? 1.5 : 1), sz = this.renderer.getSize(new THREE.Vector2());
+    if (Math.abs(sz.x - r.width) < 0.5 && Math.abs(sz.y - r.height) < 0.5 && this.renderer.getPixelRatio() === pr) return;
+    this.renderer.setPixelRatio(pr);
     this.renderer.setSize(r.width, r.height, false);
     this.cssK = this.glass.offsetWidth / r.width;   // design px per screen px (the app is scaled with CSS)
     this.camera.aspect = r.width / r.height; this.camera.updateProjectionMatrix();
-    this.dirty = true;
+    this.dirty = true; this.last = 0; this.render();   // draw at once, before the cleared canvas is shown
   }
 
   // Open over the game at a design-space rectangle; layout 'big' (side by side with the robot) or 'mini'.
@@ -325,6 +350,7 @@ export class Lens {
       v.project(this.camera);
       p.el.style.left = `${(v.x * 0.5 + 0.5) * W}px`; p.el.style.top = `${(-v.y * 0.5 + 0.5) * H}px`;
     }
+    unclash(this.pins.map((p) => p.el));
   }
   // 3D helpers drawn in the lens: lines, rings, arrows (thin, flat, unlit).
   line(a, b, color = 0xffc83d, dashed = false) {
