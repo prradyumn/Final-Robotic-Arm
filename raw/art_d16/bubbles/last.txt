@@ -1,0 +1,6 @@
+- `bubble_meera.png` — 1536 × 1024 px
+- `bubble_vajra.png` — 1536 × 1024 px
+- `bubble_anaya.png` — 1536 × 1024 px
+- `bubble_plain.png` — 1536 × 1024 px
+
+I used one generated design per bubble and rebuilt the final edges and flat colors for 9-slice scaling and chroma keying.

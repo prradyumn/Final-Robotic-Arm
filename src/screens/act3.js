@@ -94,7 +94,7 @@ export async function s7(g) {
     card.el.style.top = top;
   });
   const IDEAS = [
-    { key: 'motor', label: 'A bigger motor', svg: '<circle cx="70" cy="60" r="36" fill="#2E3462"/><path d="M70 36 l-10 22 h12 l-7 22 l22 -30 h-12 l7 -14z" fill="#FFC83D"/><text x="120" y="66" font-family="Nunito" font-weight="800" font-size="22" fill="#23284A">+ +</text>' },
+    { key: 'motor', label: 'A bigger motor', svg: '<circle cx="70" cy="60" r="36" fill="#2E3462"/><path d="M70 36 l-10 22 h12 l-7 22 l22 -30 h-12 l7 -14z" fill="#FFC83D"/><text x="120" y="66" font-family="Poppins" font-weight="800" font-size="22" fill="#23284A">+ +</text>' },
     { key: 'closer', label: 'Hold it closer', svg: '<circle cx="30" cy="40" r="8" fill="#23284A"/><line x1="30" y1="40" x2="180" y2="40" stroke="#23284A" stroke-width="7" stroke-linecap="round"/><rect x="72" y="52" width="34" height="18" fill="#F0644A"/><line x1="89" y1="40" x2="89" y2="52" stroke="#23284A" stroke-width="3"/><path d="M150 86 H100 M110 78 L100 86 L110 94" fill="none" stroke="#1FA898" stroke-width="5" stroke-linecap="round"/>' },
     { key: 'fast', label: 'Lift it faster', svg: '<circle cx="100" cy="58" r="38" fill="#fff" stroke="#23284A" stroke-width="5"/><line x1="100" y1="58" x2="100" y2="32" stroke="#23284A" stroke-width="5" stroke-linecap="round"/><line x1="100" y1="58" x2="122" y2="68" stroke="#F0644A" stroke-width="5" stroke-linecap="round"/><path d="M150 40 h30 M156 58 h24 M150 76 h30" stroke="#23284A" stroke-width="4" stroke-linecap="round"/>' },
   ];
@@ -193,8 +193,8 @@ export async function s7(g) {
 
   // 5 · The idea in one line and a picture, then the numbers as a recap (not something to work out).
   const recap = ui.customCard(h('div', { style: 'width:600px' },
-    h('p', { style: 'font:800 22px/1.35 Nunito;margin:0 0 10px' }, 'Holding the load closer to the shoulder makes it easier for the motor.'),
-    pic('<circle cx="24" cy="50" r="8" fill="#23284A"/><line x1="24" y1="50" x2="190" y2="50" stroke="#23284A" stroke-width="6" stroke-linecap="round"/><rect x="56" y="62" width="30" height="16" fill="#1FA898"/><line x1="71" y1="50" x2="71" y2="62" stroke="#23284A" stroke-width="3"/><rect x="150" y="62" width="30" height="16" fill="#F0644A" opacity=".45"/><line x1="165" y1="50" x2="165" y2="62" stroke="#23284A" stroke-width="3" opacity=".45"/><text x="40" y="100" font-family="Nunito" font-weight="800" font-size="14" fill="#128a7c">close: easy</text><text x="130" y="100" font-family="Nunito" font-weight="800" font-size="14" fill="#c2410c">far: hard</text>'),
+    h('p', { style: 'font:800 22px/1.35 Poppins;margin:0 0 10px' }, 'Holding the load closer to the shoulder makes it easier for the motor.'),
+    pic('<circle cx="24" cy="50" r="8" fill="#23284A"/><line x1="24" y1="50" x2="190" y2="50" stroke="#23284A" stroke-width="6" stroke-linecap="round"/><rect x="56" y="62" width="30" height="16" fill="#1FA898"/><line x1="71" y1="50" x2="71" y2="62" stroke="#23284A" stroke-width="3"/><rect x="150" y="62" width="30" height="16" fill="#F0644A" opacity=".45"/><line x1="165" y1="50" x2="165" y2="62" stroke="#23284A" stroke-width="3" opacity=".45"/><text x="40" y="100" font-family="Poppins" font-weight="800" font-size="14" fill="#128a7c">close: easy</text><text x="130" y="100" font-family="Poppins" font-weight="800" font-size="14" fill="#c2410c">far: hard</text>'),
     h('div', { class: 'mono', style: 'display:grid;gap:4px;font-size:17px;margin-top:8px' },
       h('div', {}, `${F} N × 16 cm = ${moment(F, 16)} N·cm · over ${LIM}: stalls`),
       h('div', {}, `${F} N × ${cm} cm = ${moment(F, cm)} N·cm · under ${LIM}: lifts`))), { read: false });
@@ -252,7 +252,7 @@ export async function s8(g) {
   const halo = svg('circle', { cx: 40, cy: 300, r: 30, fill: '#3ddc84', opacity: 0 });
   anaya.append(halo);
   if (A.anaya_34) anaya.append(svg('image', { href: A.anaya_34, x: 22, y: 262, width: 36, height: 76 }));
-  const aLbl = svg('text', { x: 40, y: 258, 'text-anchor': 'middle', 'font-family': 'Nunito', 'font-weight': 800, 'font-size': 15, fill: '#23284A' }); aLbl.textContent = 'Anaya'; anaya.append(aLbl);
+  const aLbl = svg('text', { x: 40, y: 258, 'text-anchor': 'middle', 'font-family': 'Poppins', 'font-weight': 800, 'font-size': 15, fill: '#23284A' }); aLbl.textContent = 'Anaya'; anaya.append(aLbl);
   const body = svg('rect', { x: 130, y: 250, width: 200, height: 70, rx: 12, fill: '#2E3462' });
   const needle = svg('g', {});
   needle.append(svg('line', { x1: 230, y1: 250, x2: 90, y2: 250, stroke: '#23284A', 'stroke-width': 22, 'stroke-linecap': 'round' }), svg('line', { x1: 230, y1: 250, x2: 90, y2: 250, stroke: '#FFF8EC', 'stroke-width': 12, 'stroke-linecap': 'round' }), svg('circle', { cx: 230, cy: 250, r: 18, fill: '#1FA898', stroke: '#23284A', 'stroke-width': 4 }));
@@ -309,13 +309,13 @@ export async function s8(g) {
   // The signal idea in degrees only (review #17): each signal names an angle; the motor turns there and holds.
   const mini = (deg) => { const d = document.createElement('div'); const a = (180 - deg) * Math.PI / 180, x = 40 + 30 * Math.cos(a), y = 40 - 30 * Math.sin(a);
     d.innerHTML = `<svg viewBox="0 0 80 46" width="80" height="46" aria-hidden="true"><path d="M8 40 A32 32 0 0 1 72 40" fill="none" stroke="#5a6190" stroke-width="3"/><line x1="40" y1="40" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#FFC83D" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="40" r="4" fill="#FFF8EC"/></svg>`; return d.firstChild; };
-  const sigRow = (deg) => h('div', { style: 'display:flex;align-items:center;gap:10px' }, h('span', { class: 'tag', style: 'font:800 15px Nunito' }, `“turn to ${deg}°”`), h('b', {}, '→'), mini(deg));
+  const sigRow = (deg) => h('div', { style: 'display:flex;align-items:center;gap:10px' }, h('span', { class: 'tag', style: 'font:800 15px Poppins' }, `“turn to ${deg}°”`), h('b', {}, '→'), mini(deg));
   const sigPic = h('div', { style: 'background:#1B1F3B;border-radius:14px;padding:12px 14px;color:#FFF8EC' },
     h('b', { style: 'font:600 15px Chakra;letter-spacing:.08em;color:#FFC83D' }, 'THE CONTROLLER’S SIGNAL'),
     h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;font-size:16px' }, sigRow(30), sigRow(120)),
     h('div', { style: 'font-size:15px;margin-top:6px;color:#c9cbe0' }, 'Each signal names an angle. The motor turns there and holds it.'));
   const task = h('div', { style: 'font-size:19px;line-height:1.5;background:#FFF1C9;border-left:6px solid #FFC83D;border-radius:10px;padding:10px 14px' });
-  const dialNote = h('div', { style: 'text-align:center;font:800 18px Nunito;color:#c2410c;min-height:26px' }, '');
+  const dialNote = h('div', { style: 'text-align:center;font:800 18px Poppins;color:#c2410c;min-height:26px' }, '');
   const panel = h('div', { class: 'card', style: 'width:1080px;max-width:none;display:grid;grid-template-columns:480px minmax(0,1fr);gap:24px;align-items:start' },
     h('div', { style: 'display:flex;flex-direction:column;gap:6px' }, dial, angleLbl, dialNote, gripRes),   // results under the dial: the card keeps its height (the tray sits just below it)
     h('div', { style: 'display:flex;flex-direction:column;gap:14px' }, sigPic, task, grip.el));
@@ -585,7 +585,7 @@ async function mapStep(g, map) {
   // The controller: two sticks, four directions.
   const pad = sv('svg', { width: 300, height: 130, viewBox: '0 0 300 130' });
   pad.append(sv('rect', { x: 10, y: 20, width: 280, height: 100, rx: 46, fill: '#2E3462' }));
-  [[85, 'L'], [215, 'R']].forEach(([x, t]) => { pad.append(sv('circle', { cx: x, cy: 70, r: 30, fill: '#1B1F3B' }), sv('circle', { cx: x, cy: 70, r: 16, fill: '#C9CED8' })); const e = sv('text', { x, y: 14, 'text-anchor': 'middle', 'font-family': 'Nunito', 'font-weight': 800, 'font-size': 14, fill: '#23284A' }); e.textContent = t === 'L' ? 'LEFT' : 'RIGHT'; pad.append(e); });
+  [[85, 'L'], [215, 'R']].forEach(([x, t]) => { pad.append(sv('circle', { cx: x, cy: 70, r: 30, fill: '#1B1F3B' }), sv('circle', { cx: x, cy: 70, r: 16, fill: '#C9CED8' })); const e = sv('text', { x, y: 14, 'text-anchor': 'middle', 'font-family': 'Poppins', 'font-weight': 800, 'font-size': 14, fill: '#23284A' }); e.textContent = t === 'L' ? 'LEFT' : 'RIGHT'; pad.append(e); });
   const chipsBox = h('div', { class: 'map-arrows' });
   const chip = {};
   AX.forEach((a) => { chip[a] = h('button', { class: 'chip map-arrow', 'data-ax': a }, AXN[a]); chipsBox.append(chip[a]); });
@@ -649,7 +649,7 @@ async function mapStep(g, map) {
 export async function s9(g) {
   const { ui, ev, rig, stage, audio, A } = g;
   await ui.transition(() => { g.clearSet(); ui.setMk('Mk3', '4 degrees of freedom · being wired'); return g.backdrop(); });
-  const steps = ['A · Chain', 'B · Wire', 'C · Map', 'D · Run'].map((t) => h('span', { class: 'chip', style: 'font-family:Nunito;font-weight:800;height:38px' }, t));
+  const steps = ['A · Chain', 'B · Wire', 'C · Map', 'D · Run'].map((t) => h('span', { class: 'chip', style: 'font-family:Poppins;font-weight:800;height:38px' }, t));
   const stepper = h('div', { style: 'position:absolute;left:40px;bottom:40px;display:flex;gap:6px' }, steps);
   ui.cardLayer.append(stepper);
   const stepOn = (i) => steps.forEach((s, j) => { s.classList.toggle('sel', j === i); if (j < i) { s.style.background = '#1FA898'; s.textContent = s.textContent.replace(/^(\w).*/, '$1 ✓'); } });

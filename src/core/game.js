@@ -50,6 +50,8 @@ export class Game {
     Object.assign(this, { stage, rig, ui, audio, speech, ev, A });
     ui.toScreen = (v) => stage.toScreen(v);   // the spotlight follows 3D points
     ui.spotKeep = [() => this.armBox()];        // ...and never softens the robot arm
+    ui.speakerAt = (who) => this.speakerAt(who);   // speech bubbles point at a speaker who is in the shot
+    ui.headRects = () => this.headRects();         // ...and never cover anyone's face
     ui.lean = (fn) => stage.lean(fn); ui._leanV = new THREE.Vector3();   // points in the scene: the camera leans in
     ui.onMk = (mk) => this.armStamp(mk);        // the Mk level is stamped on the arm's base, not in the HUD
     gsap.ticker.add(() => this.stampTick());
@@ -384,6 +386,38 @@ export class Game {
     })));
     this.stage.invalidate();
   }
+  // A puppet's mouth and head on screen (design px), or null if it is hidden, behind the camera or off screen.
+  // `tall`: its on-screen height, so a speaker far away doesn't count as "in the shot".
+  headOf(s) {
+    if (!s || !s.userData.mouth) return null;
+    let vis = !!s.parent; for (let n = s; n && vis; n = n.parent) vis = n.visible;
+    if (!vis) return null;
+    const cam = this.stage.camera, card = s.children[1], P = card.geometry.parameters, [u, v] = s.userData.mouth;
+    card.updateWorldMatrix(true, false);
+    const w = (du, dv) => card.localToWorld(new THREE.Vector3((u + du - 0.5) * P.width, (v + dv) * P.height, 0));
+    const m = w(0, 0);
+    if (m.clone().project(cam).z >= 1) return null;   // behind the camera
+    const S = (q) => this.stage.toScreen(q);
+    const a = S(m), b = S(card.localToWorld(new THREE.Vector3(0, P.height, 0))), c = S(card.localToWorld(new THREE.Vector3(0, 0, 0)));
+    const W = this.ui.overlay.offsetWidth, H = this.ui.overlay.offsetHeight;
+    // the head (hair to chin, a little wider than the face)
+    const cs = [w(-0.27, -0.07), w(0.24, -0.07), w(-0.27, 1 - v), w(0.24, 1 - v)].map(S), pad = 10;
+    const head = { l: Math.min(...cs.map((q) => q.x)) - pad, r: Math.max(...cs.map((q) => q.x)) + pad, t: Math.min(...cs.map((q) => q.y)) - pad, b: Math.max(...cs.map((q) => q.y)) + pad };
+    if (head.r < 0 || head.l > W || head.b < 0 || head.t > H) return null;
+    return { x: a.x, y: a.y, head, tall: Math.abs(c.y - b.y), onScreen: a.x >= 40 && a.x <= W - 90 && a.y >= 70 && a.y <= H - 40 };
+  }
+  // Where a speaker's mouth is on screen, if their puppet is in the shot and big enough to read as the one
+  // talking; else null (the bubble docks a portrait instead).
+  speakerAt(who) {
+    for (const s of Object.values(this.cast || {})) {
+      if (!s || s.userData.who !== who) continue;
+      const hd = this.headOf(s);
+      if (hd && hd.onScreen && hd.tall >= 110) return hd;
+    }
+    return null;
+  }
+  // Every character's head in the shot: no speech bubble may cover a face.
+  headRects() { return Object.values(this.cast || {}).map((s) => this.headOf(s)).filter(Boolean).map((hd) => hd.head); }
   // A Ludo sprite standing in the world.
   person(sheet, opts, key) {
     this.cast = this.cast || {};
@@ -391,7 +425,7 @@ export class Game {
     const url = this.A['sheet_' + sheet] || this.A[sheet];
     if (!url) return null;
     const s = this.world.sprite(url, PUPPETS[sheet] ? { ...opts, puppet: PUPPETS[sheet].rig } : opts);
-    if (PUPPETS[sheet]) s.userData.who = PUPPETS[sheet].who;
+    if (PUPPETS[sheet]) { s.userData.who = PUPPETS[sheet].who; s.userData.mouth = PUPPETS[sheet].rig.mouth; }
     this.world.group.add(s);
     this.sprites.push(s);
     if (key) this.cast[key] = s;
@@ -475,6 +509,7 @@ export class Game {
     if (band < this._band) { this._band = band; this.stomp(); }
     else if (band > this._band) this._band = band;
     this.secs = (this.secs || 0) + 1;
+    this.ui.setTime(this.secs);
     if (this.secs % 10 === 0) this.audio.drum();
     if (this.km <= 0) {
       this.km += CONFIG.distance.bounceKm; this.bounces++;
@@ -505,7 +540,7 @@ export class Game {
     const H = this.hints;
     if (!H) return false;
     // Shown once per game, and it steps aside by itself after a few seconds (it dims the whole screen).
-    if (!H.used) { const c = this.ui.coach(this.ui.hintBtn, { key: 'hint', place: 'below', r: 46, text: 'Stuck? Tap Hint for a clue. You get three, each one a bit bigger.' }); setTimeout(() => c.done(), 6000); }
+    if (!H.used) { const c = this.ui.coach(this.ui.hintBtn, { key: 'hint', place: 'above', r: 46, text: 'Stuck? Tap Hint for a clue. You get three, each one a bit bigger.' }); setTimeout(() => c.done(), 6000); }
     if (H.used >= 3 && ++H.failsAfter3 >= 1 && H.assist) {
       this.ev.assisted(this.ev.data.screen);
       this.ev.event('assisted');

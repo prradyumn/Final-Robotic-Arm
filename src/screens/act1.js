@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { CONFIG, reach } from '../config.js';
 import { h } from '../core/ui.js';
+import { VOICE } from '../core/audio.js';
 import { wait, shuffle, ik, signal, inhaler, block } from './common.js';
 import { lohdaityaEntry, preloadEntry } from '../core/entry.js';
 import { lohPowerUp } from '../core/lohpower.js';
@@ -15,18 +16,22 @@ const layered = (A, base, clean, fig, anim, extra = {}) =>
 
 // ---------------------------------------------------------------- S1 Hook
 export async function s1(g) {
-  const { ui, A, audio, ev, stage } = g;
+  const { ui, A, audio, ev, stage, speech } = g;
   ui.showHud(false); ui.hideLog(true);
   audio.rain(true);
   // Cold open, all in-engine: the rain-soaked mandi at night, Lohdaitya in the fog, Vajrabahu in the lane.
   const bars = h('div', { class: 'cine', style: 'pointer-events:none' }, h('i'), h('i'));
   const cap = h('div', { class: 'cine-cap', style: 'pointer-events:none' });
   ui.overlay.prepend(bars, cap);
-  const caption = (t) => { cap.textContent = t; gsap.fromTo(cap, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.8 }); };
+  // A caption with a recorded line (VOICE) is narrated too: the bridge memory and his arm (Draft 16).
+  const caption = (t) => {
+    cap.textContent = t; gsap.fromTo(cap, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.8 });
+    if (t && VOICE[t] && speech.enabled) { speech.say(t); audio.duckMusic(4); audio.duckRain(0.45, 3.5); }
+  };
   const skip = h('button', { class: 'pill cine-skip' }, 'Skip');
   ui.overlay.append(skip);
   let skipped = false; const sk = signal();
-  skip.onclick = () => { skipped = true; sk.resolve(); };
+  skip.onclick = () => { skipped = true; speech.stop(); sk.resolve(); };
   const beat = (p) => Promise.race([p, sk]);
 
   await g.enterWorld('mandi');
@@ -133,7 +138,7 @@ export async function s2(g) {
     'Thicker metal': 'M4 7h16v3H4zM4 12h16v3H4zM4 17h16v3H4z',
   };
   let pick = null;
-  const reason = h('input', { class: 'num', style: 'width:100%;text-align:left;font:700 18px Nunito;padding:0 14px', placeholder: 'Why? (optional, one line)', maxlength: 120, 'aria-label': 'Reason' });
+  const reason = h('input', { class: 'num', style: 'width:100%;text-align:left;font:700 18px Poppins;padding:0 14px', placeholder: 'Why? (optional, one line)', maxlength: 120, 'aria-label': 'Reason' });
   const lock = h('button', { class: 'btn', disabled: true }, 'Lock it');
   const cards = labels.map((l) => {
     const b = h('button', { class: 'choice', style: 'display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 10px;font:600 18px Chakra;text-align:center' });
@@ -463,8 +468,8 @@ export async function s5(g) {
   // Which picture shows why Mk1 missed? Three small diagrams, one idea each.
   const svgPic = (inner) => { const d = document.createElement('div'); d.innerHTML = `<svg viewBox="0 0 200 130" width="200" height="130" aria-hidden="true">${inner}</svg>`; return d.firstChild; };
   const PICS = [
-    { key: 'radius', label: 'Its tip is always 20 cm from the shoulder', svg: '<path d="M130 105 A90 90 0 0 0 40 15" fill="none" stroke="#F0644A" stroke-width="4" stroke-dasharray="7 6"/><line x1="40" y1="105" x2="104" y2="41" stroke="#23284A" stroke-width="8" stroke-linecap="round"/><circle cx="40" cy="105" r="7" fill="#23284A"/><circle cx="104" cy="41" r="7" fill="#F0644A"/><circle cx="90" cy="85" r="9" fill="#FFC83D" stroke="#23284A" stroke-width="2"/><text x="104" y="124" font-size="15" font-family="Nunito" font-weight="800" fill="#23284A">Anaya 12 cm</text><text x="134" y="48" font-size="15" font-family="Nunito" font-weight="800" fill="#F0644A">tip: 20 cm</text>' },
-    { key: 'weak', label: 'Its motor is too weak to lift the beam', svg: '<circle cx="40" cy="70" r="7" fill="#23284A"/><line x1="40" y1="70" x2="150" y2="102" stroke="#23284A" stroke-width="8" stroke-linecap="round"/><path d="M150 102 v18" stroke="#F0644A" stroke-width="4"/><rect x="138" y="118" width="24" height="10" fill="#F0644A"/><text x="60" y="40" font-size="16" font-family="Nunito" font-weight="800" fill="#23284A">sags</text>' },
+    { key: 'radius', label: 'Its tip is always 20 cm from the shoulder', svg: '<path d="M130 105 A90 90 0 0 0 40 15" fill="none" stroke="#F0644A" stroke-width="4" stroke-dasharray="7 6"/><line x1="40" y1="105" x2="104" y2="41" stroke="#23284A" stroke-width="8" stroke-linecap="round"/><circle cx="40" cy="105" r="7" fill="#23284A"/><circle cx="104" cy="41" r="7" fill="#F0644A"/><circle cx="90" cy="85" r="9" fill="#FFC83D" stroke="#23284A" stroke-width="2"/><text x="104" y="124" font-size="15" font-family="Poppins" font-weight="800" fill="#23284A">Anaya 12 cm</text><text x="134" y="48" font-size="15" font-family="Poppins" font-weight="800" fill="#F0644A">tip: 20 cm</text>' },
+    { key: 'weak', label: 'Its motor is too weak to lift the beam', svg: '<circle cx="40" cy="70" r="7" fill="#23284A"/><line x1="40" y1="70" x2="150" y2="102" stroke="#23284A" stroke-width="8" stroke-linecap="round"/><path d="M150 102 v18" stroke="#F0644A" stroke-width="4"/><rect x="138" y="118" width="24" height="10" fill="#F0644A"/><text x="60" y="40" font-size="16" font-family="Poppins" font-weight="800" fill="#23284A">sags</text>' },
     { key: 'slow', label: 'It moves too slowly to get there in time', svg: '<circle cx="100" cy="68" r="44" fill="#fff" stroke="#23284A" stroke-width="5"/><line x1="100" y1="68" x2="100" y2="38" stroke="#23284A" stroke-width="5" stroke-linecap="round"/><line x1="100" y1="68" x2="124" y2="78" stroke="#F0644A" stroke-width="5" stroke-linecap="round"/>' },
   ];
   let chosen = null;
@@ -535,7 +540,7 @@ export async function s5(g) {
   meterBox.remove();
   // The sentence, now that the picture made it obvious; and why the other two don't explain the miss.
   const said = ui.customCard(h('div', { style: 'width:700px' },
-    h('p', { style: 'font:800 22px/1.4 Nunito;margin:0 0 10px' }, 'Mk1 missed because its tip is always ', h('b', { class: 'tag ok' }, '20 cm'), ' from the shoulder, so it can’t reach anything ', h('b', { class: 'tag ok' }, 'closer'), '.'),
+    h('p', { style: 'font:800 22px/1.4 Poppins;margin:0 0 10px' }, 'Mk1 missed because its tip is always ', h('b', { class: 'tag ok' }, '20 cm'), ' from the shoulder, so it can’t reach anything ', h('b', { class: 'tag ok' }, 'closer'), '.'),
     h('div', { style: 'display:grid;gap:6px;font-size:17px' },
       h('div', {}, h('b', {}, 'Not too weak: '), 'it lifted the beam all the way up with no sag.'),
       h('div', {}, h('b', {}, 'Not too slow: '), 'faster, the tip still follows the same 20 cm arc.'))), { read: false });

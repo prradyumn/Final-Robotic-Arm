@@ -13,6 +13,8 @@ for (const k of [...Object.keys(RECORDED), 'rain']) SAMPLES[k] = `sfx/${k}.mp3`;
 // Generated from raw/audio/vo_lines.json (see raw/audio/README.md); keys are the exact on-screen lines.
 export const VOICE = {
   "Lohdaitya's been hacked. It's walking to the old city.": 'vo/meera_s1_hacked.mp3',
+  "He held up the falling bridge until the bus got off.": 'vo/meera_d16_bridge.mp3',
+  "His right arm will never lift again.": 'vo/meera_d16_arm.mp3',
   "Engineer. Build me an arm.": 'vo/vajra_s1_build.mp3',
   "Before we build anything, your first guess. There's no wrong answer.": 'vo/meera_s2_guess.mp3',
   "This is the test rig: one tenth size, built exactly like your kit.": 'vo/meera_s3_rig.mp3',

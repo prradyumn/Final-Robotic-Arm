@@ -1,0 +1,21 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="165" height="131" viewBox="0 0 165 131" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Structures / Navigation / Exit / Regular">
+<g id="Rectangle 118">
+<use xlink:href="#stroke0_0_67" fill="#F5A524"/>
+<use xlink:href="#stroke0_0_67" fill="url(#paint0_linear_0_67)"/>
+</g>
+<g id="icon_quit_2">
+<path id="Vector" d="M38.269 53.4829L60.6351 31.5882L60.602 42.1822L78.0029 42.1822L78.0029 64.8839L60.6551 64.8839L60.6351 75.3828L38.269 53.4829Z" fill="white"/>
+<g id="Group">
+<path id="Vector_2" d="M69.187 31.5986L78.9809 31.5986C84.8283 31.5986 89.5869 36.502 89.5869 42.5295L89.5869 65.2528C89.5869 71.2782 84.8284 76.1836 78.9809 76.1836L69.1871 76.1836C67.662 76.1836 66.4197 74.9066 66.4197 73.3341C66.4197 71.7565 67.661 70.4806 69.1871 70.4806L78.9809 70.4806C81.7793 70.4806 84.0533 68.1343 84.0533 65.2517L84.0533 42.5285C84.0533 39.649 81.7793 37.2996 78.9809 37.2996L69.1871 37.2996C67.662 37.2996 66.4197 36.0226 66.4197 34.446C66.4207 32.8756 67.662 31.5986 69.187 31.5986Z" fill="white"/>
+</g>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_67" x1="82.5" y1="0" x2="82.5" y2="131" gradientUnits="userSpaceOnUse">
+<stop stop-color="#267AF2"/>
+<stop offset="1" stop-color="#0A2D6D"/>
+</linearGradient>
+<path id="stroke0_0_67" d="M0 19C0 8.50659 8.50659 0 19 0H123.955C131.839 0 138.904 4.8689 141.71 12.2364L158.045 55.1164C161.854 65.1169 156.657 76.2891 146.554 79.8175L25.2645 122.177C12.9134 126.49 0 117.322 0 104.239V19Z"/>
+</defs>
+</svg>

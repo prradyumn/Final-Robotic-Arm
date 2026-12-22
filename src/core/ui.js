@@ -13,6 +13,9 @@ export const h = (tag, attrs = {}, ...kids) => {
   for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(k));
   return el;
 };
+import { skinFor, fitText, keepRects, place, dress, tipOf, boxOf, FACE } from './bubble.js';
+const SKAI = 'src/assets/skai/';   // the SKAI template's art (Figma "Structures & Mechanical")
+const BUBBLE_FONT = '600 20px Poppins';   // the bubble text: preloaded, and a bubble re-fits if it lands late
 const ICON = {
   bulb: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFC83D" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>',
   speak: '<svg viewBox="0 0 24 24" fill="none" stroke="#FFF8EC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>',
@@ -25,6 +28,7 @@ export class UI {
   constructor(app, { audio, speech }) {
     this.app = app; this.audio = audio; this.speech = speech;
     this.faces = {};
+    if (document.fonts) document.fonts.load(BUBBLE_FONT).catch(() => {});
     this.overlay = $('#overlay', app);
     this.pins = h('div', { class: 'layer', id: 'pins' });
     this.overlay.append(this.pins);
@@ -56,47 +60,110 @@ export class UI {
     }, 1000);
   }
 
+  // The mission shell, from the SKAI "Structures & Mechanical" Figma template: exit + SKAI panel top-left;
+  // sound, info and the mission clock top-right; the progress rail on the right edge; the hint bulb
+  // bottom-left. The Lohdaitya threat chip stays at the top centre. #hud covers the screen but only its
+  // pieces take taps, so hiding #hud (S1 cold open, wordless beats, suit-ups, comparisons) hides them all.
   buildHud() {
+    const img = (f, cls) => h('img', { src: SKAI + f, alt: '', class: cls, draggable: 'false' });
     this.hud = h('div', { id: 'hud', class: 'hidden' });
     this.mkHex = h('div', { class: 'hex none' }, '—');
     this.mkName = h('b', {}, "VAJRABAHU'S ARM");
     this.mkSub = h('small', {}, 'No arm yet');
     this.barFill = h('i', { style: 'width:100%' });
     this.kmText = h('span', { class: 'km' }, '30.0 km');
-    this.hintBtn = h('button', { class: 'pill', 'aria-label': 'Hint' });
-    this.hintBtn.innerHTML = `${ICON.bulb}<span>Hint</span><span class="pips"><i></i><i></i><i></i></span>`;
-    this.readBtn = h('button', { class: 'pill', 'aria-label': 'Read aloud', title: 'Read aloud' });
-    this.readBtn.innerHTML = ICON.speak;
-    this.soundBtn = h('button', { class: `pill${this.audio && this.audio.on ? "" : " off"}`, 'aria-label': 'Sound on', title: 'Sound' });
-    this.soundBtn.innerHTML = ICON.music;
-    this.soundBtn.onclick = () => { const on = this.audio.toggle(); this.soundBtn.classList.toggle('off', !on); this.speech.enabled = on; if (!on) this.speech.stop(); };
+    // top left
+    const exit = h('button', { class: 'sk-exit', 'aria-label': 'Leave the mission', title: 'Leave the mission' }, img('exit.svg'));
+    exit.onclick = () => { this.audio.click(); this.confirmExit(); };
+    const logo = h('div', { class: 'sk-logo', role: 'img', 'aria-label': 'SKAI Space' }, img('logo_panel.svg', 'pn'), img('logo_skai.svg', 'sk'), img('logo_space.svg', 'sp'));
+    // top right: two blue keys and the clock; each key opens a small cream popover under it
+    this.soundBtn = h('button', { class: `sk-key snd${this.audio && this.audio.on ? '' : ' off'}`, 'aria-label': 'Sound', title: 'Sound', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, img('icon_sound.svg'));
+    this.infoBtn = h('button', { class: 'sk-key inf', 'aria-label': 'Mission and design log', title: 'Mission and design log', 'aria-haspopup': 'true', 'aria-expanded': 'false' }, 'i');
+    this.timeTxt = h('b', {}, '00:00');
+    const clock = h('div', { class: 'sk-clock', role: 'timer', 'aria-label': 'Mission time' }, img('icon_timer.svg'), this.timeTxt);
+    this.readBtn = h('button', { class: 'sk-pi', role: 'menuitem' }, img('icon_replay.svg'), h('span', {}, 'Replay', h('br'), 'Narration'));
+    this.readBtn.onclick = () => this.speech.repeat();
+    this.muteTxt = h('span', {}, 'Mute All', h('br'), 'Sounds');
+    const muteBtn = h('button', { class: 'sk-pi', role: 'menuitem' }, h('i', { class: 'mu' }, img('icon_mute_b.svg'), img('icon_mute_a.svg')), this.muteTxt);
+    muteBtn.onclick = () => { const on = this.audio.toggle(); this.soundBtn.classList.toggle('off', !on); this.speech.enabled = on; if (!on) this.speech.stop(); };
     this.logCount = h('span', { class: 'count' }, '0');
-    this.logBtn = h('button', { class: 'pill', 'aria-label': 'Design log', title: 'Design log' }, h('span', {}, 'Log'), this.logCount);
+    this.missionBtn = h('button', { class: 'sk-pi', role: 'menuitem' }, h('i', { class: 'ic' }, '★'), h('span', {}, 'Mission'));
+    this.missionBtn.onclick = () => { this.audio.click(); this.missionCard(); };
+    this.logBtn = h('button', { class: 'sk-pi', role: 'menuitem' }, h('i', { class: 'ic' }, '✎'), h('span', {}, 'Design', h('br'), 'log'), this.logCount);
     this.logBtn.onclick = () => this.log.classList.toggle('open');
     this.logBtn.style.display = 'none';   // shown once the log has an entry
-    this.readBtn.onclick = () => this.speech.repeat();
-    this.missionBtn = h('button', { class: 'pill', 'aria-label': 'Mission', title: 'Mission' }, h('span', {}, 'Mission'));
-    this.missionBtn.onclick = () => { this.audio.click(); this.missionCard(); };
-    this.missionBtn.style.display = 'none';   // shown once the mission has been given (end of S1)
-    const steps = h('span'); steps.innerHTML = ICON.steps;
-    // Draft 14 · a quieter HUD: Hint stays in reach; Mission, Log, Read again and Sound live in one menu.
-    this.readBtn.innerHTML = `${ICON.speak}<span>Read again</span>`;
-    this.soundBtn.innerHTML = `${ICON.music}<span>Sound</span>`;
-    this.menuBtn = h('button', { class: 'pill', 'aria-label': 'Menu', 'aria-haspopup': 'true', 'aria-expanded': 'false', title: 'Menu' });
-    this.menuBtn.innerHTML = ICON.menu;
-    this.menu = h('div', { class: 'hudmenu hidden', role: 'menu' }, this.missionBtn, this.logBtn, this.readBtn, this.soundBtn);
-    const shut = () => { this.menu.classList.add('hidden'); this.menuBtn.setAttribute('aria-expanded', 'false'); };
-    this.menuBtn.onclick = (e) => { e.stopPropagation(); const open = this.menu.classList.toggle('hidden'); this.menuBtn.setAttribute('aria-expanded', String(!open)); };
-    this.menu.addEventListener('click', () => setTimeout(shut, 120));
-    addEventListener('pointerdown', (e) => { if (!this.menu.contains(e.target) && e.target !== this.menuBtn && !this.menuBtn.contains(e.target)) shut(); }, true);
+    const pop = (btn, ...items) => {
+      const p = h('div', { class: 'sk-pop hidden', role: 'menu' }, ...items);
+      const shut = () => { p.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); };
+      btn.onclick = (e) => {
+        e.stopPropagation(); this.audio.click();
+        if (btn === this.soundBtn) this.muteTxt.replaceChildren(...(this.audio.on ? ['Mute All', h('br'), 'Sounds'] : ['Turn Sounds', h('br'), 'On']));
+        const open = p.classList.toggle('hidden'); btn.setAttribute('aria-expanded', String(!open));
+      };
+      p.addEventListener('click', () => setTimeout(shut, 120));
+      addEventListener('pointerdown', (e) => { if (!p.contains(e.target) && !btn.contains(e.target)) shut(); }, true);
+      return p;
+    };
+    const keys = h('div', { class: 'sk-keys' },
+      h('div', { class: 'sk-anchor' }, this.soundBtn, pop(this.soundBtn, this.readBtn, muteBtn)),
+      h('div', { class: 'sk-anchor' }, this.infoBtn, pop(this.infoBtn, this.missionBtn, this.logBtn)),
+      clock);
     // The threat is a small chip (eye + km); it opens into the full gauge when he stomps closer, or on hover.
+    const steps = h('span'); steps.innerHTML = ICON.steps;
     this.dist = h('div', { class: 'dist mini' }, steps, h('span', { class: 'lbl' }, 'LOHDAITYA'), h('div', { class: 'bar' }, this.barFill), this.kmText);
     this.dist.addEventListener('pointerenter', () => this.peekThreat(2500));
-    this.hud.append(
-      (this.mkBox = h('div', { class: 'mk' }, this.mkHex, h('div', { class: 'mktxt' }, this.mkName, this.mkSub))),
-      this.dist,
-      h('div', { class: 'hudbtns' }, this.hintBtn, h('div', { class: 'menuwrap' }, this.menuBtn, this.menu)),
-    );
+    // progress rail: one segment per screen, filled from the bottom
+    this.railN = h('b', {}, '0/13');
+    this.railSegs = h('div', { class: 'segs' });
+    const rail = h('div', { class: 'sk-rail', role: 'progressbar', 'aria-label': 'Mission progress' }, img('rail.svg', 'bg'), this.railN, this.railSegs);
+    this.rail = rail;
+    // hint bulb
+    this.hintBtn = h('button', { class: 'sk-bulb', 'aria-label': 'Hint', title: 'Hint' }, img('hint_disc.svg', 'd'), img('hint_rays.svg', 'r'), img('hint_bulb.svg', 'b'));
+    this.mkBox = h('div', { class: 'mk' }, this.mkHex, h('div', { class: 'mktxt' }, this.mkName, this.mkSub));
+    this.hud.append(this.mkBox, exit, logo, this.dist, keys, rail, this.hintBtn);
+    this.setProgress(0, 13);
+  }
+  // Rail: done screens out of total, filled from the bottom (the template's slanted segments, one per screen).
+  setProgress(done, total = 13) {
+    if (this.railSegs.childElementCount !== total) {
+      // the template's 10 segments overlap along the rail by their slant; keep that look for any count
+      const H = 334, p = H / (total - 1 + 1.37), L = p * 1.37;
+      this.railSegs.replaceChildren(...Array.from({ length: total }, (_, i) => h('i', { style: `bottom:${(i * p).toFixed(1)}px;height:${L.toFixed(1)}px` })));
+    }
+    [...this.railSegs.children].forEach((s, i) => s.classList.toggle('on', i < done));
+    this.railN.textContent = `${done}/${total}`;
+    this.rail.setAttribute('aria-valuenow', String(done)); this.rail.setAttribute('aria-valuemax', String(total));
+  }
+  setTime(secs) {
+    const s = Math.max(0, Math.floor(secs)), t = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    if (this.timeTxt.textContent !== t) this.timeTxt.textContent = t;
+  }
+  // The SKAI pop-up: the slanted navy panel with the cream ✕ tab. Resolves with the action's value (null on ✕).
+  modal(body, actions = [], { label = 'Dialog', close = true } = {}) {
+    return new Promise((res) => {
+      const panel = h('div', { class: 'sk-modal-panel' }, h('img', { class: 'bg', src: SKAI + 'modal_panel.svg', alt: '' }), h('div', { class: 'in' }, body));
+      const x = close ? h('button', { class: 'sk-x', 'aria-label': 'Close' }, h('img', { src: SKAI + 'modal_close.svg', alt: '' })) : null;
+      const row = h('div', { class: 'sk-actions' });
+      const el = h('div', { class: 'sk-modal', role: 'dialog', 'aria-label': label }, panel);
+      if (x) panel.append(x);
+      if (actions.length) panel.querySelector('.in').append(row);
+      const end = (v) => { this.audio.click(); el.style.pointerEvents = 'none'; gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => { el.remove(); res(v); } }); };
+      actions.forEach(([text, v, cls = '']) => row.append(h('button', { class: `btn ${cls}`, onclick: () => end(v) }, text)));
+      if (x) x.onclick = () => end(null);
+      this.overlay.append(el);
+      // The template draws the panel upright and turns it 90°: size the art to the panel, swapped.
+      const fit = () => { const bg = panel.firstChild; bg.style.width = panel.offsetHeight + 'px'; bg.style.height = panel.offsetWidth + 'px'; };
+      fit(); requestAnimationFrame(fit);   // again once a class set after this call (e.g. .mission) has laid out
+      gsap.fromTo(panel, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'power3.out' });
+      if (x) gsap.fromTo(x, { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, delay: 0.15, ease: 'back.out(2)' });
+    });
+  }
+  // Exit (top-left): progress is saved per screen, so leaving goes back to the title, which offers Resume.
+  async confirmExit() {
+    if (this.overlay.querySelector('.sk-modal')) return;
+    const v = await this.modal(h('div', { class: 'sk-ask' }, h('h2', {}, 'Leave the mission?'), h('p', {}, 'Your progress is saved at this screen. You can resume it from the start page.')),
+      [['Stay', false, 'ghost'], ['Leave', true]], { label: 'Leave the mission' });
+    if (v) { location.hash = ''; location.reload(); }
   }
   peekThreat(ms = 4000) {
     if (!this.dist) return;
@@ -157,34 +224,79 @@ export class UI {
 
   // Dialogue: speaker + one line, read aloud, revealed word by word. Resolves after a beat (or a tap).
   // focus: what the line is about (see spot()); it stays sharp while the rest of the screen softens.
-  say(who, text, { wait = true, face, hold = false, focus } = {}) {
+  // A line of dialogue as a speech bubble (Draft 16, core/bubble.js). The tail points at the speaker's mouth when
+  // they are in the shot (speakerAt, set by the game, or `at`); otherwise a portrait docks at the edge.
+  // face: false = the speaker is in the shot (no portrait). The bubble leaves ~1 s after the voice ends.
+  say(who, text, { wait = true, face, hold = false, focus, at } = {}) {
     const tok = (this._sayTok = (this._sayTok || 0) + 1);
     if (this.endCoach && this._coachKey === 'hint') this.endCoach();   // the "Stuck? Tap Hint" tip never sits over an explanation
     this.spot(focus || null);
-    gsap.killTweensOf(this.say_, 'opacity');
-    this.say_.classList.remove('hidden');
-    this.say_.innerHTML = '';
-    const faceUrl = face === false ? null : face || this.faces[who];   // face: false when the speaker is in the shot
-    if (faceUrl) this.say_.append(h('div', { class: 'face', style: `background-image:url(${faceUrl})` }));
+    if (this._follow) { gsap.ticker.remove(this._follow); this._follow = null; }
+    const say = this.say_;
+    gsap.killTweensOf(say);
+    say.classList.remove('hidden', 'flip');
+    say.innerHTML = '';
+    say.style.cssText = 'visibility:hidden;left:0;top:0';
+    const skin = skinFor(who);
+    dress(say, skin, false);
     const txt = h('div', { class: 'txt' });
-    text.split(' ').forEach((w, i) => { const s = h('span', {}, w); txt.append(s, ' '); });
-    this.say_.append(h('div', {}, h('div', { class: 'who' }, who.toUpperCase()), txt));
-    gsap.fromTo(this.say_, { y: 16, opacity: 0, scale: 0.98 }, { y: 0, opacity: 1, scale: 1, duration: 0.35, ease: 'power3.out' });
-    gsap.to(txt.querySelectorAll('span'), { opacity: 1, y: 0, duration: 0.25, stagger: 0.035, ease: 'power2.out' });
+    text.split(' ').forEach((w) => txt.append(h('span', {}, w), ' '));
+    say.append(h('div', { class: 'who' }, who.toUpperCase()), txt);
+    const o = this.overlay, W = o.offsetWidth, H = o.offsetHeight;
+    const mouth = () => (typeof at === 'function' ? at() : at) || (this.speakerAt ? this.speakerAt(who) : null);
+    // Measure, choose a spot, dress and place. Runs again if the bubble font arrives after the first layout.
+    const lay = () => {
+      say.querySelector('.face')?.remove();
+      dress(say, skin, false); say.style.left = '0px'; say.style.top = '0px';
+      const { w, h: bh } = fitText(say, txt, skin);
+      const anchor = mouth();
+      const faceUrl = face === false || anchor ? null : face || this.faces[who];
+      const heads = this.headRects ? this.headRects() : [];
+      const keep = keepRects(o, [...(this.spotKeep || []), ...this._focusRects(focus), ...heads, ...heads, ...heads, ...heads]);   // a face counts 4×
+      const spot = place(skin, w, bh, { anchor, keep, W, H, docked: !!faceUrl });
+      dress(say, skin, spot.flip);
+      const tp = tipOf(skin, w, bh, spot.flip);
+      say.style.left = spot.x + 'px'; say.style.top = spot.y + 'px';
+      say.style.transformOrigin = `${tp.x}px ${tp.y}px`;
+      if (faceUrl && spot.face) say.append(h('div', { class: 'face', style: `background-image:url(${faceUrl});left:${spot.face.x - spot.x - FACE / 2}px;top:${spot.face.y - spot.y - FACE / 2}px` }));
+      // a speaker in the shot may move (a slow push, a lean): the bubble follows the mouth, same side
+      if (this._follow) { gsap.ticker.remove(this._follow); this._follow = null; }
+      if (anchor && !at) {
+        const ox = spot.x - anchor.x, oy = spot.y - anchor.y;   // keeps its place beside the head as the shot moves
+        this._follow = () => { const m = mouth(); if (!m || this._sayTok !== tok) return; say.style.left = Math.min(Math.max(m.x + ox, 14), W - 84 - w) + 'px'; say.style.top = Math.max(58, m.y + oy) + 'px'; };
+        gsap.ticker.add(this._follow);
+      }
+    };
+    lay();
+    say.style.visibility = '';
+    if (document.fonts && !document.fonts.check(BUBBLE_FONT)) document.fonts.load(BUBBLE_FONT).then(() => { if (this._sayTok === tok) lay(); });
+    gsap.fromTo(say, { scale: 0.82, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.24, ease: 'back.out(2.2)' });
+    gsap.to(txt.querySelectorAll('span'), { opacity: 1, y: 0, duration: 0.25, stagger: 0.035, ease: 'power2.out', delay: 0.08 });
     this.speech.say(text);
     const ms = Math.max(1800, text.split(' ').length * 330 + 900);
     if (this.onSay) this.onSay(who, ms);
-    // Once read, the line fades away so it doesn't sit on screen; the goal card carries what to do.
-    // The spotlight is for listening: it lifts once the line has been heard (or tapped past), and spot()
-    // also lifts it the moment the student touches anything. Nothing they need stays soft.
     const lift = () => { if (this._sayTok === tok) this.spot(null); };
-    if (!hold) setTimeout(() => { if (this._sayTok === tok) { gsap.to(this.say_, { opacity: 0, duration: 0.5, onComplete: () => { if (this._sayTok === tok) this.say_.classList.add('hidden'); } }); } }, ms + 2600);
+    // Once heard (and read), the bubble pops away: about a second after the voice, never over the next line.
+    const leave = () => {
+      if (this._sayTok !== tok) return;
+      gsap.to(say, { scale: 0.9, opacity: 0, duration: 0.3, ease: 'power2.in', onComplete: () => {
+        if (this._sayTok !== tok) return;
+        say.classList.add('hidden');
+        if (this._follow) { gsap.ticker.remove(this._follow); this._follow = null; }
+      } });
+    };
+    if (!hold) setTimeout(() => this.speech.whenDone().then(() => setTimeout(leave, 1100)), ms);
     if (!wait) { setTimeout(() => this.speech.whenDone().then(lift), ms); return Promise.resolve(); }
     return new Promise((res) => {
-      const done = () => { clearTimeout(t); this.say_.removeEventListener('click', done); lift(); res(); };
+      const done = () => { clearTimeout(t); say.removeEventListener('click', done); lift(); res(); };
       const t = setTimeout(() => this.speech.whenDone().then(done), ms);   // a voiced line is never cut off
-      this.say_.addEventListener('click', done);
+      say.addEventListener('click', done);
     });
+  }
+  // The boxes a line's focus points at (elements only; scene points are handled by the camera lean).
+  _focusRects(focus) {
+    if (!focus) return [];
+    return (Array.isArray(focus) ? focus : [focus]).filter((f) => f && f.nodeType === 1).map((n) => boxOf(n, this.overlay));
   }
   // ---- Tutorial coach ---------------------------------------------------------
   // The first time each kind of action is needed, the screen dims around the exact control,
@@ -304,7 +416,7 @@ export class UI {
     return { done };
   }
 
-  hush() { this._sayTok = (this._sayTok || 0) + 1; this.say_.classList.add('hidden'); this.spot(null); }
+  hush() { this._sayTok = (this._sayTok || 0) + 1; this.say_.classList.add('hidden'); this.spot(null); if (this._follow) { gsap.ticker.remove(this._follow); this._follow = null; } }
 
   // ---- Spotlight -------------------------------------------------------------
   // While something is explained, only the part being talked about stays sharp; the rest of the screen
@@ -359,16 +471,20 @@ export class UI {
     clearTimeout(this._toast);
     this._toast = setTimeout(() => gsap.to(this.toast_, { opacity: 0, duration: 0.3, onComplete: () => this.toast_.classList.add('hidden') }), ms);
   }
+  // The template's compact hint card, docked over the bulb so the scene it points at stays in view.
   showHint(tier, text) {
-    this.hintBox.innerHTML = '';
-    this.hintBox.append(h('div', { class: 't' }, `HINT ${tier} OF 3 · −0.5 km`), h('p', {}, text));
-    this.hintBox.classList.remove('hidden');
-    // Dock under the goal card when there is one, so the two read as a pair and never overlap.
-
-    gsap.fromTo(this.hintBox, { y: -10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3 });
+    const box = this.hintBox;
+    const x = h('button', { class: 'hx', 'aria-label': 'Close hint' }, h('img', { src: SKAI + 'hintmini_close.svg', alt: '' }));
+    box.replaceChildren(
+      h('div', { class: 'tab' }, h('img', { class: 'c', src: SKAI + 'hintmini_corner.svg', alt: '' }), h('img', { class: 'r', src: SKAI + 'hintmini_rays.svg', alt: '' }), h('img', { class: 'b', src: SKAI + 'hintmini_bulb.svg', alt: '' })),
+      h('div', { class: 't' }, `HINT ${tier} OF 3 · −0.5 km`), x, h('p', {}, text));
+    box.classList.remove('hidden');
+    const close = () => { clearTimeout(this._hint); gsap.to(box, { opacity: 0, y: 8, duration: 0.25, onComplete: () => box.classList.add('hidden') }); };
+    x.onclick = () => { this.audio.click(); close(); };
+    gsap.fromTo(box, { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: 'power3.out' });
     this.speech.say(text);
     clearTimeout(this._hint);
-    this._hint = setTimeout(() => this.hintBox.classList.add('hidden'), 9000);
+    this._hint = setTimeout(close, 12000);
   }
 
   setTray(...nodes) {
@@ -425,27 +541,23 @@ export class UI {
   missionCard(now, button = 'Got it') {
     if (now) this._mkNow = now;
     const cur = this._mkNow || 'Mk1';
-    this.mission = true; this.missionBtn.style.display = '';
-    const old = this.overlay.querySelector('.mission'); if (old) old.remove();
+    this.mission = true;
+    const old = this.overlay.querySelector('.sk-modal.mission'); if (old) old.remove();
     const V = [['Mk1', 'Reach', 'Can a stiff arm reach her?'], ['Mk2', 'Reach near and far', 'Add an elbow'], ['Mk3', 'Lift safely', 'Hold the load close'], ['Mk4', 'Hold gently, obey you', 'Servos + joysticks']];
     const ver = h('div', { class: 'mvers' }, V.map(([k, t, s], i) => h('div', { class: `mv${k === cur ? ' now' : ''}` }, h('b', {}, k), h('span', {}, t), h('small', {}, s), i < 3 ? h('i', {}, '→') : null)));
-    const ok = h('button', { class: 'btn' }, button);
-    const el = h('div', { class: 'mission', role: 'dialog', 'aria-label': 'Your mission' },
-      h('div', { class: 'mcard' },
-        h('div', { class: 'mk-k' }, 'YOUR MISSION'),
-        h('h2', {}, 'Build Vajrabahu a robotic arm he can wear'),
-        h('div', { class: 'mrows' },
-          h('div', {}, h('b', {}, 'WHO'), h('span', {}, 'Vajrabahu protects Navnagar. Saving a bus on the falling bridge, he lost the use of his right arm.')),
-          h('div', {}, h('b', {}, 'HE NEEDS'), h('span', {}, 'An arm that reaches far and near, lifts safely and holds a child gently.')),
-          h('div', {}, h('b', {}, 'YOUR JOB'), h('span', {}, 'You are the engineer. We test small versions on Meera’s bench first, then he wears the real one.'))),
-        h('div', { class: 'mk-k', style: 'margin-top:14px' }, 'FOUR VERSIONS · “Mk” MEANS MARK, A VERSION NUMBER'),
-        ver,
-        h('div', { style: 'display:flex;justify-content:flex-end;margin-top:14px' }, ok)));
-    this.overlay.append(el);
-    gsap.fromTo(el.firstChild, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out' });
-    return new Promise((r) => { ok.onclick = () => { this.audio.click(); gsap.to(el, { opacity: 0, duration: 0.25, onComplete: () => { el.remove(); r(); } }); }; });
+    const body = h('div', { class: 'mcard' },
+      h('div', { class: 'mk-k' }, 'YOUR MISSION'),
+      h('h2', {}, 'Build Vajrabahu a robotic arm he can wear'),
+      h('div', { class: 'mrows' },
+        h('div', {}, h('b', {}, 'WHO'), h('span', {}, 'Vajrabahu protects Navnagar. Saving a bus on the falling bridge, he lost the use of his right arm.')),
+        h('div', {}, h('b', {}, 'HE NEEDS'), h('span', {}, 'An arm that reaches far and near, lifts safely and holds a child gently.')),
+        h('div', {}, h('b', {}, 'YOUR JOB'), h('span', {}, 'You are the engineer. We test small versions on Meera’s bench first, then he wears the real one.'))),
+      h('div', { class: 'mk-k', style: 'margin-top:14px' }, 'FOUR VERSIONS · “Mk” MEANS MARK, A VERSION NUMBER'),
+      ver);
+    const p = this.modal(body, [[button, true]], { label: 'Your mission' });
+    this.overlay.lastElementChild.classList.add('mission');   // modal() appends synchronously
+    return p.then(() => {});
   }
-
   // Labels pinned to 3D points, re-projected every render.
   pin(text, getWorld, cls = '') {
     const el = h('div', { class: `pin ${cls}` }, text);

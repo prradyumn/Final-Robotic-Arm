@@ -575,12 +575,12 @@ export async function s11(g) {
   const mic = h('button', { class: 'btn ghost', style: 'height:44px;font-size:16px' }, 'Use my mic');
   step1.append(mic, said);
   let yes = null, reason = null;
-  const yn = ['Yes', 'No'].map((t) => h('button', { class: 'chip', style: 'font-family:Nunito;font-weight:800;width:110px', onclick: () => { yes = t; yn.forEach((b) => b.classList.toggle('sel', b === yn[t === 'Yes' ? 0 : 1])); } }, t));
+  const yn = ['Yes', 'No'].map((t) => h('button', { class: 'chip', style: 'font-family:Poppins;font-weight:800;width:110px', onclick: () => { yes = t; yn.forEach((b) => b.classList.toggle('sel', b === yn[t === 'Yes' ? 0 : 1])); } }, t));
   const R = ['It passed every test we ran', 'We never tested rain or heavier loads', 'People need him tonight', 'One more test costs nothing'];
   const rb = R.map((t) => h('button', { class: 'choice', style: 'min-height:48px;font-size:15px', onclick: () => { reason = t; rb.forEach((b) => b.classList.toggle('sel', b.textContent === t)); } }, t));
   const lock = h('button', { class: 'btn', disabled: true }, 'Lock my answer');
   const step2 = h('div', { style: 'opacity:.35;pointer-events:none;display:flex;flex-direction:column;gap:10px;margin-top:14px' }, h('b', {}, 'Step 2 · Tap your answer and one reason'), h('div', { style: 'display:flex;gap:10px' }, yn), h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:10px' }, rb), h('div', { style: 'display:flex;justify-content:flex-end' }, lock));
-  const tests = h('div', { style: 'display:flex;gap:8px;margin:2px 0 12px;flex-wrap:wrap' }, ['1 · Reach: Anaya and the inhaler', '2 · Lift: the beam off the driver', '3 · Run: the inhaler to Anaya'].map((t) => h('span', { class: 'tag ok', style: 'font:800 16px Nunito;padding:4px 10px' }, `✓ ${t}`)));
+  const tests = h('div', { style: 'display:flex;gap:8px;margin:2px 0 12px;flex-wrap:wrap' }, ['1 · Reach: Anaya and the inhaler', '2 · Lift: the beam off the driver', '3 · Run: the inhaler to Anaya'].map((t) => h('span', { class: 'tag ok', style: 'font:800 16px Poppins;padding:4px 10px' }, `✓ ${t}`)));
   const card = ui.customCard(h('div', { style: 'width:780px' }, h('h2', { style: 'font-size:22px' }, 'Is three good tests enough to trust the arm?'), h('p', { style: 'font-size:17px;margin-bottom:6px' }, 'The tests you ran today:'), tests, step1, step2));
   card.el.style.top = '58%';
   let unlock = () => { step2.style.opacity = 1; step2.style.pointerEvents = 'auto'; step1.style.opacity = 0.7; };
@@ -697,7 +697,7 @@ export async function s13(g) {
   const rows = Object.entries(map).map(([a, j]) => `${a} · ${pins[a.replace('-', '')]} → ${j} · ${sp[j]}`);
   const kitList = h('div', { class: 'panelbox', style: 'position:absolute;right:32px;top:150px;flex-direction:column;align-items:flex-start;gap:6px' },
     h('b', { style: 'font:600 15px Chakra;letter-spacing:.1em' }, 'IN YOUR KIT'), ...['Acrylic base plate and turntable', 'Two arm links: 8 cm and 12 cm', 'Gripper jaws', '4 servo motors', '2 joysticks', 'Arduino Nano (the brain)', 'Battery pack and jumper wires'].map((t, i) => h('div', { style: 'font-size:17px' }, `${i + 1}. ${t}`)),
-    h('div', { style: 'margin-top:6px;padding:6px 10px;border-radius:8px;background:#FFF1C9;border-left:5px solid #FFC83D;font:800 16px Nunito;max-width:300px' }, '⚡ Power the servos from the battery pack, not the Nano’s 5 V pin.'));
+    h('div', { style: 'margin-top:6px;padding:6px 10px;border-radius:8px;background:#FFF1C9;border-left:5px solid #FFC83D;font:800 16px Poppins;max-width:300px' }, '⚡ Power the servos from the battery pack, not the Nano’s 5 V pin.'));
   ui.cardLayer.append(kitList);
   const cardEl = h('div', { class: 'panelbox', style: 'background:#23284A;color:#FFF8EC;flex-direction:column;align-items:flex-start' }, h('b', { style: 'font:600 13px Chakra;letter-spacing:.1em;color:#FFC83D' }, 'MY BUILD CARD · WHICH STICK MOVES WHICH JOINT, AND ITS PINS'), ...rows.map((r) => h('div', { class: 'mono', style: 'font-size:14px' }, r)));
   const dl = h('button', { class: 'btn' }, 'Download my build card');
@@ -710,9 +710,9 @@ export async function s13(g) {
     const x = c.getContext('2d');
     x.fillStyle = '#23284A'; x.fillRect(0, 0, 1200, 675);
     x.fillStyle = '#FFC83D'; x.font = '600 28px Chakra, sans-serif'; x.fillText("VAJRABAHU'S ARM · MY BUILD CARD", 60, 90);
-    x.fillStyle = '#FFF8EC'; x.font = '700 26px Nunito, sans-serif'; x.fillText(ev.data.student || 'Engineer', 60, 140);
+    x.fillStyle = '#FFF8EC'; x.font = '700 26px Poppins, sans-serif'; x.fillText(ev.data.student || 'Engineer', 60, 140);
     x.font = '500 30px Mono, monospace'; rows.forEach((r, i) => x.fillText(r, 60, 230 + i * 60));
-    x.font = '400 22px Nunito, sans-serif'; x.fillStyle = '#D9DCEC';
+    x.font = '400 22px Poppins, sans-serif'; x.fillStyle = '#D9DCEC';
     x.fillText('Joystick axis → Nano analog pin · Nano digital pin → servo. Gripper safe close 45° (1.25 ms).', 60, 520);
     x.fillText('Power the servos from the battery pack, not the Nano’s 5 V pin.', 60, 560);
     c.toBlob((b) => saveFile('vajrabahu-build-card.png', b).then((r) => { if (r === 'saved') { ev.event('build_card_saved'); audio.good(); } else ui.toast("Couldn't save the card here. Take a screenshot instead."); }), 'image/png');

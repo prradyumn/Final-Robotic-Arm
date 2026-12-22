@@ -71,3 +71,9 @@ Prady: say "degree of freedom" in full everywhere. Three Meera lines were re-voi
 
 Raw takes: `vo/<id>_d13_<n>.mp3` (the older `<id>_<n>.mp3` takes say "D-O-F"). All six matched the text in whisper.cpp; picks are take 1 of each (shoulder take 2 pauses after "Your"). `vo_lines.json`, `vo_sessions.json` and `vo_picks.json` now point at these takes. Same encode line as above, input `_d13_1`. Spend: about 260 credits.
 
+
+## Draft 16 (22 Dec): the S1 captions are narrated
+Prady: the bridge flashback had no voice. The two S1 caption lines are now spoken by Meera (JSZ6mrlwqYAjKBo9OVaS, eleven_v4), 2 takes each, flow HW5szVRa4NE9BmJAprLQ (~125 credits). Take 1 picked for both (ElevenLabs word timings matched every word; no whisper model on disk this time). Same encode line as above.
+- `meera_d16_bridge`: "[softly, remembering] He held up the falling bridge until the bus got off."
+- `meera_d16_arm`: "[quiet, heavy] His right arm will never lift again."
+The S1 `caption()` (act1.js) plays any caption that has a `VOICE` entry and ducks music and rain under it; Skip stops it.

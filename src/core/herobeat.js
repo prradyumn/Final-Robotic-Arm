@@ -271,22 +271,23 @@ export function heroBeat(g, { robot = null, vajra = null, caption = () => {} } =
   };
 
   // ---- the shot list (seconds); stage.shot timelines are nested so a skip kills them too
+  // Draft 16 (Prady: "toe to headshot takes too long"): a beat on the feet, a quick tilt up to the arm, the
+  // narrated line on the arm, then the reveal. 10.1 s → 7.2 s; the voice (3.2 s) ends before the wide shot.
   const tl = gsap.timeline({ paused: true });
-  tl.call(() => stomp(0.6), null, 0.7);
-  tl.call(() => world.blur(2.6, 1.2), null, 0);   // close-ups: the lane goes soft behind him
-  tl.add(stage.shot(HERO.arm, 2.3, 'sine.inOut'), 1.5);
+  tl.call(() => stomp(0.6), null, 0.3);
+  tl.call(() => world.blur(2.6, 0.8), null, 0);   // close-ups: the lane goes soft behind him
+  // (the arm close-up at 0.6 and the wide reveal at 4.3 are added in play(), after its cut)
   // The caption lands on the arm itself (not his feet), with a label on the arm that hangs still.
   let armPin = null;
-  tl.call(() => { caption('His right arm will never lift again.'); if (g.ui.pin && !armPin) armPin = g.ui.pin('Right arm · can’t lift', () => new THREE.Vector3(...ARM_AT), 'warn'); }, null, 3.0);
-  tl.call(() => { if (armPin) { armPin.remove(); armPin = null; } }, null, 5.4);
-  tl.call(() => world.blur(0.8, 1.6), null, 5.4);   // the reveal: Lohdaitya must read
-  tl.add(stage.shot(HERO.wide, 2.5, 'power2.inOut'), 5.4);
-  tl.call(() => { stomp(1); blowBulb(); }, null, 6.5);
-  tl.call(() => caption(''), null, 7.6);
-  tl.call(strike, null, 7.9);
+  tl.call(() => { caption('His right arm will never lift again.'); if (g.ui.pin && !armPin) armPin = g.ui.pin('Right arm · can’t lift', () => new THREE.Vector3(...ARM_AT), 'warn'); }, null, 1.5);
+  tl.call(() => { if (armPin) { armPin.remove(); armPin = null; } }, null, 4.3);
+  tl.call(() => world.blur(0.8, 1.2), null, 4.3);   // the reveal: Lohdaitya must read
+  tl.call(() => { stomp(1); blowBulb(); }, null, 5.1);
+  tl.call(() => caption(''), null, 5.4);
+  tl.call(strike, null, 5.6);
   // Dolly zoom on the reveal: Vajrabahu's street holds its size while Lohdaitya swells behind it.
-  tl.add(() => T(stage.vertigo(1.55, 2.2, 'sine.inOut')), 7.9);
-  tl.to({}, { duration: 0.01 }, 10.1);
+  tl.add(() => T(stage.vertigo(1.55, 1.6, 'sine.inOut')), 5.6);
+  tl.to({}, { duration: 0.01 }, 7.2);
 
   const restore = () => {
     live.forEach((t) => t.kill()); live.length = 0;
@@ -309,6 +310,10 @@ export function heroBeat(g, { robot = null, vajra = null, caption = () => {} } =
     // Plays the beat; resolves at the end (or on skip, settled on the wide shot).
     async play(beat = (p) => p) {
       stage.cut(HERO.feet);   // before the flashback's white blink clears
+      // The camera moves are made here, after the cut: stage.cut() kills every camera tween, so shots built
+      // with the timeline were killed before they ran (the camera sat on his feet the whole beat).
+      tl.add(stage.shot(HERO.arm, 1.4, 'power2.inOut'), 0.6);
+      tl.add(stage.shot(HERO.wide, 1.9, 'power2.inOut'), 4.3);
       tl.play(0);
       await beat(tl.then());
       if (tl.progress() < 1) settle();

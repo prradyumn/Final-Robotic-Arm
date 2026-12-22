@@ -295,8 +295,8 @@ export async function twinDOF(g, { prep } = {}) {
       t.set(`${tr.ways} way${tr.ways > 1 ? 's' : ''} to move · ${dof(tr.ways)}`, 'ok');
       if (k === 'elbow') await ui.say('Meera', 'One way a joint can move on its own is one degree of freedom.');
     };
-    // the first joint is the idea itself: one joint, one way to move, seen big
-    if (k === 'elbow') await T.focus(watch, { hold: 300 }); else await watch();
+    // every joint is seen big while it moves (Prady, 22 Dec: not only the elbow), then the table fills in
+    await T.focus(watch, { hold: 300 });
     T.set('joint', 'y', DONE[k]);
     got.push(k); T.set('count', 'y', sum());
     if (k === 'elbow') await L.mode('xray', 0.4);
@@ -517,8 +517,8 @@ function doorPic() {
     door.append(sv('rect', { x: x0, y: 24, width: 140, height: 12, rx: 3, fill: '#b9773e', stroke: '#23284A', 'stroke-width': 2.5 }));
     gr.append(sv('circle', { cx: x0, cy: 30, r: 7, fill: '#FFC83D', stroke: '#23284A', 'stroke-width': 2.5 }));
     const push = sv('g', { opacity: 0 }); door.append(push);
-    const t = sv('text', { x: x0 + 70, y: 98, 'text-anchor': 'middle', 'font-family': 'Nunito', 'font-weight': 800, 'font-size': 14, fill: '#23284A' }); t.textContent = label; gr.append(t);
-    const r = sv('text', { x: x0 + 70, y: 116, 'text-anchor': 'middle', 'font-family': 'Nunito', 'font-weight': 800, 'font-size': 14, fill: '#C2410C' }); gr.append(r);
+    const t = sv('text', { x: x0 + 70, y: 98, 'text-anchor': 'middle', 'font-family': 'Poppins', 'font-weight': 800, 'font-size': 14, fill: '#23284A' }); t.textContent = label; gr.append(t);
+    const r = sv('text', { x: x0 + 70, y: 116, 'text-anchor': 'middle', 'font-family': 'Poppins', 'font-weight': 800, 'font-size': 14, fill: '#C2410C' }); gr.append(r);
     return { door, push, x0, t: r };
   };
   const A = panel(14, 'near the hinge'), B = panel(184, 'at the handle');

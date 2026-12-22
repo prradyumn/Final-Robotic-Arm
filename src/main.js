@@ -19,6 +19,7 @@ import * as TWIN from './screens/twin.js';
 // Every image in src/assets, by file name. Adding art: put the file in src/assets and list it here
 // (tools/process.py output names). Art that is not listed degrades to simpler layers, never a crash.
 const IMAGES = [
+  'cover_hero.webp',
   'anaya_34.webp', 'anaya_crouch.webp', 'anaya_front.webp', 'floor_clean.webp', 'floor_fig.webp',
   'gate_clean.webp', 'gate_fig.webp', 'ghat_clean.webp', 'ghat_fig.webp', 'hold_clean.webp',
   'hold_fig.webp', 'hospital_clean.webp', 'hospital_fig.webp', 'lab.webp', 'lohdaitya_clean.webp',
@@ -103,56 +104,47 @@ async function play(fromId) {
       await ui.chapter(acts.indexOf(s.phase) + 1, s.title);
     }
     ev.setScreen(s.id);
+    ui.setProgress(i, SCREENS.length);   // the rail counts finished screens
     ev.event('screen_enter', { title: s.title });
     const t0 = performance.now();
     try { await RUN[s.id](g); } catch (err) { console.error('SCREEN', s.id, err && err.stack); throw err; }
     ev.event('screen_exit', { seconds: Math.round((performance.now() - t0) / 1000) });
     g.clearHints();
     ui.goal(null);
+    ui.setProgress(i + 1, SCREENS.length);
   }
 }
 
-// Title: name, sound, start (or resume).
+// Title: the cover (SKAI look). One painted hero, the title, a name, start (or resume). Nothing else.
 function title() {
   const resumeAt = location.hash.slice(1) || (ev.data.events.length ? ev.data.screen : null);
-  const name = h('input', { class: 'num', style: 'width:320px;font-family:Nunito;font-size:20px', placeholder: 'Your name', value: ev.data.student || '', 'aria-label': 'Your name' });
-  const sound = h('button', { class: 'pill', style: 'margin:0 auto 18px' }, `Sound: ${audio.on ? 'on' : 'off'}`);
-  sound.onclick = () => { const on = audio.toggle(); sound.textContent = `Sound: ${on ? 'on' : 'off'}`; ui.soundBtn.classList.toggle('off', !on); speech.enabled = on; };
-  let drift = null;
+  const art = (f) => h('img', { src: new URL(`./assets/skai/${f}`, import.meta.url).href, alt: '', draggable: 'false' });
+  const name = h('input', { class: 'num cv-name', placeholder: 'Your name', value: ev.data.student || '', 'aria-label': 'Your name', maxlength: 40 });
+  const sound = h('button', { class: `sk-key snd${audio.on ? '' : ' off'}`, 'aria-label': 'Sound', title: 'Sound' }, art('icon_sound.svg'));
+  sound.onclick = () => { const on = audio.toggle(); sound.classList.toggle('off', !on); ui.soundBtn.classList.toggle('off', !on); speech.enabled = on; };
   const go = (id) => {
-    if (drift) { drift.kill(); drift = null; }
-    if (id !== 's4') g.leaveWorld();
     ev.data.student = name.value.trim();
     ev.save();
     gsap.to(scr, { opacity: 0, duration: 0.6, onComplete: () => scr.remove() });
     play(id);
   };
-  const start = h('button', { class: 'btn' }, resumeAt && resumeAt !== 's1' ? 'Start over' : 'Start the mission');
-  start.onclick = () => { if (resumeAt && resumeAt !== 's1') { ev.data.events = []; ev.data.designLog = []; } go('s1'); };
-  const resume = resumeAt && resumeAt !== 's1' ? h('button', { class: 'btn teal' }, `Resume at ${resumeAt.toUpperCase()}`) : null;
-  if (resume) resume.onclick = () => go(resumeAt);
-  // Draft 3 preview: jump straight into the night mandi (S4).
-  const night = h('button', { class: 'btn ghost', style: 'height:44px;font-size:15px' }, 'Preview: night mandi · S4');
-  night.onclick = () => go('s4');
-  const scr = h('div', { id: 'title' },
-    h('div', {},
-      h('p', { style: 'font:600 14px Chakra;letter-spacing:.2em;color:#FFC83D;margin:0 0 10px' }, 'SKAI MISSION · GRADE 9 · 30 MINUTES'),
-      h('h1', {}, "Vajrabahu's Arm"),
-      h('p', {}, 'Navnagar needs its hero back. You are his engineer.'),
-      h('div', { style: 'display:flex;flex-direction:column;gap:14px;align-items:center' }, name, sound, h('div', { style: 'display:flex;gap:14px' }, resume, start), night),
-      h('p', { style: 'font-size:13px;margin-top:26px' }, 'Keyboard works everywhere · Read-aloud on every line · Teacher menu: Ctrl+Shift+T · QA level jump: Q'),
-      h('div', { style: 'position:absolute;right:18px;bottom:14px;font:600 12px Chakra;letter-spacing:.12em;color:#ffc83d;opacity:.85' }, 'DRAFT 15 · FOCUS, FIT TESTS & CLEAN UI · 22 DEC'),
-    ));
-  scr.style.backgroundImage = `radial-gradient(ellipse at center, rgba(35,40,74,.55), rgba(11,13,28,.95)), url(${A.s1_lohdaitya || A.lab})`;
-  scr.style.backgroundSize = 'cover';
+  // One button: Resume when there is saved progress, else Start (start again from S1 with the Q level list).
+  const again = resumeAt && resumeAt !== 's1';
+  const start = h('button', { class: 'btn' }, again ? `Resume at ${resumeAt.toUpperCase()}` : 'Start the mission');
+  start.onclick = () => go(again ? resumeAt : 's1');
+  const scr = h('div', { id: 'title', class: 'cover' },
+    h('div', { class: 'cv-art', style: `background-image:url(${A.cover_hero})` }),
+    h('div', { class: 'sk-logo', role: 'img', 'aria-label': 'SKAI Space' }, art('logo_panel.svg'), art('logo_skai.svg'), art('logo_space.svg')),
+    h('div', { class: 'cv-sound' }, sound),
+    h('div', { class: 'cv-copy' },
+      h('h1', {}, 'Vajrabahu’s', h('br'), h('span', {}, 'Arm')),
+      h('div', { class: 'cv-form' }, name, h('div', { class: 'cv-go' }, start))),
+    h('div', { class: 'cv-ver' }, 'DRAFT 16 · SKAI UI & COVER · 22 DEC'));
   app.querySelector('#overlay').append(scr);
-  // The title sits over the live night world: a slow drift down the rain-soaked lane.
-  g.enterWorld('mandi').then((ok) => {
-    if (!ok || !scr.isConnected) return;
-    scr.style.backgroundImage = 'radial-gradient(ellipse at center, rgba(11,13,28,.35), rgba(11,13,28,.82))';
-    stage.cut({ pos: [160, 420, 1050], look: [0, 40, -700], fov: 44 });
-    drift = gsap.to(stage.camera.position, { x: -120, y: 300, z: 760, duration: 22, ease: 'sine.inOut', yoyo: true, repeat: -1, onUpdate: () => stage.invalidate() });
-  });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    gsap.fromTo(scr.querySelector('.cv-art'), { scale: 1.06 }, { scale: 1, duration: 2.4, ease: 'power2.out' });
+    gsap.fromTo(scr.querySelectorAll('.cv-copy > *'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.09, delay: 0.25, ease: 'power3.out' });
+  }
 }
 // Dev: #armlens opens only the human-arm lens, for look-dev (window.__lens drives it).
 async function armLensDev() {
