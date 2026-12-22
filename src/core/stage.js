@@ -7,11 +7,27 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
+// Tier: the GPU name decides first (software, older mobile and older Intel chips get the light path), then
+// memory and cores. Safari and Firefox have no deviceMemory: 8+ cores counts as 8 GB there, not 4.
+// A high-tier device that still drops frames is stepped down at run time (Stage.watch).
+export function gpuName() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return '';
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+    const lose = gl.getExtension('WEBGL_lose_context'); lose && lose.loseContext();
+    return name;
+  } catch { return ''; }
+}
 export function detectTier() {
   const q = new URLSearchParams(location.search).get('tier');
   if (q) return q;
-  const mem = navigator.deviceMemory || 4;
   const cores = navigator.hardwareConcurrency || 4;
+  const mem = navigator.deviceMemory || (cores >= 8 ? 8 : 4);
+  const gpu = gpuName().toLowerCase();
+  if (/swiftshader|llvmpipe|software|basic render|mali-[gt]?[0-9]|adreno[^0-9]*[1-5][0-9]{2}\b|powervr|intel.*(hd|uhd) graphics( [0-9]+)?$|intel.*hd graphics [2-6]/.test(gpu)) return 'low';
+  if (/android|iphone|ipad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent))) return 'low';
   return mem <= 4 || cores <= 4 ? 'low' : 'high';
 }
 
@@ -80,10 +96,12 @@ export class Stage {
     this.parallax = { x: 0, y: 0, on: false, amount: 2.2 };
     // Lean: while a line is about a point in 3D, the camera eases a little toward it (on top of any shot).
     this.leanK = 0; this.leanF = null; this._lp = new THREE.Vector3(); this._lt = new THREE.Vector3(); this._ld = new THREE.Vector3();
-    this.minFrame = this.high ? 0 : 1000 / 30;
+    this.minFrame = this.high ? 1000 / 62 : 1000 / 30;   // 60 fps is enough for a story game, even on a 120 Hz screen
+    this.holds = new Set();   // things that keep the loop drawing while they say so (animated sprites while visible)
+    this.slow = 0; this.fast = 0;
     this.last = 0;
     gsap.ticker.add(() => this.tick());
-    addEventListener('resize', () => this.resize());
+    // resize: main.js calls resize() after setting the pixel ratio (one resize per window change, not two)
     addEventListener('pointermove', (e) => {
       if (!this.parallax.on || this.reduced) return;
       this.parallax.x = (e.clientX / innerWidth - 0.5) * 2;
@@ -96,6 +114,7 @@ export class Stage {
   resize() {
     const host = this.renderer.domElement.parentElement;
     const w = host.clientWidth, h = host.clientHeight;
+    this.cssW = w; this.cssH = h;
     this.renderer.setSize(w, h, false);
     if (this.composer) { this.composer.setPixelRatio(this.renderer.getPixelRatio()); this.composer.setSize(w, h); }
     this.camera.aspect = w / h;
@@ -113,14 +132,19 @@ export class Stage {
     this.shakeAmt = amount;
     gsap.to(this, { shakeAmt: 0, duration: dur, ease: 'power2.out', onUpdate: () => this.invalidate() });
   }
-  hold() { this.live++; }
-  release() { this.live = Math.max(0, this.live - 1); this.invalidate(); }
+  // hold(fn): keep drawing while fn() is true (no fn: always, until release). Returns the release function.
+  hold(fn) { const f = fn || (() => true); this.holds.add(f); return () => this.release(f); }
+  release(f) { if (f) this.holds.delete(f); this.invalidate(); }
+  get live() { for (const f of this.holds) if (f()) return true; return false; }
+  set live(v) {}
 
   tick() {
     const now = performance.now();
-    const animating = gsap.globalTimeline.getChildren(true, true, false).some((t) => t.isActive() && t.data !== 'lens');   // the arm lens renders itself
-    if (!(this.dirty || this.live || animating)) return;
     if (this.minFrame && now - this.last < this.minFrame) return;
+    // DOM-only tweens (data 'dom') and the arm lens (data 'lens', it renders itself) never redraw the 3D scene.
+    const animating = !this.dirty && !this.live && gsap.globalTimeline.getChildren(true, true, false).some((t) => t.data !== 'lens' && t.data !== 'dom' && t.isActive());
+    if (!(this.dirty || animating || this.live)) { this.last = 0; return; }
+    if (this.last) this.watch(now - this.last);
     this.last = now;
     this.dirty = false;
     const c = this.camera;
@@ -140,6 +164,23 @@ export class Stage {
     c.position.sub(ld);
     c.position.x -= px; c.position.y -= py;
   }
+  // Frame-time watch (high tier only): if drawing stays slow (under ~36 fps for ~4 s of continuous frames), drop
+  // the bloom and render at 1x. The look stays; only the glow pass and extra pixels go.
+  watch(dt) {
+    if (!this.composer || this.stepped || dt > 250) return;
+    if (dt > 28) this.slow++; else this.fast++;
+    if (this.slow + this.fast < 150) return;
+    if (this.slow > 0.6 * (this.slow + this.fast)) this.stepDown();
+    this.slow = 0; this.fast = 0;
+  }
+  stepDown() {
+    this.stepped = true;
+    this.composer = null;
+    this.renderer.setPixelRatio(1);
+    this.resize();
+    console.info('stage: slow frames, bloom off and 1x pixels');
+  }
+  maxDpr() { return this.high && !this.stepped ? 2 : 1.25; }
   // Focus with the camera, not a blur: lean(fn) eases toward the point fn() returns; lean(null) eases back.
   lean(fn, dur = 0.8) {
     if (this.reduced) return;
@@ -185,10 +226,12 @@ export class Stage {
     this.invalidate();
   }
   // World point → CSS pixels inside the stage element.
+  // Screen point of a world point, in the canvas's CSS pixels. The size is cached by resize(), so pins that
+  // follow 3D points every frame never force a layout read.
   toScreen(v) {
-    const p = v.clone().project(this.camera);
-    const el = this.renderer.domElement;
-    return { x: (p.x * 0.5 + 0.5) * el.clientWidth, y: (-p.y * 0.5 + 0.5) * el.clientHeight };
+    const p = (this._tsv || (this._tsv = new THREE.Vector3())).copy(v).project(this.camera);
+    const w = this.cssW || this.renderer.domElement.clientWidth, h = this.cssH || this.renderer.domElement.clientHeight;
+    return { x: (p.x * 0.5 + 0.5) * w, y: (-p.y * 0.5 + 0.5) * h };
   }
   pick(ev, objects) {
     const el = this.renderer.domElement.getBoundingClientRect();
@@ -223,7 +266,7 @@ export function card(url, stage, { w = 10, h, aspect, x = 0, y = 0, z = 0, lit =
   mesh.position.set(x, y, z);
   // Keep the picture's own proportions once it has loaded.
   const fix = () => { if (t.image && t.image.width) { mesh.scale.x = (t.image.width / t.image.height) * H / w; stage && stage.invalidate(); } };
-  if (t.image && t.image.width) fix(); else { const iv = setInterval(() => { if (t.image && t.image.width) { clearInterval(iv); fix(); } }, 100); }
+  if (t.image && t.image.width) fix(); else { let n = 0; const iv = setInterval(() => { if (t.image && t.image.width) { clearInterval(iv); fix(); } else if (++n > 300) clearInterval(iv); }, 100); }   // gives up after 30 s (a missing image)
   return mesh;
 }
 

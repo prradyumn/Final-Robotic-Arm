@@ -163,7 +163,7 @@ export class Audio {
       this.loadSamples();
       if (this.musicLevel) this.music(this.musicLevel);
     }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') this.ctx.resume().catch(() => {});   // iOS: 'interrupted' after a call or lock
     return this.ctx;
   }
   loadSamples() {
@@ -397,13 +397,26 @@ export class Speech {
     const a = this.clip;
     if (!a || a.paused || a.ended) return Promise.resolve();
     // Never hold the story on a clip that errors or stalls: give up after its length + 2 s (20 s if unknown).
+    // A pause from hide() (tab in the background) holds the line instead of ending it; play resumes the cap.
     return new Promise((r) => {
       let cap;
-      const f = () => { clearTimeout(cap); ['ended', 'pause', 'error', 'loadedmetadata'].forEach((e) => a.removeEventListener(e, e === 'loadedmetadata' ? arm : f)); r(); };
+      const on = { ended: () => f(), error: () => f(), pause: () => (this._held === a ? clearTimeout(cap) : f()), loadedmetadata: () => arm(), play: () => arm() };
+      const f = () => { clearTimeout(cap); for (const e in on) a.removeEventListener(e, on[e]); r(); };
       const arm = () => { clearTimeout(cap); const d = isFinite(a.duration) && a.duration > 0 ? a.duration - a.currentTime + 2 : 20; cap = setTimeout(f, d * 1000); };
-      a.addEventListener('ended', f); a.addEventListener('pause', f); a.addEventListener('error', f); a.addEventListener('loadedmetadata', arm);
+      for (const e in on) a.addEventListener(e, on[e]);
       arm();
     });
+  }
+  // The tab went to the background: hold the voice where it is (and the device voice), resume on return.
+  hide(on) {
+    const a = this.clip;
+    if (on) {
+      if (a && !a.paused && !a.ended) { this._held = a; a.pause(); }
+      if ('speechSynthesis' in window && speechSynthesis.speaking) { this._synthHeld = true; speechSynthesis.pause(); }
+    } else {
+      if (this._held) { const h = this._held; this._held = null; h.play().catch(() => h.dispatchEvent(new Event('ended'))); }
+      if (this._synthHeld) { this._synthHeld = false; speechSynthesis.resume(); }
+    }
   }
   // How open the speaker's mouth is right now (0..1): the recorded line's loudness envelope (lips.json),
   // a plain flap for the device voice, 0 when silent.
@@ -417,6 +430,6 @@ export class Speech {
     if ('speechSynthesis' in window && speechSynthesis.speaking) return Math.max(0, 0.3 + 0.45 * Math.sin(t * 15) * Math.sin(t * 4.1));
     return 0;
   }
-  stop() { if (this.clip) { this.clip.pause(); this.clip = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  stop() { this._held = null; if (this.clip) { this.clip.pause(); this.clip = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   repeat() { this.enabled = true; this.speak(this.last); }
 }

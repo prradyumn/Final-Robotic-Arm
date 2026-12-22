@@ -8,6 +8,7 @@ import gsap from 'gsap';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { makeLoh } from './loh3d.js';
+const _wp = new THREE.Vector3();   // scratch for sprite billboarding (no allocation per frame)
 
 const GROUND = -90;
 const LOH_SKY = 230;   // the skyline robot: a touch bigger than the landing one, so he reads over the rooftops
@@ -111,17 +112,23 @@ export class World {
   }
 
   // Load a baked district: name.glb + name_near_lm.webp (+ far) + name_lights.json
-  async load(name, glbUrl, lights) {
-    if (this.districts[name]) return this.districts[name];
-    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(glbUrl);
-    const root = new THREE.Group(); root.name = name;
+  // One load per district, however many callers ask (a preload on the cover, then enterWorld). lights may be a
+  // promise: the model, both lightmaps and the lights file all download at once.
+  load(name, glbUrl, lights) {
+    if (this.districts[name]) return Promise.resolve(this.districts[name]);
+    this._loads = this._loads || {};
+    return this._loads[name] || (this._loads[name] = this._load(name, glbUrl, lights).catch((e) => { delete this._loads[name]; throw e; }));
+  }
+  async _load(name, glbUrl, lightsP) {
     const tl = new THREE.TextureLoader();
     const lm = async (part) => {
       const url = this.A[`${name}_${part}_lm`]; if (!url) return null;
       const t = await tl.loadAsync(url); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = this.low ? 1 : 4; return t;
     };
-    const maps = { near: await lm('near'), far: await lm('far') };
+    const [gltf, near, far, lights] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(glbUrl), lm('near'), lm('far'), lightsP]);
+    const root = new THREE.Group(); root.name = name;
+    const maps = { near, far };
     const glowMat = (m, k) => {
       const c = (m.emissive ? m.emissive.clone() : new THREE.Color(1, 1, 1));
       return new THREE.MeshBasicMaterial({ color: c.multiplyScalar(k), toneMapped: false, fog: true });
@@ -528,7 +535,10 @@ export class World {
     if (this.rain.visible) { this.rain.material.uniforms.t.value = time; this.rain.material.uniforms.cam.value.copy(this.stage.camera.position); }
     const vh = this.stage.renderer.domElement.height;
     for (const p of [this.haloSmall, this.haloBig]) if (p) { p.material.uniforms.vh.value = vh; p.material.uniforms.t.value = time; }
-    if (this.rain.visible) this.stage.invalidate();
+    // The street is alive (halos twinkle, puddle rings, shafts, Lohdaitya's pose): redraw at a steady rate while it
+    // shows: every frame while it rains on the high tier, else 30 fps (20 on low). Off-screen it costs nothing.
+    const every = this.rain.visible && !this.low ? 0 : this.low ? 1 / 20 : 1 / 30;
+    if (time - (this._inv || 0) >= every) { this._inv = time; this.stage.invalidate(); }
   }
 
   // ---------------------------------------------------------------- sprite characters
@@ -616,7 +626,7 @@ export class World {
     let f = Math.floor(Math.random() * frames), last = 0;
     card.onBeforeRender = (r, scene, cam) => {
       // turn to face the camera around the vertical axis only (stays upright)
-      const wp = g.getWorldPosition(new THREE.Vector3());
+      const wp = g.getWorldPosition(_wp);
       card.rotation.y = Math.atan2(cam.position.x - wp.x, cam.position.z - wp.z);
       const fg = scene.fog; if (fg && fg.isFogExp2) { mat.uniforms.fogColor.value.copy(fg.color); mat.uniforms.fogDensity.value = fg.density * (g.userData.fogScale ?? fogScale); } else mat.uniforms.fogDensity.value = 0;
       const now = performance.now();
@@ -630,8 +640,11 @@ export class World {
     if (fps <= 0) g.userData.frame(0);
     if (P) g.userData.puppet = mat.uniforms;
     g.userData.setSheet = (url) => { if (!url) return; const t = this.sheet(url, cols, rows); mat.uniforms.map.value = t; mat.uniforms.rep.value = t.repeat; };
-    this.stage.hold();             // sprites animate: keep the loop drawing while any exist
-    g.userData.dispose = () => { this.stage.release(); g.parent && g.parent.remove(g); };
+    // An animated sprite keeps the loop drawing while it is on screen (frame loop, puppet blink and sway); a still,
+    // or one in a hidden district, costs nothing.
+    const shown = () => { for (let o = g; o; o = o.parent) { if (!o.visible) return false; if (o.isScene) return true; } return false; };
+    const release = fps > 0 && frames > 1 || P ? this.stage.hold(shown) : () => {};
+    g.userData.dispose = () => { release(); g.parent && g.parent.remove(g); };
     return g;
   }
 }

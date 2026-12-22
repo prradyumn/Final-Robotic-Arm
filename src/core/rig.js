@@ -9,10 +9,15 @@ const armUrl = new URL('../assets/arm.glb', import.meta.url).href;
 
 // The modelled arm (tools/arm_build.py): named parts per Mk level, e.g. mk3_shoulder. Loaded once.
 let ARM = null;
-export async function loadArm() {
+// A request that stalls (school proxies) must never hold the game: after timeoutMs the simple rig stands in,
+// and a late arrival is ignored (the hardware never changes under the student mid-screen).
+export async function loadArm(timeoutMs = 15000) {
   if (ARM) return ARM;
   try {
-    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(armUrl);
+    const gltf = await Promise.race([
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(armUrl),
+      new Promise((_, no) => setTimeout(() => no(new Error(`arm model took over ${timeoutMs / 1000} s`)), timeoutMs)),
+    ]);
     gltf.scene.updateMatrixWorld(true);
     ARM = {};
     gltf.scene.traverse((o) => { if (/^mk\d_\w+$/.test(o.name) && !ARM[o.name]) ARM[o.name] = o; });

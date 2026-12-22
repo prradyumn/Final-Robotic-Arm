@@ -107,7 +107,7 @@ export async function s7(g) {
     await card.close();
     ev.event('moment_idea', { idea: o.key });
     if (o.key === 'closer') break;
-    audio.soft();
+    audio.soft(); g.nudge.failed();
     if (o.key === 'fast') { const s = ik(8, 12, 20, -2) || { shoulder: 0, elbow: 0 }; await rig.set({ shoulder: s.shoulder + 6 }, 0.2); await stall(5); }
     await ui.say('Meera', WHY_NOT[o.key], { focus: M.el });
   }
@@ -171,6 +171,7 @@ export async function s7(g) {
   const endDrag = () => { if (!dragging) return; dragging = false; grab.classList.remove('on'); clearTimeout(settleT); settleT = setTimeout(settle, 250); };
   grab.addEventListener('pointerup', endDrag); grab.addEventListener('pointercancel', endDrag);
   grab.addEventListener('keydown', (e) => { const d = ['ArrowRight', 'ArrowUp'].includes(e.key) ? 1 : ['ArrowLeft', 'ArrowDown'].includes(e.key) ? -1 : 0; if (d) { e.preventDefault(); tryAt(cm + d); } });
+  const nd7 = g.nudge.expect(grab, { gesture: 'drag', dx: -90, label: 'Drag the hang point along the arm' });
   setTimeout(() => grab.isConnected && ui.coach(grab, { key: 's7grab', gesture: 'drag', dx: -90, r: 46, text: 'Drag the hang point along the arm. Watch the meter.' }), 600);
   g.setHints([
     { text: 'Is the meter above or below the dashed limit line?' },
@@ -178,6 +179,7 @@ export async function s7(g) {
     { text: 'Try 14 cm from the shoulder.', show: () => spots.find((s) => s.d === 14).b.classList.add('next') },
   ], async () => { await setLoad(14, 0.8); lifted = true; solved.resolve(); });
   await solved;
+  nd7.done();
   g.clearHints();
   // Lift!
   spots.forEach((sp) => { sp.b.disabled = true; gsap.to(sp.b, { opacity: 0, duration: 0.3, onComplete: () => sp.b.remove() }); ui.pinned = ui.pinned.filter((q) => q !== sp.p); });
@@ -212,7 +214,7 @@ export async function s7(g) {
   while (true) {
     const { o, card } = await choose('Why did it lift?', null, shuffle(WHY));
     if (o.key === 'closer') { await card.close(); break; }
-    audio.soft(); ui.toast(o.key === 'stronger' ? 'Same motor, same 18 N·cm limit.' : 'Same beam: 1.2 N the whole time.', 2400);
+    audio.soft(); g.nudge.failed(); ui.toast(o.key === 'stronger' ? 'Same motor, same 18 N·cm limit.' : 'Same beam: 1.2 N the whole time.', 2400);
     await card.close();
   }
   ev.event('moment_said', { answer: 'closer' });
@@ -360,6 +362,7 @@ export async function s8(g) {
   await ui.say('Vajrabahu', 'First, I need to turn to face her.', { focus: [dial, task] });
   ui.setTray(h('div', { class: 'panelbox coach' }, angle.el));
   angle.input.addEventListener('input', () => angle.el.closest('.panelbox')?.classList.remove('coach'), { once: true });
+  const nd8 = g.nudge.expect(angle.el, { gesture: 'slide', dx: -90, label: 'Slide the angle until the arm faces Anaya' });
   const gl8 = ui.goal('Tell each motor its angle', ['Turn the base to face Anaya', 'Find the gripper’s safe close']);
   let bTries = 0;
   g.setHints([{ text: 'Where is Anaya on the dial?' }, { text: 'She is at the 0° mark. Slide the angle all the way down.' }, { text: 'Watch the arm turn to 0°.', show: async () => { angle.set(0); await setNeedle(0, 0.6); } }],
@@ -379,13 +382,17 @@ export async function s8(g) {
   await ui.say('Vajrabahu', 'Now I close my hand around her. Not too loose, not too tight.', { focus: [grip.el, task] });
   ui.setTray(h('div', { class: 'panelbox' }, angle.el), closeBtn);
   ui.tray.style.left = 'calc(50% + 270px)';   // under the doll, so the console leaves the result strip under the dial in view
-  let gTries = 0;
+  let gTries = 0, lastA = +angle.input.value;
+  nd8.done();
+  const nd8b = g.nudge.expect(null, { step: () => (+angle.input.value === lastA
+    ? { target: angle.el, gesture: 'slide', dx: 70, label: 'Set how far the hand closes' }
+    : { target: closeBtn, gesture: 'tap', label: 'Close the hand' }) });
   g.setHints([{ text: 'Too loose and it slips. Too tight and it squeezes. Try between.' }, { text: 'It slipped at 30° and squeezed at 60°. What is halfway?' }, { text: 'Watch: 45° holds it firmly.', show: async () => { angle.set(45); grip.previewAngle = 45; } }],
     async () => { angle.set(45); grip.previewAngle = 45; closeBtn.click(); });
   while (true) {
     await new Promise((r) => (closeBtn.onclick = r));
     gTries++;
-    const a = +angle.input.value;
+    const a = +angle.input.value; lastA = a;
     const r = await grip.close(a);
     gripMark(r, a);
     if (r === 'hold') break;
@@ -393,7 +400,7 @@ export async function s8(g) {
     await wait(700); grip.reset(true);
     if (await g.fail()) { angle.set(45); }
   }
-  audio.good(); gl8.tick(1);
+  nd8b.done(); audio.good(); gl8.tick(1);
   ev.event('servo_angle_set', { joint: 'gripper', angle: 45, attempts: gTries });
   ui.addLog('S8 · gripper', 'Safe close found: 45° holds without squeezing.', 'ok', false);
   await ui.say('Meera', '45° holds her firmly without hurting her.', { focus: grip.el });
@@ -445,7 +452,7 @@ async function quickCheck(g, q, opts) {
   let tries = 0;
   ui.goal('Quick check', ['Tap the right picture']);
   await new Promise((res) => {
-    const btns = opts.map((o) => { const b = h('button', { class: 'choice pic' }, partImg(g.A, o.img, 80), h('span', {}, o.label)); b.onclick = () => { audio.click(); tries++; if (o.ok) { audio.good(); ui.burst(); setTimeout(() => card.close().then(res), 500); } else { audio.soft(); ui.toast(o.why, 2600); b.disabled = true; } }; return b; });
+    const btns = opts.map((o) => { const b = h('button', { class: 'choice pic' }, partImg(g.A, o.img, 80), h('span', {}, o.label)); b.onclick = () => { audio.click(); tries++; if (o.ok) { audio.good(); ui.burst(); setTimeout(() => card.close().then(res), 500); } else { audio.soft(); g.nudge.failed(); ui.toast(o.why, 2600); b.disabled = true; } }; return b; });
     const card = ui.customCard(h('div', { style: 'width:620px' }, h('h2', {}, 'Quick check'), h('p', {}, q), h('div', { style: 'display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px' }, btns)));
   });
   ev.event('quick_check', { q, tries });
@@ -557,18 +564,22 @@ async function wireStep(g) {
   // We do: the shoulder, with its pins lit.
   txt.textContent = 'Your turn, with help: wire the shoulder. Tap a pin, then the pin it connects to.';
   const lit = ['LY', 'A1', 'D5', 'Shoulder'];
-  const litTw = lit.map((k) => gsap.to(pinEls[k], { attr: { r: 15 }, duration: 0.5, yoyo: true, repeat: -1 }));
+  const litTw = lit.map((k) => gsap.to(pinEls[k], { attr: { r: 15 }, duration: 0.5, yoyo: true, repeat: -1, data: 'dom' }));
   // The pins listen as soon as the step's text shows; Meera's line plays alongside.
+  const nd9 = g.nudge.expect(lit.map((k) => pinEls[k]), { gesture: 'tap', label: 'Tap a lit pin, then the pin it connects to' });
   const p1 = phase([1], [{ text: 'The shoulder is the second row down.' }, { text: 'Stick wires go into an A pin. D pins go to a servo.' }, { text: 'L-Y ↕ to A1, then D5 to the shoulder servo.' }]);
   await ui.say('Meera', 'Your turn: the shoulder. Follow its row.', { focus: board });
   await p1;
   litTw.forEach((t) => t.kill()); lit.forEach((k) => pinEls[k].setAttribute('r', 11));
   gl.tick(1);
+  nd9.done();
+  const nd9b = g.nudge.expect(board, { gesture: 'tap', question: true, label: 'Tap a pin, then the pin it connects to' });
   // You do: the elbow and the gripper, alone.
   txt.textContent = 'Now on your own: wire the elbow and the gripper.';
   const p2 = phase([2, 3], [{ text: 'Same rule as the shoulder, one row at a time.' }, { text: 'Each stick goes to the A pin in its row; each D pin goes to the servo in its row.' }, { text: 'R-X to A2, D6 to the elbow. R-Y to A3, D9 to the gripper.' }]);
   await ui.say('Meera', 'Now the elbow and the gripper, on your own.', { focus: board });
   await p2;
+  nd9b.done();
   gl.tick(2);
   ev.event('wiring_correct', { attempts: tries });
   await ui.say('Meera', "In class, you'll plug in these same wires on your own arm.", { focus: board });

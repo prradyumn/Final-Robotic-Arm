@@ -17,10 +17,27 @@
   }
 }
 </script>
+<!-- Fetch the deep import chain and the arm model at once, instead of one level per round trip. -->
+<link rel="modulepreload" href="src/main.js">
+<link rel="modulepreload" href="vendor/three/build/three.module.js">
+<link rel="modulepreload" href="vendor/three/build/three.core.js">
+<link rel="modulepreload" href="vendor/gsap/index.js">
+<link rel="modulepreload" href="vendor/gsap/gsap-core.js">
+<link rel="modulepreload" href="vendor/gsap/CSSPlugin.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/loaders/GLTFLoader.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/three/examples/jsm/libs/meshopt_decoder.module.js">
+<link rel="preload" href="src/assets/arm.glb" as="fetch" crossorigin>
+<link rel="preload" href="src/assets/cover_hero.webp" as="image">
 <link rel="stylesheet" href="src/style.css">
 <link rel="stylesheet" href="src/skai.css">
 </head>
 <body style="background:#0b0d1c">
+<!-- Shown until the cover is ready (main.js removes it): a slow network never sees a blank page. -->
+<div id="boot" style="position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#071848;color:#FDEED1;font:600 16px/1.4 system-ui,sans-serif;letter-spacing:.08em;text-align:center">
+  <div><div style="width:46px;height:46px;margin:0 auto 14px;border:5px solid rgba(245,165,36,.25);border-top-color:#F5A524;border-radius:50%;animation:bootspin .9s linear infinite"></div>LOADING THE MISSION…<noscript><br>This game needs JavaScript.</noscript></div>
+  <style>@keyframes bootspin{to{transform:rotate(360deg)}}</style>
+</div>
 <div id="app" role="application" aria-label="Vajrabahu's Arm mission">
   <div id="plate"></div>
   <div id="vign"></div>

@@ -34,7 +34,9 @@ export async function s1(g) {
   skip.onclick = () => { skipped = true; speech.stop(); sk.resolve(); };
   const beat = (p) => Promise.race([p, sk]);
 
-  await g.enterWorld('mandi');
+  preloadEntry(g);   // Lohdaitya starts downloading with the street, not after it
+  // If the street can't load (network), the painted plate stands in so the opening is never an empty screen.
+  if (!(await g.enterWorld('mandi'))) g.setPlate(A.s1_lohdaitya || A.s4_mandi);
   g.bench.visible = true; g.rig.root.visible = false;
   g.world.setThreat(12);   // closer than the game's 30 km start, for the reveal
   g.world.lohShow(false);  // not there yet: he drops out of the sky below
@@ -119,6 +121,7 @@ export async function s1(g) {
 // ---------------------------------------------------------------- S2 Saved first guess
 export async function s2(g) {
   const { ui, ev, A, stage, audio } = g;
+  setTimeout(preloadArm, 1500);   // your arm (S3's first page) downloads while S2 plays
   await ui.transition(async () => {
     const world = await g.lab({ blur: 8, dim: 0.12 });
     g.rig.root.visible = false;
@@ -398,6 +401,9 @@ export async function s4(g) {
   ui.hush();
   gl4 = ui.goal('Touch Anaya with the arm’s orange tip', ['Push the 2 levers to swing the arm (or keys A/D, W/S)', 'Try to reach her. Watch the distance.', 'Sure it can’t? Press “It can’t reach her”']);
   const target = ui.marker(() => rig.planeToWorld(ANAYA.x, ANAYA.y + 2));
+  const nd4 = g.nudge.expect(null, { step: () => (sureBtn.style.visibility === 'visible' && tries >= 4
+    ? { target: sureBtn, gesture: 'tap', label: 'Sure it can’t? Tell Meera' }
+    : { target: [base.el, sh.el], gesture: 'slide', dx: 90, label: 'Push a lever to swing the arm' }) });
   setTimeout(() => ui.coach(base.el.querySelector('input'), { key: 'lever', gesture: 'drag', dx: 90, r: 60, text: 'Drag a lever to move that joint. Each lever is one joint. Keys A/D and W/S work too.' }), 500);
   const t0 = performance.now();
   await new Promise((res) => {
@@ -415,7 +421,7 @@ export async function s4(g) {
   });
   commit();
   clearTimeout(nudgeT);
-  target.remove();
+  target.remove(); nd4.done();
   ui.clearTray();
   ev.event('mk1_attempts', { count: tries });
   gapLine.visible = false; gapPin.remove(); g.set.remove(gapLine); gapGeo.dispose();
@@ -595,7 +601,7 @@ async function tryIdeas(g) {
         ev.event('idea_found', { tried: [...tried] });
         busy = false; return out.resolve();
       }
-      card.el.style.visibility = ''; b.classList.remove('sel'); b.disabled = true; busy = false;
+      card.el.style.visibility = ''; b.classList.remove('sel'); b.disabled = true; busy = false; g.nudge.failed();
       b.append(h('em', { class: 'idea-res bad' }, RESULT[I.key]));
     };
     return b;
@@ -742,6 +748,10 @@ export async function s6(g) {
     for (const p of [INHALER, ANAYA]) { const s = ik(8, 12, p.x, p.y); await rig.set({ shoulder: s.shoulder, elbow: s.elbow }, 1.2); touch(); await wait(400); }
   });
 
+  // nudge: the elbow handle first, then the two levers, then Test reach (whichever is next right now)
+  const nd6 = g.nudge.expect(null, { step: () => (!sweet ? { target: grab, gesture: 'drag', dx: -70, dy: 30, label: 'Drag the elbow along the beam' }
+    : !(got.a && got.i) ? { target: [sh.el, el.el], gesture: 'slide', dx: 80, label: 'Use Shoulder and Elbow bend to touch each one' }
+    : { target: test, gesture: 'tap', label: 'Press Test reach' }) });
   let retried = false;
   while (true) {
     await new Promise((r) => (test.onclick = r));
@@ -755,6 +765,7 @@ export async function s6(g) {
     else ui.toast(got.a ? 'Now touch the inhaler too.' : got.i ? 'Now reach Anaya too.' : 'Drive the tip onto both targets.');
     if (await g.fail()) break;
   }
+  nd6.done();
   grab.remove(); ui.pinned = ui.pinned.filter((p) => p !== grabPin); legend.remove(); g.focus(false);
   if (sweetTw) sweetTw.kill();
   ev.event('mk2_reach_success', { cm: elbowAt });

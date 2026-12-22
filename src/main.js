@@ -55,12 +55,28 @@ app.style.transformOrigin = '50% 50%';
 const audio = new Audio();
 const speech = new Speech();
 const ev = new Evidence();
-const stage = new Stage(document.getElementById('gl'));
+let stage;
+try { stage = new Stage(document.getElementById('gl')); }
+catch (err) {   // no WebGL (old device, blocked GPU): say so plainly instead of a blank page
+  const b = document.getElementById('boot');
+  if (b) b.firstElementChild.innerHTML = '<b style="color:#F5A524;font-size:20px">This device can’t show the 3D mission</b><br><span style="font-weight:400">Try Chrome or Edge, or turn on hardware acceleration in the browser settings.</span>';
+  throw err;
+}
 app.classList.toggle('lowfx', !stage.high);   // low tier: the spotlight dims instead of blurring
 // Render at true screen resolution even though the app is scaled with CSS.
-const resetDpr = () => { stage.renderer.setPixelRatio(Math.min(devicePixelRatio * (+app.dataset.scale || 1), stage.high ? 2 : 1.25)); stage.resize(); };
+const resetDpr = () => { stage.renderer.setPixelRatio(Math.min(devicePixelRatio * (+app.dataset.scale || 1), stage.maxDpr())); stage.resize(); };
 resetDpr();
 addEventListener('resize', resetDpr);
+// Tab in the background: hold the voice line, the music clock and the story (GSAP already stops with the page's
+// frames). Back: everything carries on from where it was. Keys held when the window lost focus are let go.
+document.addEventListener('visibilitychange', () => {
+  const hidden = document.hidden;
+  speech.hide(hidden);
+  if (audio.ctx) { if (hidden) audio.ctx.suspend().catch(() => {}); else if (audio.on) audio.ctx.resume().catch(() => {}); }
+  if (!hidden) stage.invalidate();
+});
+addEventListener('blur', () => { try { for (const k in g.keys) g.keys[k] = false; } catch {} });
+stage.renderer.domElement.addEventListener('webglcontextrestored', () => stage.invalidate());
 const rig = new Rig(stage);
 const ui = new UI(app, { audio, speech });
 ui.faces = { 'Meera': A.meera_front, Vajrabahu: A.vajra_front, Anaya: A.anaya_front };
@@ -104,6 +120,7 @@ async function play(fromId) {
       await ui.chapter(acts.indexOf(s.phase) + 1, s.title);
     }
     ev.setScreen(s.id);
+    g.nudge.reset();
     ui.setProgress(i, SCREENS.length);   // the rail counts finished screens
     ev.event('screen_enter', { title: s.title });
     const t0 = performance.now();
@@ -122,9 +139,13 @@ function title() {
   const name = h('input', { class: 'num cv-name', placeholder: 'Your name', value: ev.data.student || '', 'aria-label': 'Your name', maxlength: 40 });
   const sound = h('button', { class: `sk-key snd${audio.on ? '' : ' off'}`, 'aria-label': 'Sound', title: 'Sound' }, art('icon_sound.svg'));
   sound.onclick = () => { const on = audio.toggle(); sound.classList.toggle('off', !on); ui.soundBtn.classList.toggle('off', !on); speech.enabled = on; };
-  const go = (id) => {
+  let going = false;
+  const go = async (id) => {
+    if (going) return;   // a double tap must never start two story loops
+    going = true; start.disabled = true; name.disabled = true;
     ev.data.student = name.value.trim();
     ev.save();
+    if (!armDone) { start.textContent = 'Loading…'; await armReady; }
     gsap.to(scr, { opacity: 0, duration: 0.6, onComplete: () => scr.remove() });
     play(id);
   };
@@ -140,8 +161,13 @@ function title() {
     h('div', { class: 'cv-copy' },
       h('h1', {}, 'Vajrabahu’s', h('br'), h('span', {}, 'Arm')),
       h('div', { class: 'cv-form' }, name, h('div', { class: 'cv-go' }, start))),
-    h('div', { class: 'cv-ver' }, 'DRAFT 16 · SKAI UI & COVER · 22 DEC'));
+    h('div', { class: 'cv-ver' }, 'DRAFT 17 · NUDGES & FAST LOAD · 22 DEC'));
   app.querySelector('#overlay').append(scr);
+  bootDone();
+  // While the student types a name: the opening's street and Lohdaitya download and build (the slowest part
+  // of the first minute), once the arm is in, in idle time so the cover stays smooth.
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 600));
+  if (!jump) armReady.then(() => idle(() => { g.preloadWorld('mandi').catch(() => {}); preloadEntry(g); }, { timeout: 2500 }));
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     gsap.fromTo(scr.querySelector('.cv-art'), { scale: 1.06 }, { scale: 1, duration: 2.4, ease: 'power2.out' });
     gsap.fromTo(scr.querySelectorAll('.cv-copy > *'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.6, stagger: 0.09, delay: 0.25, ease: 'power3.out' });
@@ -219,5 +245,17 @@ function qaStart(id, sound) {
   else if (id.startsWith('suit-')) suitDev(id.slice(5));
   else play(id);
 }
-loadArm().then(() => { rig.attachLooks(); stage.invalidate(); })
-  .finally(() => { if (!pendingQAJump(qaStart)) location.hash === '#lohentry' || location.hash === '#lohpower' ? lohEntryDev() : location.hash === '#armlens' ? armLensDev() : location.hash === '#bookend' ? bookendDev() : location.hash.startsWith('#twin-') ? twinDev(location.hash.slice(6)) : location.hash.startsWith('#suit-') ? suitDev(location.hash.slice(6)) : title(); });
+// The cover shows at once; the arm model loads behind it and Start waits for it only if it is still coming.
+// Dev routes and QA jumps start straight into a screen, so they wait for it first.
+let armDone = false;
+const armReady = loadArm().then(() => { rig.attachLooks(); stage.invalidate(); }).catch((e) => console.warn(e)).finally(() => { armDone = true; });
+// The loading screen steps aside at once (never in the way of a tap), then fades and goes.
+function bootDone() {
+  const b = document.getElementById('boot'); if (!b) return;
+  b.style.pointerEvents = 'none'; b.style.transition = 'opacity .35s'; b.style.opacity = '0';
+  setTimeout(() => b.remove(), 400);
+}
+const devRoute = /^#(lohentry|lohpower|armlens|bookend|twin-|suit-)/.test(location.hash);
+if (!devRoute && !pendingQAJump((id, snd) => armReady.then(() => qaStart(id, snd)))) title();
+else bootDone();
+if (devRoute) armReady.then(() => { location.hash === '#lohentry' || location.hash === '#lohpower' ? lohEntryDev() : location.hash === '#armlens' ? armLensDev() : location.hash === '#bookend' ? bookendDev() : location.hash.startsWith('#twin-') ? twinDev(location.hash.slice(6)) : location.hash.startsWith('#suit-') ? suitDev(location.hash.slice(6)) : title(); });

@@ -25,7 +25,13 @@ export function quiet(g, on) { app().classList.toggle('quiet', on); if (on) g.au
 // A tap anywhere (or a key) ends a beat early.
 function skipper() {
   let done; const p = new Promise((r) => (done = r));
-  const end = () => { removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true); done('skip'); };
+  // The tap that skips a beat is used up: its click never reaches a control that appears under the finger.
+  const swallow = (e) => { e.stopPropagation(); e.preventDefault(); };
+  const end = (e) => {
+    removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true);
+    if (e && e.type === 'pointerdown') { addEventListener('click', swallow, { capture: true, once: true }); setTimeout(() => removeEventListener('click', swallow, true), 700); }
+    done('skip');
+  };
   addEventListener('pointerdown', end, true); addEventListener('keydown', end, true);
   p.stop = () => { removeEventListener('pointerdown', end, true); removeEventListener('keydown', end, true); };
   return p;

@@ -33,7 +33,7 @@ export async function s10(g) {
   const eye = h('div', { style: 'position:absolute;left:73.1%;top:12.2%;width:90px;height:90px;margin:-45px 0 0 -45px;border-radius:50%;background:radial-gradient(circle, rgba(255,90,60,.95) 0%, rgba(255,60,40,.45) 35%, rgba(255,40,20,0) 70%);mix-blend-mode:screen;opacity:.35;pointer-events:none' });
   fig.append(eye);
   gsap.set(fig, { scale: 0.8, transformOrigin: '100% 100%', y: 40 });
-  gsap.to(eye, { opacity: 0.6, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+  gsap.to(eye, { opacity: 0.6, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut', data: 'dom' });
   const fightBack = async () => {
     if (fight) { g.stomp(); await fight.roar(); return; }
     gsap.fromTo(eye, { scale: 1, opacity: 1 }, { scale: 2.6, opacity: 0.4, duration: 0.7, ease: 'power2.out' });
@@ -584,11 +584,17 @@ export async function s11(g) {
   const card = ui.customCard(h('div', { style: 'width:780px' }, h('h2', { style: 'font-size:22px' }, 'Is three good tests enough to trust the arm?'), h('p', { style: 'font-size:17px;margin-bottom:6px' }, 'The tests you ran today:'), tests, step1, step2));
   card.el.style.top = '58%';
   let unlock = () => { step2.style.opacity = 1; step2.style.pointerEvents = 'auto'; step1.style.opacity = 0.7; };
-  said.onclick = () => { audio.click(); unlock(); };
+  // The microphone is opened once and always closed again: when it heard enough, on "I said it", or when the
+  // card closes (the browser's mic light must never stay on).
+  let micOff = () => {};
+  said.onclick = () => { audio.click(); micOff(); unlock(); };
   mic.onclick = async () => {
+    if (mic.dataset.on) return;
+    mic.dataset.on = '1';
     try {
       const st = await navigator.mediaDevices.getUserMedia({ audio: true });
       const ac = new AudioContext(), an = ac.createAnalyser(); an.fftSize = 512;
+      micOff = () => { spoken = true; st.getTracks().forEach((t) => t.stop()); ac.close().catch(() => {}); micOff = () => {}; };
       ac.createMediaStreamSource(st).connect(an);
       const buf = new Uint8Array(an.fftSize); let loud = 0;
       const tick = () => {
@@ -597,11 +603,11 @@ export async function s11(g) {
         const lvl = Math.min(1, Math.sqrt(sum / buf.length) / 30);
         [...meter.children].forEach((b, i) => { b.style.height = `${6 + lvl * 24 * (0.6 + 0.4 * Math.sin(i))}px`; b.style.background = lvl > 0.25 ? '#1FA898' : 'rgba(35,40,74,.2)'; });
         if (lvl > 0.25) loud++;
-        if (loud > 20 && !spoken) { spoken = true; unlock(); setTimeout(() => { st.getTracks().forEach((t) => t.stop()); ac.close(); }, 400); return; }
+        if (loud > 20 && !spoken) { unlock(); setTimeout(micOff, 400); spoken = true; return; }
         if (!spoken) requestAnimationFrame(tick);
       };
       tick();
-    } catch { ui.toast('No microphone. Tap “I said it” instead.'); }
+    } catch { delete mic.dataset.on; ui.toast('No microphone. Tap “I said it” instead.'); }
   };
   const gl11 = ui.goal('Is 3 good tests enough?', ['Say your answer out loud first', 'Tap yes or no, and one reason', 'Press Lock my answer']);
   const unlock0 = unlock;
@@ -609,6 +615,7 @@ export async function s11(g) {
   const ready = () => { lock.disabled = !(yes && reason); if (yes && reason) gl11.tick(1); };
   [...yn, ...rb].forEach((b) => b.addEventListener('click', () => { audio.click(); ready(); }));
   await new Promise((r) => (lock.onclick = r));
+  micOff();
   await card.close();
   ev.event('judgment_answer', { yes_no: yes, reason });
   ev.event('judgment_spoken', { spoken, viaMic: spoken });

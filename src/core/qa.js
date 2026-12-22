@@ -10,7 +10,7 @@ export function installQA({ screens, current, soundOn }) {
   let panel = null;
   const close = () => { if (panel) { panel.remove(); panel = null; } };
   const jump = (id) => {
-    sessionStorage.setItem(KEY, JSON.stringify({ id, sound: soundOn() }));
+    try { sessionStorage.setItem(KEY, JSON.stringify({ id, sound: soundOn() })); } catch {}
     location.hash = '';
     location.reload();
   };
@@ -38,9 +38,9 @@ export function installQA({ screens, current, soundOn }) {
 
 // On boot: if a QA jump is pending, show a one-click gate, then hand over to start(id, sound).
 export function pendingQAJump(start) {
-  const raw = sessionStorage.getItem(KEY);
+  let raw = null;
+  try { raw = sessionStorage.getItem(KEY); if (raw) sessionStorage.removeItem(KEY); } catch { return false; }   // storage blocked (some LMS frames)
   if (!raw) return false;
-  sessionStorage.removeItem(KEY);
   let jump;
   try { jump = JSON.parse(raw); } catch { return false; }
   const gate = h('div', { id: 'qa-gate' },

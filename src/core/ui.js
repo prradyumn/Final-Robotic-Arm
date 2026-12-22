@@ -334,7 +334,7 @@ export class UI {
     hand.innerHTML = '<svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><path d="M18 26V9a3 3 0 0 1 6 0v12l2-.4V8a3 3 0 0 1 6 0v13l2 .3V11a3 3 0 0 1 6 0v18c0 9-5 15-13 15-6 0-9-3-12-8l-6-9a3 3 0 0 1 5-3z" fill="#fff8ec" stroke="#23284a" stroke-width="2.2" stroke-linejoin="round"/></svg>';
     const tip = h('div', { class: 'coach-tip', style: 'pointer-events:none' }, h('b', {}, gesture === 'drag' ? 'DRAG' : gesture === 'type' ? 'TYPE' : 'TAP'), text);
     o.append(dim, hand, tip);
-    const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.35 });
+    const tl = gsap.timeline({ repeat: -1, repeatDelay: 0.35, data: 'dom' });
     if (gesture === 'drag') tl.fromTo(hand, { x: 0, y: 0, scale: 1 }, { scale: 0.9, duration: 0.25 }).to(hand, { x: dx, y: dy, duration: 0.8, ease: 'power2.inOut' }).to(hand, { x: -dx * 0.6, y: -dy * 0.6, duration: 1.0, ease: 'power2.inOut' }).to(hand, { x: 0, y: 0, scale: 1, duration: 0.5 });
     else tl.fromTo(hand, { scale: 1 }, { scale: 0.82, duration: 0.22, ease: 'power2.in' }).to(hand, { scale: 1, duration: 0.3, ease: 'back.out(3)' }).to({}, { duration: 0.6 });
     // Candidate spots for the tip, tried against what must stay readable; the least covering wins.
@@ -586,6 +586,7 @@ export class UI {
       // Only the current step shows; the label says where you are.
       gk.textContent = items.length > 1 ? (next ? `STEP ${items.indexOf(next) + 1}/${items.length}` : 'DONE') : 'GOAL';
       if (on && i >= 0 && next) { gsap.fromTo(next, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.35 }); this.goalPeek(3500); }
+      if (on && i >= 0 && this.onProgress) this.onProgress();   // a step done: the nudge starts over
     };
     mark(-1);
     return { mark, tick: (i) => mark(i, true), title: (t) => { this.goalEl.querySelector('.gt').textContent = t; } };
@@ -616,8 +617,8 @@ export class UI {
   }
   updatePins(stage) {
     for (const p of this.pinned) {
-      const s = stage.toScreen(p.getWorld());
-      p.el.style.left = s.x + 'px'; p.el.style.top = s.y + 'px';
+      const s = stage.toScreen(p.getWorld()), x = s.x.toFixed(1) + 'px', y = s.y.toFixed(1) + 'px';
+      if (p._x !== x || p._y !== y) { p.el.style.left = p._x = x; p.el.style.top = p._y = y; }   // write only on change
     }
   }
   clearPins() { this.pins.innerHTML = ''; this.pinned = []; }
@@ -669,7 +670,7 @@ export class UI {
       gsap.fromTo(cam, { opacity: 0 }, { opacity: 1, duration: 0.6 });
       const c0 = p.cam || {};
       gsap.fromTo(cam, { scale: c0.from || 1.0, x: c0.x0 || 0, y: c0.y0 || 0 }, { scale: c0.to || 1.07, x: c0.x1 || 0, y: c0.y1 || 0, duration: dur, ease: c0.ease || 'sine.inOut' });
-      if (p.glow && !reduced) gsap.fromTo(glow, { opacity: 0.25 }, { opacity: p.glow.peak || 0.7, duration: p.glow.speed || 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+      if (p.glow && !reduced) gsap.fromTo(glow, { opacity: 0.25 }, { opacity: p.glow.peak || 0.7, duration: p.glow.speed || 0.9, yoyo: true, repeat: -1, ease: 'sine.inOut', data: 'dom' });
       if (!reduced) layers.forEach(({ el, L }) => this.animate(el, L, dur));
       // depth parallax from the pointer
       const par = () => layers.forEach(({ el, L }) => { el.style.translate = `${(-px * 30 * (L.depth || 0)).toFixed(1)}px ${(-py * 16 * (L.depth || 0)).toFixed(1)}px`; });
@@ -713,14 +714,14 @@ export class UI {
   animate(el, L, dur) {
     const a = L.anim;
     if (!a) return;
-    if (a === 'breathe') gsap.to(el, { scaleY: 1.008, duration: 2.2, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-    if (a === 'strain') gsap.to(el, { scaleY: 1.007, scaleX: 0.997, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-    if (a === 'sway') gsap.to(el, { rotate: 0.6, duration: 2.6, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    if (a === 'breathe') gsap.to(el, { scaleY: 1.008, duration: 2.2, yoyo: true, repeat: -1, ease: 'sine.inOut', data: 'dom' });
+    if (a === 'strain') gsap.to(el, { scaleY: 1.007, scaleX: 0.997, duration: 0.7, yoyo: true, repeat: -1, ease: 'sine.inOut', data: 'dom' });
+    if (a === 'sway') gsap.to(el, { rotate: 0.6, duration: 2.6, yoyo: true, repeat: -1, ease: 'sine.inOut', data: 'dom' });
     if (a === 'drive') gsap.fromTo(el, { x: 0 }, { x: L.dx || -120, duration: dur, ease: 'power1.inOut' });
-    if (a === 'step') { gsap.to(el, { y: -10, rotate: -0.7, duration: 0.8, yoyo: true, repeat: -1, ease: 'power2.inOut' }); }
+    if (a === 'step') { gsap.to(el, { y: -10, rotate: -0.7, duration: 0.8, yoyo: true, repeat: -1, ease: 'power2.inOut', data: 'dom' }); }
     if (a === 'climb') gsap.fromTo(el, { y: 40 }, { y: -30, duration: dur, ease: 'power1.inOut' });
     if (a === 'rise') gsap.fromTo(el, { y: 26 }, { y: 0, duration: dur * 0.6, ease: 'power2.out' });
-    if (a === 'cheer') gsap.to(el, { y: -6, duration: 0.45, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    if (a === 'cheer') gsap.to(el, { y: -6, duration: 0.45, yoyo: true, repeat: -1, ease: 'sine.inOut', data: 'dom' });
   }
   flash() {
     const f = h('div', { style: 'position:absolute;inset:0;background:#fff;z-index:5' });

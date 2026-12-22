@@ -20,5 +20,5 @@ export class Evidence {
   export() {
     return saveFile(`vajrabahu-evidence-${(this.data.student || 'student').replace(/[^\w-]+/g, '_')}.json`, JSON.stringify(this.data, null, 2));
   }
-  reset() { localStorage.removeItem(KEY); location.reload(); }
+  reset() { try { localStorage.removeItem(KEY); } catch {} location.reload(); }
 }

@@ -1,4 +1,5 @@
 // Mission flow: screens run as async scripts; the game owns the clock, hints, evidence and the shared set.
+import { Nudge } from './nudge.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import gsap from 'gsap';
@@ -48,6 +49,8 @@ const PUPPETS = {
 export class Game {
   constructor({ stage, rig, ui, audio, speech, ev, A }) {
     Object.assign(this, { stage, rig, ui, audio, speech, ev, A });
+    this.nudge = new Nudge(this);   // shows the next action when a student hesitates or clicks around (core/nudge.js)
+    ui.onProgress = () => this.nudge.progress();
     ui.toScreen = (v) => stage.toScreen(v);   // the spotlight follows 3D points
     ui.spotKeep = [() => this.armBox()];        // ...and never softens the robot arm
     ui.speakerAt = (who) => this.speakerAt(who);   // speech bubbles point at a speaker who is in the shot
@@ -87,7 +90,8 @@ export class Game {
     // Plate parallax: the painted backdrop drifts against camera moves (2.5D depth).
     gsap.ticker.add(() => {
       const c = stage.camera.position;
-      this.plate.style.transform = `translate(${(-c.x * 0.35).toFixed(1)}px, ${(c.y * 0.25).toFixed(1)}px) scale(1.12)`;
+      const tf = `translate(${(-c.x * 0.35).toFixed(1)}px, ${(c.y * 0.25).toFixed(1)}px) scale(1.12)`;
+      if (tf !== this._plateTf) { this.plate.style.transform = tf; this._plateTf = tf; }   // write only on change (no style work per frame)
     });
   }
 
@@ -338,14 +342,23 @@ export class Game {
   // ---- the night world ---------------------------------------------------
   // A baked 3D district replaces the painted plate. The arm's real-time lights switch to the street's
   // colours: warm string-light key from above, cold sodium-and-sky rim, little ambient.
+  // Start a district downloading and building before it is needed (the cover preloads the mandi). Safe to call
+  // again: one load per district; a failed one can be tried again.
+  preloadWorld(name) {
+    const d = DISTRICTS[name];
+    if (!d) return Promise.reject(new Error(`no district ${name}`));
+    if (typeof d.lights === 'string') {
+      const url = d.lights;
+      d.lights = fetch(url).then((r) => { if (!r.ok) throw new Error(`${r.status} ${r.url}`); return r.json(); });
+      d.lights.catch(() => { d.lights = url; });
+    }
+    return this.world.load(name, d.glb, d.lights);
+  }
   async enterWorld(name, opts = {}) {
     if (this.inWorld === name) return true;
     const d = DISTRICTS[name];
     if (!d) return false;
-    try {
-      if (typeof d.lights === 'string') d.lights = await fetch(d.lights).then((r) => { if (!r.ok) throw new Error(`${r.status} ${r.url}`); return r.json(); });
-      await this.world.load(name, d.glb, d.lights);
-    } catch (e) { console.error('WORLD', e); return false; }
+    try { await this.preloadWorld(name); } catch (e) { console.error('WORLD', e); return false; }
     this.inWorld = name;
     this.setPlate(null);
     this.rain(false);
@@ -438,7 +451,7 @@ export class Game {
     let lvl = this.ui.speech.level(t);
     if (talkNow && !lvl && !this.audio.on) lvl = Math.max(0, 0.3 + 0.45 * Math.sin(t * 15) * Math.sin(t * 4.1));   // sound off: still talks while the line shows
     const face = this.ui.say_ && this.ui.say_.querySelector('.face');
-    if (face) face.style.transform = talkNow || lvl ? `translateY(${(-2 * lvl).toFixed(2)}px) scale(${(1 + 0.03 * lvl).toFixed(3)})` : '';
+    if (face) { const tf = talkNow || lvl ? `translateY(${(-2 * lvl).toFixed(2)}px) scale(${(1 + 0.03 * lvl).toFixed(3)})` : ''; if (tf !== this._faceTf) { face.style.transform = tf; this._faceTf = tf; } }
     if (!this.cast) return;
     for (const s of Object.values(this.cast)) {
       const u = s && s.userData.puppet; if (!u || !s.parent) continue;
@@ -537,6 +550,7 @@ export class Game {
   }
   // Call on each wrong try. Returns true if the assist took over.
   async fail() {
+    this.nudge.failed();   // two wrong answers in a row light the hint bulb
     const H = this.hints;
     if (!H) return false;
     // Shown once per game, and it steps aside by itself after a few seconds (it dims the whole screen).
