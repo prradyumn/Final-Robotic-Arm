@@ -161,7 +161,7 @@ export class UI {
   // Exit (top-left): progress is saved per screen, so leaving goes back to the title, which offers Resume.
   async confirmExit() {
     if (this.overlay.querySelector('.sk-modal')) return;
-    const v = await this.modal(h('div', { class: 'sk-ask' }, h('h2', {}, 'Leave the mission?'), h('p', {}, 'Your progress is saved at this screen. You can resume it from the start page.')),
+    const v = await this.modal(h('div', { class: 'sk-ask' }, h('h2', {}, 'Leave the mission?'), h('p', {}, 'The mission will start again from the beginning.')),
       [['Stay', false, 'ghost'], ['Leave', true]], { label: 'Leave the mission' });
     if (v) { location.hash = ''; location.reload(); }
   }

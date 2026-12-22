@@ -10,7 +10,7 @@ async def main():
             pg = await b.new_page(viewport={'width':1280,'height':720})
             errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
             await pg.goto(DIST + '#' + scr); await pg.wait_for_timeout(1200)
-            await pg.locator('#title button.btn', has_text='Resume').first.click()
+            await pg.locator('#title button.btn').first.click()
             ok = True
             for _ in range(40):
                 if await pg.locator('.coach-tip').count(): break

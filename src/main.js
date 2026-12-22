@@ -117,7 +117,7 @@ async function play(fromId) {
 
 // Title: the cover (SKAI look). One painted hero, the title, a name, start (or resume). Nothing else.
 function title() {
-  const resumeAt = location.hash.slice(1) || (ev.data.events.length ? ev.data.screen : null);
+  const jumpTo = location.hash.slice(1) || null;   // a QA level jump (Q) or a dev route: start that screen
   const art = (f) => h('img', { src: new URL(`./assets/skai/${f}`, import.meta.url).href, alt: '', draggable: 'false' });
   const name = h('input', { class: 'num cv-name', placeholder: 'Your name', value: ev.data.student || '', 'aria-label': 'Your name', maxlength: 40 });
   const sound = h('button', { class: `sk-key snd${audio.on ? '' : ' off'}`, 'aria-label': 'Sound', title: 'Sound' }, art('icon_sound.svg'));
@@ -128,10 +128,11 @@ function title() {
     gsap.to(scr, { opacity: 0, duration: 0.6, onComplete: () => scr.remove() });
     play(id);
   };
-  // One button: Resume when there is saved progress, else Start (start again from S1 with the Q level list).
-  const again = resumeAt && resumeAt !== 's1';
-  const start = h('button', { class: 'btn' }, again ? `Resume at ${resumeAt.toUpperCase()}` : 'Start the mission');
-  start.onclick = () => go(again ? resumeAt : 's1');
+  // One button, no resume (Prady, 22 Dec): the mission always starts fresh from S1; saved progress and the
+  // design log are cleared. Only a QA jump / dev route (#sN) opens on its own screen.
+  const jump = jumpTo && jumpTo !== 's1';
+  const start = h('button', { class: 'btn' }, jump ? `Start at ${jumpTo.toUpperCase()}` : 'Start the mission');
+  start.onclick = () => { if (!jump) { ev.data.events = []; ev.data.designLog = []; } go(jump ? jumpTo : 's1'); };
   const scr = h('div', { id: 'title', class: 'cover' },
     h('div', { class: 'cv-art', style: `background-image:url(${A.cover_hero})` }),
     h('div', { class: 'sk-logo', role: 'img', 'aria-label': 'SKAI Space' }, art('logo_panel.svg'), art('logo_skai.svg'), art('logo_space.svg')),
