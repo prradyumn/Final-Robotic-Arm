@@ -105,7 +105,6 @@ function grade(phase) {
   gradeEl.dataset.phase = phase;
   gsap.to(gradeEl, { opacity: 0, duration: 0.6, onComplete: () => { gradeEl.style.background = g2; gsap.to(gradeEl, { opacity: 1, duration: 1.2 }); } });
 }
-let lastPhase = null;
 async function play(fromId) {
   const start = SCREENS.findIndex((s) => s.id === (fromId === 's9d' ? 's9' : fromId));
   // S1 starts the clock and shows the top bar (Hint, read-aloud, sound). Resuming later must show it too.
@@ -114,12 +113,8 @@ async function play(fromId) {
     const s = SCREENS[i];
     grade(s.phase);
     g.dawn(DAWN[s.id] ?? 0, i === start ? 0 : 3);
-    if (s.phase !== lastPhase) {
-      lastPhase = s.phase;
-      const acts = [...new Set(SCREENS.map((x) => x.phase))];
-      // The mission opens straight on S1's cold open: no white "CHAPTER 1 · Hook" card first (Prady, 23 Dec).
-      if (s.id !== 's1') await ui.chapter(acts.indexOf(s.phase) + 1, s.title);
-    }
+    // No chapter cards between acts (Prady, 23 Dec): the white "CHAPTER n" cards are gone, S1 included; each
+    // screen opens on its own scene. The act's colour grade above still changes. (ui.chapter is unused.)
     ev.setScreen(s.id);
     g.nudge.reset();
     ui.setProgress(i, SCREENS.length);   // the rail counts finished screens
