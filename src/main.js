@@ -117,7 +117,8 @@ async function play(fromId) {
     if (s.phase !== lastPhase) {
       lastPhase = s.phase;
       const acts = [...new Set(SCREENS.map((x) => x.phase))];
-      await ui.chapter(acts.indexOf(s.phase) + 1, s.title);
+      // The mission opens straight on S1's cold open: no white "CHAPTER 1 · Hook" card first (Prady, 23 Dec).
+      if (s.id !== 's1') await ui.chapter(acts.indexOf(s.phase) + 1, s.title);
     }
     ev.setScreen(s.id);
     g.nudge.reset();
