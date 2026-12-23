@@ -523,7 +523,9 @@ export class World {
   }
 
   // Background blur (0 = none, ~3.5 = strong): auto-focused on whatever the camera looks at.
-  blur(k, dur = 0.8) { gsap.to(this.uBlur, { value: k, duration: dur, ease: 'sine.inOut', overwrite: true, onUpdate: () => this.stage.invalidate() }); }
+  // Off (Prady, 22 Dec: "blurriness glitching"): reading the baked atlas from small mips smeared neighbouring
+  // atlas islands into blocks that swam as the camera moved. The calls stay, so a better blur can come back here.
+  blur() { gsap.killTweensOf(this.uBlur); this.uBlur.value = 0; }
 
   tick(time) {
     if (!this.group.visible) return;
@@ -560,6 +562,7 @@ export class World {
     const tex = this.sheet(sheetUrl, cols, rows);
     const P = puppet;
     const mat = new THREE.ShaderMaterial({
+      transparent: true,
       defines: P ? { PUPPET: 1 } : {},
       uniforms: { map: { value: tex }, off: { value: new THREE.Vector2(0, 1 - 1 / rows) }, rep: { value: tex.repeat }, tint: { value: new THREE.Color(tint) }, rim: { value: new THREE.Color(rim) },
         fogColor: { value: new THREE.Color() }, fogDensity: { value: 0 },
@@ -583,7 +586,10 @@ export class World {
           #else
           vec2 qs = q;
           #endif
-          vec2 uv = off + qs * rep; vec4 c = texture2D(map, uv); if (c.a < 0.45) discard;
+          vec2 uv = off + qs * rep; vec4 c = texture2D(map, uv); if (c.a < 0.04) discard;
+          // the art's clear pixels are black: undo the darkening that filtering brings into the edge, so the edge is
+          // neither a dark line nor a hard stair-step (a soft alpha ramp instead of a cut-off)
+          c.rgb = min(c.rgb / max(c.a, 0.3), vec3(1.));
           #ifdef PUPPET
           // blink: the skin just above each eye drawn over it
           if (uBlink > 0.001) for (int k = 0; k < 2; k++) {
@@ -602,13 +608,12 @@ export class World {
           float mg = ell(q, vec4(uMouth.x, uMouth.y - uOpen * uMouth.w * 0.5, uMouth.z * 0.75, max(1e-4, uOpen * uMouth.w * 0.6)));
           c.rgb = mix(c.rgb, vec3(0.16, 0.06, 0.06), mg * smoothstep(0.05, 0.25, uOpen) * 0.92);
           #endif
-          // light from the scene, plus a thin cool rim where the alpha falls off (backlit by the street)
-          float e = 1. - smoothstep(0.45, 0.95, c.a);
-          vec3 col = c.rgb * tint + rim * e * 0.55;
+          // light from the scene (no coloured rim on the edge: it read as a harsh outline, Prady 22 Dec)
+          vec3 col = c.rgb * tint;
           // grounded: a little occlusion toward the feet, a touch of street light from above
           col *= mix(0.68, 1.04, smoothstep(0.0, 0.32, vUv.y));
           float f = 1. - exp(-fogDensity * fogDensity * vFog * vFog);
-          gl_FragColor = vec4(mix(col, fogColor, f), 1.);
+          gl_FragColor = vec4(mix(col, fogColor, f), smoothstep(0.2, 0.75, c.a));
           #include <colorspace_fragment>
         }`,
     });

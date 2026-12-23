@@ -328,10 +328,6 @@ body { font-family: 'Poppins', system-ui, sans-serif; }
 #say.flip::before { transform: scaleX(-1); }
 #say .txt { position: relative; font: 600 20px/1.42 'Poppins'; color: var(--sk-navy); text-align: center; white-space: normal; }
 #say .txt span { opacity: 0; display: inline-block; transform: translateY(4px); }
-#say .who { position: absolute; left: var(--px); top: 0; transform: translateY(-62%); background: var(--sk-royal); color: #fff;
-  font: 700 12px 'Chakra'; letter-spacing: .14em; border-radius: 6px; padding: 4px 10px; box-shadow: 0 2px 0 #071848; white-space: nowrap; }
-#say[data-skin="vajra"] .who { background: #B86E00; }
-#say[data-skin="anaya"] .who { background: #3C93FB; }
 #say .face { position: absolute; width: 76px; height: 76px; border-radius: 50%; background: #FDEED1 center 12% / 170% no-repeat;
   border: 3px solid #fff; box-shadow: 0 0 0 3px var(--sk-royal), 0 6px 14px rgba(7, 24, 72, .35); }
 #say[data-skin="vajra"] .face { box-shadow: 0 0 0 3px #F5A524, 0 6px 14px rgba(7, 24, 72, .35); }

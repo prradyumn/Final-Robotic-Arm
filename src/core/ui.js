@@ -241,7 +241,7 @@ export class UI {
     dress(say, skin, false);
     const txt = h('div', { class: 'txt' });
     text.split(' ').forEach((w) => txt.append(h('span', {}, w), ' '));
-    say.append(h('div', { class: 'who' }, who.toUpperCase()), txt);
+    say.append(txt);   // no name tag: the bubble's colour, tail and face say who is talking (Prady, 22 Dec)
     const o = this.overlay, W = o.offsetWidth, H = o.offsetHeight;
     const mouth = () => (typeof at === 'function' ? at() : at) || (this.speakerAt ? this.speakerAt(who) : null);
     // Measure, choose a spot, dress and place. Runs again if the bubble font arrives after the first layout.
@@ -665,7 +665,7 @@ export class UI {
       box.style.display = p.box ? 'block' : 'none';
       box.textContent = p.box || '';
       capTxt.innerHTML = '';
-      if (p.who) capTxt.append(h('b', {}, p.who.toUpperCase()), p.line);
+      if (p.who) capTxt.append(p.line);   // the speaker is in the panel: no name tag
       const ms = p.ms || 8000, dur = ms / 1000;
       gsap.fromTo(cam, { opacity: 0 }, { opacity: 1, duration: 0.6 });
       const c0 = p.cam || {};
