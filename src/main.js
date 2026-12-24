@@ -162,7 +162,7 @@ function title() {
     h('div', { class: 'cv-copy' },
       h('h1', {}, 'Vajrabahu’s', h('br'), h('span', {}, 'Arm')),
       h('div', { class: 'cv-form' }, name, h('div', { class: 'cv-go' }, start))),
-    h('div', { class: 'cv-ver' }, 'DRAFT 18 · SMOOTH FRAMES & GRIPPER · 24 DEC'));
+    h('div', { class: 'cv-ver' }, 'DRAFT 19 · MEET MK1 · 24 DEC'));
   app.querySelector('#overlay').append(scr);
   bootDone();
   // While the student types a name: the opening's street and Lohdaitya download and build (the slowest part

@@ -89,3 +89,9 @@ spoken form spells out units and symbols). Takes: `vo_d18/<id>_1.mp3` with Eleve
 (every take matched its words exactly). Sessions: `vo_sessions_d18.json`. Same encode line as above, input
 `vo_d18/<id>_1.mp3`. The game plays them through `src/core/reader.js` (keys are the exact on-screen text).
 Spend: about 6,525 credits.
+
+## Draft 19 (24 Dec): meet Mk1
+Two Meera lines, 1 take each, eleven_v4, JSZ6mrlwqYAjKBo9OVaS, flow 3F0nGOKLMRTMMibl5n1W; takes in `vo_d19/`, encoded with the Draft 18 chain; about 112 credits.
+| id | tag | line |
+| meera_d19_s4_mk1intro | [warm, friendly] | This is Mk1 ("Mark One"): a scrap pipe on a bicycle sprocket. Only two joints are ready tonight. |
+| meera_d19_s4_mk1joints | [clear teacher] | The base turns it left and right. The shoulder lifts it up and down. Only the orange tip can touch her. |

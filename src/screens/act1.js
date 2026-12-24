@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { CONFIG, reach } from '../config.js';
 import { h } from '../core/ui.js';
 import { VOICE } from '../core/audio.js';
-import { wait, shuffle, ik, signal, inhaler, block } from './common.js';
+import { wait, shuffle, ik, signal, inhaler, block, fallenStall } from './common.js';
 import { lohdaityaEntry, preloadEntry } from '../core/entry.js';
 import { lohPowerUp } from '../core/lohpower.js';
 import { flashback, heroBeat } from '../core/herobeat.js';
@@ -288,10 +288,34 @@ export async function s3(g) {
 }
 
 // ---------------------------------------------------------------- S4 Mk1 field test
+// Meet Mk1 (Prady, 24 Dec: "explain it when we introduce it"): what it is and what each lever does, shown on the
+// arm one joint at a time. It says nothing about why it will miss: that stays the student's discovery in S5.
+async function meetMk1(g) {
+  const { ui, rig, audio, stage } = g;
+  ui.nameCard('MK1', 'Version 1 · a scrap pipe on a bicycle sprocket', 4600);
+  await ui.say('Meera', 'This is Mk1: a scrap pipe on a bicycle sprocket. Only two joints are ready tonight.', { focus: () => rig.planeToWorld(9, 3) });
+  const glow = (j, on) => { try { rig.glow(j, on); } catch (e) { /* a look without that part */ } stage.invalidate(); };
+  const line = ui.say('Meera', 'The base turns it left and right. The shoulder lifts it up and down. Only the orange tip can touch her.', { focus: () => rig.planeToWorld(0, -4.5) });
+  const pins = [];
+  const show = async () => {
+    const red = stage.reduced ? 0.01 : 1;
+    pins.push(ui.pin('Base · turns', () => rig.planeToWorld(0, -4.8))); glow('base', true);
+    audio.whirr(1.2); await rig.set({ base: 40 }, 0.8 * red); await rig.set({ base: -40 }, 1.1 * red); await rig.set({ base: 0 }, 0.7 * red);
+    glow('base', false);
+    pins.push(ui.pin('Shoulder · lifts', () => rig.planeToWorld(-1.5, 2.4))); glow('shoulder', true);
+    audio.whirr(1.2); await rig.set({ shoulder: 62 }, 0.9 * red); await rig.set({ shoulder: 30 }, 0.9 * red);
+    glow('shoulder', false);
+    pins.push(ui.pin('Orange tip · this touches', () => rig.tipWorld().add(new THREE.Vector3(0, 1.8, 0)), 'ok'));
+    const m = ui.marker(() => rig.tipWorld());
+    await wait(2200); m.remove();
+  };
+  await Promise.all([line, show()]);
+  pins.forEach((p) => p.remove());
+}
 const ANAYA = { x: 11.3, y: -4 }; // 12 cm from the shoulder, in the side plane
 export async function s4(g) {
   const { ui, ev, rig, stage, audio, A } = g;
-  let anayaCard;
+  let anayaCard, stallSt = null;
   let world = false, meera = null;
   const PLAY = { pos: [-30, 26, 60], look: [6, 6, 0], fov: 30 };
   await ui.transition(async () => {
@@ -304,6 +328,11 @@ export async function s4(g) {
     if (world) {
       g.world.haze(0.00022, 0.01); g.mood('street');   // the crane-down hero shot gets the full night street
       g.person('anaya_scared', { pos: [100, -90, -140], height: 92, aspect: 0.56, tint: 0xffd6a8, rim: 0x86c2ff }, 'anaya');
+      // The stall really fell on her (Prady, 24 Dec: "make it look like she's actually stuck inside"): the roof
+      // slab over her back, the awning behind her, a tipped crate; turned to face the close-up camera.
+      stallSt = fallenStall({ deep: true });
+      stallSt.scale.setScalar(92 / 6.5); stallSt.position.set(100, -90, -140); stallSt.rotation.y = Math.atan2(15 - 100, 50 + 140);
+      g.world.group.add(stallSt);
       meera = g.meera();
       stage.cut({ pos: [140, 560, 1150], look: [0, 40, -700], fov: 44 });
     } else {
@@ -318,7 +347,7 @@ export async function s4(g) {
   if (world) {
     // Hero entry: crane down out of the rain onto the lane, find Anaya, then Meera's cart.
     await stage.shot({ pos: [-70, 70, 360], look: [30, -20, -60], fov: 34 }, stage.reduced ? 0.4 : 3.6, 'power2.inOut');
-    await stage.shot({ pos: [15, -38, 50], look: [100, -52, -140], fov: 30 }, 1.4, 'power3.inOut');
+    await stage.shot({ pos: [15, -36, 50], look: [106, -36, -140], fov: 40 }, 1.4, 'power3.inOut');   // a little wider: the fallen roof over her is in the shot
   }
   // Who she is first, and the inhaler she never goes without (it matters in S6 and S9).
   if (A.anaya_inhaler) {
@@ -329,6 +358,10 @@ export async function s4(g) {
     gsap.to(pic, { x: 40, opacity: 0, duration: 0.4, onComplete: () => pic.remove() });
   }
   ui.nameCard('ANAYA', 'Trapped under a fallen stall', 3000);
+  if (stallSt && !stage.reduced) {   // the roof shifts on her as she calls out
+    const sl = stallSt.userData.slab;
+    setTimeout(() => { audio.thud(); gsap.fromTo(sl.position, { y: sl.position.y }, { y: sl.position.y - 0.12, duration: 0.12, yoyo: true, repeat: 1, ease: 'power2.out', onUpdate: () => stage.invalidate() }); }, 350);
+  }
   await ui.say('Anaya', "Vajrabahu bhaiya! I can't get out!");
   await ui.say('Meera', "The stall fell on her. The gap is too narrow for any of us to crawl in, and his arm can't lift it.");
   if (world) {
@@ -339,10 +372,11 @@ export async function s4(g) {
     await ui.say('Meera', 'The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm’s scale.', { face: false });
     g.world.blur(1.6, 1.0);
     await stage.shot(PLAY, 1.4, 'power3.inOut');
+    if (stallSt) stallSt.visible = false;   // the desk task shows only Anaya: the street stall leaves the background
     g.world.haze(0.0007); g.mood('lab');
   }
-  ui.toast('Lab printer: 2 joints ready. The rest takes time.', 3200);
   await g.measure({ cx: 9.5, cy: 11, span: 34 }, 2.2);
+  await meetMk1(g);
   rig.arc(20, -20, 85);
   const pinA = ui.pin('Anaya (bench map) · 12 cm', () => rig.planeToWorld(ANAYA.x, ANAYA.y + 3.5));
   // The miss made visible: a line from the orange tip to Anaya, with the gap written on it.
@@ -433,6 +467,13 @@ export async function s4(g) {
   ui.toast('A vendor pulls Anaya clear. She is safe.', 3000);
   gsap.to(anayaCard.position, { x: anayaCard.position.x + 30, duration: 1.6, ease: 'power2.in', onUpdate: () => stage.invalidate() });
   await wait(2000);
+  // She is out on the street too: the trapped Anaya and the fallen stall leave the lane.
+  if (stallSt) {
+    stallSt.parent && stallSt.parent.remove(stallSt);
+    stallSt.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    const sa = g.cast && g.cast.anaya;
+    if (sa) { sa.parent && sa.parent.remove(sa); delete g.cast.anaya; g.sprites = g.sprites.filter((x) => x !== sa); }
+  }
   pinA.remove();
   rig.set({ shoulder: 40 }, 1.0);
   await ui.say('Vajrabahu', "It moves. It just can't get there.");

@@ -531,7 +531,7 @@ export class UI {
     this.mission = true;
     const old = this.overlay.querySelector('.sk-modal.mission'); if (old) old.remove();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const V = [['Mk1', 'Reach', 'Can a stiff arm reach her?'], ['Mk2', 'Reach near and far', 'Add an elbow'], ['Mk3', 'Lift safely', 'Hold the load close'], ['Mk4', 'Hold gently, obey you', 'Servos + joysticks']];
+    const V = [['Mk1', 'Reach', 'Two joints, one stiff beam'], ['Mk2', 'Reach near and far', 'Add an elbow'], ['Mk3', 'Lift safely', 'Hold the load close'], ['Mk4', 'Hold gently, obey you', 'Servos + joysticks']];
     const ver = V.map(([k, t, s], i) => h('div', { class: `mv${k === cur ? ' now' : ''}` }, h('b', {}, k), h('span', {}, t), h('small', {}, s), i < 3 ? h('i', {}, '→') : null));
     const needs = ['Reach far and near', 'Lift safely', 'Hold a child gently'].map((t, i) => h('div', { class: 'mneed' }, h('em', {}, String(i + 1)), h('span', {}, t)));
     const pages = [

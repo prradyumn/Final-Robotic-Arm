@@ -24,6 +24,8 @@ export const VOICE = {
   "Vajrabahu bhaiya! I can't get out!": 'vo/anaya_s4_help.mp3',
   "The arm on my cart is our only way to her. This cut-out on the bench marks where she is, at the arm’s scale.": 'vo/meera_s4_cart.mp3',
   "Mk1 is two joints and one stiff 20 cm beam. Reach her.": 'vo/meera_s4_mk1.mp3',
+  "This is Mk1: a scrap pipe on a bicycle sprocket. Only two joints are ready tonight.": 'vo/meera_d19_s4_mk1intro.mp3',
+  "The base turns it left and right. The shoulder lifts it up and down. Only the orange tip can touch her.": 'vo/meera_d19_s4_mk1joints.mp3',
   "Try turning and lifting at the same time.": 'vo/meera_s4_nudge1.mp3',
   "Look at your ghost paths. Do any of them come closer than 20 cm?": 'vo/meera_s4_nudge2.mp3',
   "It moves. It just can't get there.": 'vo/vajra_s4_cant.mp3',
