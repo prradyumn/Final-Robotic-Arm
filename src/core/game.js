@@ -563,13 +563,15 @@ export class Game {
     this.stage.shake(0.6, 0.7);
     this.ui.hudHit();
     if (this.stage.reduced) return;
+    // The backdrop rocks with the ground: a smooth, fading wobble on the frame clock (it was a new random spot every
+    // 45 ms on a timer, out of step with the frames: on 30 fps devices it read as the whole screen shaking).
     const p = this.plate, story = document.querySelector('#story:not(.hidden)');
-    let n = 0;
-    const iv = setInterval(() => {
-      const a = 7 * (1 - n / 10), x = (Math.random() - 0.5) * a, y = (Math.random() - 0.5) * a;
-      p.style.translate = `${x}px ${y}px`; if (story) story.style.translate = `${x}px ${y}px`;
-      if (++n > 10) { clearInterval(iv); p.style.translate = ''; if (story) story.style.translate = ''; }
-    }, 45);
+    const o = { k: 1 }, t0 = performance.now();
+    gsap.to(o, { k: 0, duration: 0.6, ease: 'power2.out', data: 'dom', onUpdate: () => {
+      const t = (performance.now() - t0) / 1000, a = 5 * o.k;
+      const tr = `${(a * Math.sin(t * 44)).toFixed(1)}px ${(a * 0.6 * Math.sin(t * 61 + 1)).toFixed(1)}px`;
+      p.style.translate = tr; if (story) story.style.translate = tr;
+    }, onComplete: () => { p.style.translate = ''; if (story) story.style.translate = ''; } });
   }
   tickClock() {
     if (!this.clockOn || document.hidden) return;

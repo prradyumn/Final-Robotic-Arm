@@ -10,15 +10,30 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 // Tier: the GPU name decides first (software, older mobile and older Intel chips get the light path), then
 // memory and cores. Safari and Firefox have no deviceMemory: 8+ cores counts as 8 GB there, not 4.
 // A high-tier device that still drops frames is stepped down at run time (Stage.watch).
+let gpuCache = null;
 export function gpuName() {
+  if (gpuCache != null) return gpuCache;
   try {
     const gl = document.createElement('canvas').getContext('webgl');
     if (!gl) return '';
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const name = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
     const lose = gl.getExtension('WEBGL_lose_context'); lose && lose.loseContext();
-    return name;
-  } catch { return ''; }
+    return (gpuCache = name);
+  } catch { return (gpuCache = ''); }
+}
+// Frame rate is separate from the quality tier (Draft 20, Prady: "laggy and shaking on Windows"): most Windows
+// laptops report an Intel UHD chip and land on the low tier, which capped them at 30 fps; every camera glide then
+// moved in visible steps. Now only phones/tablets and software rendering start at 30; any other device starts at
+// 60 and drops to 30 only if it really can't keep up (Stage.watch). ?fps=30|60 forces one.
+export function startsSmooth(tier) {
+  const q = new URLSearchParams(location.search).get('fps');
+  if (q === '30' || q === '60') return q === '60';
+  if (tier === 'high') return true;
+  const gpu = gpuName().toLowerCase();
+  if (/swiftshader|llvmpipe|software|basic render/.test(gpu) || !gpu) return false;
+  if (/android|iphone|ipad/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /macintosh/i.test(navigator.userAgent))) return false;
+  return true;
 }
 export function detectTier() {
   const q = new URLSearchParams(location.search).get('tier');
@@ -54,6 +69,7 @@ export class Stage {
   constructor(host) {
     this.tier = detectTier();
     this.high = this.tier === 'high';
+    this.smooth = startsSmooth(this.tier);   // 60 fps cap (else 30); see startsSmooth
     this.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: this.high, alpha: true, powerPreference: 'high-performance' }));
     r.setPixelRatio(Math.min(devicePixelRatio, this.high ? 1.5 : 1));
@@ -96,7 +112,8 @@ export class Stage {
     this.parallax = { x: 0, y: 0, on: false, amount: 2.2 };
     // Lean: while a line is about a point in 3D, the camera eases a little toward it (on top of any shot).
     this.leanK = 0; this.leanF = null; this._lp = new THREE.Vector3(); this._lt = new THREE.Vector3(); this._ld = new THREE.Vector3();
-    this.minFrame = this.high ? 1000 / 62 : 1000 / 30;   // 60 fps is enough for a story game, even on a 120 Hz screen
+    this.minFrame = this.smooth ? 1000 / 62 : 1000 / 30;   // 60 fps is enough for a story game, even on a 120 Hz screen
+    this.drawn = 0;   // frames drawn (the ?fps meter reads it)
     this.holds = new Set();   // things that keep the loop drawing while they say so (animated sprites while visible)
     this.slow = 0; this.fast = 0;
     this.last = 0;
@@ -141,6 +158,10 @@ export class Stage {
   tick() {
     if (this.paused) return;   // Game.warm: shaders still compiling for the next scene
     const now = performance.now();
+    // Load watch: the gap between two browser frames right after we drew one. It does not depend on our own cap
+    // (or on the street's 30 fps redraws), so it only grows when drawing is really too heavy for this device.
+    if (this._drew && this._tickAt) this.watch(now - this._tickAt);
+    this._tickAt = now; this._drew = false;
     // 4 ms of slack under the cap. Frames arrive on vsync, but this runs up to ~1 ms early or late, so a strict
     // "at least minFrame" test randomly skipped one more vsync: 30 fps on a 60 Hz screen came out as an uneven
     // mix of 33 and 50 ms frames (the background lurched on every camera move on the low tier, ~every non-Mac
@@ -149,8 +170,8 @@ export class Stage {
     // DOM-only tweens (data 'dom') and the arm lens (data 'lens', it renders itself) never redraw the 3D scene.
     const animating = !this.dirty && !this.live && gsap.globalTimeline.getChildren(true, true, false).some((t) => t.data !== 'lens' && t.data !== 'dom' && t.isActive());
     if (!(this.dirty || animating || this.live)) { this.last = 0; return; }
-    if (this.last) this.watch(now - this.last);
     this.last = now;
+    this._drew = true; this.drawn++;
     this.dirty = false;
     const c = this.camera;
     // Shake: a smooth wobble (two sines, ~9 and ~13 Hz), not a new random spot every frame, and the camera and its
@@ -175,13 +196,16 @@ export class Stage {
     c.position.sub(ld);
     c.position.x -= px; c.position.y -= py;
   }
-  // Frame-time watch (high tier only): if drawing stays slow (under ~36 fps for ~4 s of continuous frames), drop
-  // the bloom and render at 1x. The look stays; only the glow pass and extra pixels go.
+  // Load watch: if most frames after a draw take over 28 ms (under ~36 fps) for ~150 frames, step down: on the high
+  // tier first the bloom and extra pixels go; then (any tier) the cap drops from 60 to 30 fps, an even cadence.
   watch(dt) {
-    if (!this.composer || this.stepped || dt > 250) return;
+    if (dt > 250 || this.minFrame > 30) return;   // a stall (tab switch, loading) or already at 30
     if (dt > 28) this.slow++; else this.fast++;
     if (this.slow + this.fast < 150) return;
-    if (this.slow > 0.6 * (this.slow + this.fast)) this.stepDown();
+    if (this.slow > 0.6 * (this.slow + this.fast)) {
+      if (this.composer && !this.stepped) this.stepDown();
+      else { this.minFrame = 1000 / 30; this.smooth = false; console.info('stage: slow frames, 30 fps'); }
+    }
     this.slow = 0; this.fast = 0;
   }
   stepDown() {

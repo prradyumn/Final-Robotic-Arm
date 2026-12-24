@@ -179,7 +179,7 @@ export function unclash(els) {
 }
 
 export class Lens {
-  constructor(host, { high = true } = {}) {
+  constructor(host, { high = true, smooth = high } = {}) {
     this.high = high;
     this.el = document.createElement('div'); this.el.className = 'lens';
     this.el.innerHTML = '<div class="lens-glass"></div><div class="lens-ring"></div><div class="lens-title"></div><div class="lens-tags"></div>';
@@ -198,7 +198,7 @@ export class Lens {
     this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.35; pm.dispose();
     this.view = { x: 0.3, y: 0, z: 0, dist: 1.6, yaw: 0, pitch: 0 };
     this.pins = []; this.dirty = true; this.on = false; this.last = 0;
-    this.minFrame = high ? 0 : 1000 / 30;
+    this.minFrame = high || smooth ? 0 : 1000 / 30;
     this.tick = () => this.render();
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.glass);
   }
@@ -247,7 +247,7 @@ export class Lens {
   render() {
     if (!this.on || !this.arm) return;
     const now = performance.now();
-    if (!this.dirty || (this.minFrame && now - this.last < this.minFrame)) return;
+    if (!this.dirty || (this.minFrame && now - this.last < this.minFrame - 4)) return;   // 4 ms slack: an even 30 fps (see Stage.tick)
     this.last = now; this.dirty = false;
     const v = this.view, c = this.camera;
     const cp = Math.cos(R(v.pitch));

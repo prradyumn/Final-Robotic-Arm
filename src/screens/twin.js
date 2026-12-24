@@ -24,7 +24,7 @@ const WHOLE = { x: 0.34, y: 0.02, z: 0, dist: 1.8, yaw: 0, pitch: 0 };
 // foot: { left, width, bottom } for the table: S10 puts both inside its monitor, no mask), size (circle px).
 async function twinLayout(g, { robot = 'ROBOT', you = 'YOU', solo = false, inset = null, foot = null, size = 300, rows: rowsWanted } = {}) {
   const { ui, stage } = g;
-  const L = g.lens || (g.lens = new Lens(ui.overlay, { high: stage.high }));
+  const L = g.lens || (g.lens = new Lens(ui.overlay, { high: stage.high, smooth: stage.smooth }));
   const arm = await Promise.race([L.load(), wait(15000).then(() => null)]);   // slow devices: S3 preloads it long before
   if (!arm) return null;
   L.reset();

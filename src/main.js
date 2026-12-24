@@ -1,5 +1,5 @@
 import gsap from 'gsap';
-import { Stage } from './core/stage.js';
+import { Stage, gpuName } from './core/stage.js';
 import { Rig, loadArm } from './core/rig.js';
 import { UI, h } from './core/ui.js';
 import { Audio, Speech } from './core/audio.js';
@@ -64,6 +64,20 @@ catch (err) {   // no WebGL (old device, blocked GPU): say so plainly instead of
   throw err;
 }
 app.classList.toggle('lowfx', !stage.high);   // low tier: the spotlight dims instead of blurring
+// ?fps: a small meter (tier, cap, frames drawn per second, the browser's own frame rate, pixel ratio, GPU) to see
+// what a device really does, e.g. a Windows laptop that "looks laggy".
+if (new URLSearchParams(location.search).has('fps')) {
+  const m = document.createElement('div');
+  m.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:999;background:rgba(0,0,0,.78);color:#8dffbf;font:12px/1.35 monospace;padding:6px 9px;border-radius:6px;pointer-events:none;white-space:pre';
+  document.body.append(m);
+  let raf = 0, d0 = stage.drawn, t0 = performance.now();
+  const count = () => { raf++; requestAnimationFrame(count); }; requestAnimationFrame(count);
+  setInterval(() => {
+    const t = performance.now(), s = (t - t0) / 1000, drawn = Math.round((stage.drawn - d0) / s), browser = Math.round(raf / s);
+    d0 = stage.drawn; t0 = t; raf = 0;
+    m.textContent = `tier ${stage.tier}${stage.stepped ? ' (stepped)' : ''} · cap ${stage.minFrame > 30 ? 30 : 60} fps\ndrawn ${drawn}/s · screen ${browser} Hz\npixels ${stage.renderer.getPixelRatio().toFixed(2)} · dpr ${devicePixelRatio}\n${gpuName().replace(/^ANGLE \(/, '').slice(0, 48)}`;
+  }, 1000);
+}
 // Render at true screen resolution even though the app is scaled with CSS.
 const resetDpr = () => { stage.renderer.setPixelRatio(Math.min(devicePixelRatio * (+app.dataset.scale || 1), stage.maxDpr())); stage.resize(); };
 resetDpr();
@@ -162,7 +176,7 @@ function title() {
     h('div', { class: 'cv-copy' },
       h('h1', {}, 'Vajrabahu’s', h('br'), h('span', {}, 'Arm')),
       h('div', { class: 'cv-form' }, name, h('div', { class: 'cv-go' }, start))),
-    h('div', { class: 'cv-ver' }, 'DRAFT 20 · ONE ARM AT A TIME · 24 DEC'));
+    h('div', { class: 'cv-ver' }, 'DRAFT 21 · STEADY ON WINDOWS · 24 DEC'));
   app.querySelector('#overlay').append(scr);
   bootDone();
   // While the student types a name: the opening's street and Lohdaitya download and build (the slowest part
@@ -176,7 +190,7 @@ function title() {
 }
 // Dev: #armlens opens only the human-arm lens, for look-dev (window.__lens drives it).
 async function armLensDev() {
-  const lens = new Lens(ui.overlay, { high: stage.high });
+  const lens = new Lens(ui.overlay, { high: stage.high, smooth: stage.smooth });
   window.__lens = lens;
   await lens.load();
   lens.open({ x: 760, y: 150, size: 420 });

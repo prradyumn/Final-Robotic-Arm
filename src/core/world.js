@@ -469,7 +469,9 @@ export class World {
   stride() { this.strideAt = this.t; }
   poseLoh(time, force = false) {
     const L = this.L3; if (!L || !L.group.visible) return;
-    if (!force && time - this.lastPose < (this.low ? 0.125 : 0.05)) return;
+    // posed at 20 fps (8 on the 30 fps path): at 8 fps on every Windows laptop the giant on the skyline moved in
+    // visible jerks, one source of "the screen is shaking" (Draft 20)
+    if (!force && time - this.lastPose < (this.stage.smooth ? 0.05 : 0.125)) return;
     this.lastPose = time;
     const idle = time % L.duration('idle'), ws = time - this.strideAt, wd = L.duration('walk') * 0.5;
     if (ws >= 0 && ws < wd) {
@@ -546,7 +548,7 @@ export class World {
     // The street is alive (halos twinkle, puddle rings, shafts, Lohdaitya's pose): redraw at a steady rate while it
     // shows: every frame while it rains on the high tier, else 30 fps (20 on low). Off-screen it costs nothing.
     // (4 ms of slack, as in Stage.tick: without it 20 fps on 60 Hz came out as an uneven 50/67 ms mix.)
-    const every = this.rain.visible && !this.low ? 0 : this.low ? 1 / 20 : 1 / 30;
+    const every = this.rain.visible && !this.low ? 0 : this.stage.smooth ? 1 / 30 : 1 / 20;
     if (time - (this._inv || 0) >= every - 0.004) { this._inv = time; this.stage.invalidate(); }
   }
 
