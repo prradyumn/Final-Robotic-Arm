@@ -28,7 +28,7 @@ An interactive Grade 9 SKAI mission game (ConveGenius) built from a 22-page brie
 2. Navnagar city map hub between acts + comic chapter cards.
 3. Audio pass: better SFX (ElevenLabs connector possible, uses credits), music layers that grow with each Mk level. Character voices only if Prady approves the credits.
 4. Full start-to-finish play-through of S5–S7 and S11–S13 (others have scripted tests).
-5. Published artifact: https://claude.ai/artifact/FKSE9EP58jbCTHko7dFs5q (slug 73f2e023-0fce-4fc0-9ed5-9d0b96aa2b50). Title screen shows the build label (currently "DRAFT 19 · MEET MK1 · 24 DEC"); bump it on each release.
+5. Published artifact: https://claude.ai/artifact/FKSE9EP58jbCTHko7dFs5q (slug 73f2e023-0fce-4fc0-9ed5-9d0b96aa2b50). Title screen shows the build label (currently "DRAFT 20 · ONE ARM AT A TIME · 24 DEC"); bump it on each release.
 
 ## Night world (draft 3, in progress)
 - Outdoor screens move from painted plates into baked 3D districts at night. 1 unit = 1 cm; bench top y=0 (the arm stands on Meera's handcart), street y=-90.
@@ -188,3 +188,8 @@ An interactive Grade 9 SKAI mission game (ConveGenius) built from a 22-page brie
 ## Draft 19 (24 Dec): meet Mk1, Anaya trapped
 - **Meet Mk1** (`meetMk1` in act1.js, S4, when the arm first stands on the bench; replaces the "Lab printer" toast): name card MK1 · Version 1 · a scrap pipe on a bicycle sprocket, then the base turns (±40°) and the shoulder lifts (62°) one at a time with a pin each, then the orange tip is marked "this touches". Two new voiced Meera lines (`meera_d19_s4_*`). It says what Mk1 is, never why it misses (S5 stays the discovery). The mission card's Mk1 line is "Two joints, one stiff beam".
 - **Anaya trapped** (Prady: "only show she's stuck inside something… on the desk only show Anaya"): `fallenStall({ deep: true })` (common.js, code-built: roof slab on a broken pole and a tipped crate, awning behind her, spilled tomatoes) around the street Anaya, turned to the close-up camera, which is a little wider (fov 40) so the roof is in shot. The bench task shows her cut-out alone. When the vendor pulls her clear, the street stall and the street Anaya are removed.
+
+## Draft 20 (24 Dec): S3 compare, one arm at a time
+- Prady: both arms moving at once in the S3 compare was too much to follow. `compareDOF` now runs each chip as: your arm big (`T.spot('y')`), then the model arm big (`T.spot('r')`), then both back side by side (`T.spot(null)`), the row fills in and Meera says one summary line. `spot()` (twinLayout) grows one circle in the middle and shrinks the other to a dim thumbnail; `T.count(n)` stamps the count on the big circle. Reduced motion: no zoom, same order.
+- Each way to move is one step: Meera names it (cue words such as "Lift.", "Twist.", "The base turns.") and it moves on that word, its label set at the same moment. Cue words play through `speech.speak` (no bubble); a joint that needs a set-up move (the shoulder twist needs the elbow bent) does it before the word.
+- The final count is a tally, not all joints at once: "Now count with me.", your 7 ways one by one (One. … Seven.), then the model arm's 4. 23 new clips (`meera_d20_s3_*`, raw/audio/README.md "Draft 20").

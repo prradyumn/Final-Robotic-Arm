@@ -748,6 +748,10 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
    back and the room goes darker, then everything settles back. */
 .twin-mask { transition: opacity .45s ease, background-color .45s ease; }
 #app.twinzoom .twin-mask { background-color: rgba(4,5,14,.9); }
+#app.twinzoom .twin-tag, #app.twinzoom .lens.twin .lens-tag { font-size: 19px; padding: 4px 13px; }
+/* Draft 20: the count stamped on the big circle while one arm moves */
+.twin-count { position: absolute; z-index: 7; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; display: grid; place-items: center; pointer-events: none; visibility: hidden; opacity: 0;
+  background: #071848; color: #F5A524; border: 4px solid #FAFBFC; box-shadow: 0 4px 0 #040d2c; font: 700 34px 'Fredoka', sans-serif; }
 #app.twinzoom #hud, #app.twinzoom #goal, #app.twinzoom #tray, #app.twinzoom #hint, #app.twinzoom #pins, #app.twinzoom #toast { opacity: 0 !important; pointer-events: none; transition: opacity .3s; }
 /* while big, the circle labels carry the result: read them from the back of the class */
 #app.twinzoom .twin-who, #app.twinzoom .lens.twin .lens-title { font-size: 17px; padding: 5px 16px; bottom: -22px; }

@@ -315,6 +315,24 @@ export const VOICE = {
   "⚡ Power the servos from the battery pack, not the Nano’s 5 V pin.": 'vo/meera_d18_s13_177.mp3',
   "Mission complete Navnagar is safe. Your arm reaches, lifts and obeys.": 'vo/meera_d18_s13_178.mp3',
   "Couldn't save the card here. Take a screenshot instead.": 'vo/meera_d18_s13_179.mp3',
+  // Draft 20: S3 compare, one arm at a time; each move is named as it happens (cue words, no bubble)
+  "Lift.": 'vo/meera_d20_s3_lift.mp3',
+  "Swing out.": 'vo/meera_d20_s3_swing.mp3',
+  "Twist.": 'vo/meera_d20_s3_twist.mp3',
+  "Bend and straighten.": 'vo/meera_d20_s3_bend.mp3',
+  "Your forearm twists.": 'vo/meera_d20_s3_forearm.mp3',
+  "Wrist: up and down.": 'vo/meera_d20_s3_wristud.mp3',
+  "Side to side.": 'vo/meera_d20_s3_wristss.mp3',
+  "The base turns.": 'vo/meera_d20_s3_rbase.mp3',
+  "The shoulder lifts.": 'vo/meera_d20_s3_rshoulder.mp3',
+  "The elbow bends.": 'vo/meera_d20_s3_relbow.mp3',
+  "The gripper opens and closes.": 'vo/meera_d20_s3_rgrip.mp3',
+  "Now count with me.": 'vo/meera_d20_s3_countwith.mp3',
+  "One.": 'vo/meera_d20_s3_n1.mp3', "Two.": 'vo/meera_d20_s3_n2.mp3', "Three.": 'vo/meera_d20_s3_n3.mp3', "Four.": 'vo/meera_d20_s3_n4.mp3',
+  "Five.": 'vo/meera_d20_s3_n5.mp3', "Six.": 'vo/meera_d20_s3_n6.mp3', "Seven.": 'vo/meera_d20_s3_n7.mp3',
+  "Your shoulder moves three ways. The model arm moves two: its base turns and its shoulder lifts.": 'vo/meera_d20_s3_sumshoulder.mp3',
+  "Both elbows move one way: bend and straighten.": 'vo/meera_d20_s3_sumelbow.mp3',
+  "Your forearm and wrist move three ways. The gripper moves just one.": 'vo/meera_d20_s3_sumhand.mp3',
 };
 const PREF = 'skai_sound';
 const soundPref = () => { try { return localStorage.getItem(PREF) !== '0'; } catch { return true; } };

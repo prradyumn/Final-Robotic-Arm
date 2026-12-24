@@ -95,3 +95,14 @@ Two Meera lines, 1 take each, eleven_v4, JSZ6mrlwqYAjKBo9OVaS, flow 3F0nGOKLMRTM
 | id | tag | line |
 | meera_d19_s4_mk1intro | [warm, friendly] | This is Mk1 ("Mark One"): a scrap pipe on a bicycle sprocket. Only two joints are ready tonight. |
 | meera_d19_s4_mk1joints | [clear teacher] | The base turns it left and right. The shoulder lifts it up and down. Only the orange tip can touch her. |
+
+## Draft 20 (24 Dec): S3 compare cue words
+16 Meera takes, 1 each, eleven_v4, JSZ6mrlwqYAjKBo9OVaS, `[clear teacher]`, flow 3F0nGOKLMRTMMibl5n1W; takes in `vo_d20/`; about 343 credits. Each take starts with a ~0.5 s breath: the cue clips are cut at the first silence (so the word lands on the move), then the Draft 18 chain. The count take ("One. Two. … Seven.") is split at its silences into `meera_d20_s3_n1`…`n7`.
+| id | line |
+| lift / swing / twist | Lift. · Swing out. · Twist. |
+| bend / forearm / wristud / wristss | Bend and straighten. · Your forearm twists. · Wrist: up and down. · Side to side. |
+| rbase / rshoulder / relbow / rgrip | The base turns. · The shoulder lifts. · The elbow bends. · The gripper opens and closes. |
+| countwith, n1–n7 | Now count with me. · One. … Seven. |
+| sumshoulder | Your shoulder moves three ways. The model arm moves two: its base turns and its shoulder lifts. |
+| sumelbow | Both elbows move one way: bend and straighten. |
+| sumhand | Your forearm and wrist move three ways. The gripper moves just one. |

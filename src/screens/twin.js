@@ -9,6 +9,7 @@ import gsap from 'gsap';
 import { h } from '../core/ui.js';
 import { Lens, preloadArm, unclash } from '../core/human.js';
 import { CONFIG, moment } from '../config.js';
+import { VOICE } from '../core/audio.js';
 import { wait } from './common.js';
 
 export { preloadArm };
@@ -155,6 +156,71 @@ async function twinLayout(g, { robot = 'ROBOT', you = 'YOU', solo = false, inset
     }
   };
 
+  // One arm at a time (Draft 20, Prady: "both moving at once is a lot of cognitive load"): spot('y') grows
+  // your circle big in the middle and shrinks the robot's to a dim thumbnail beside it; spot('r') swaps them
+  // in one move; spot(null) puts both back and brings the table back. Same sharpness rules as focus(): the
+  // robot circle is a hole the camera re-aims into every frame, the lens is laid out big once and scaled.
+  // count(n) stamps a big number on the big circle (null hides it). Reduced motion: no zoom, same order.
+  let sp = null;   // { A: the side-by-side layout, st: the live state, SB, cyB }
+  const countEl = add(h('div', { class: 'twin-count' }));
+  const placeCount = () => {
+    if (!sp) return;
+    const big = sp.side === 'r' ? { x: sp.st.rx, y: sp.st.ry, s: sp.st.rs } : { x: sp.st.yx, y: sp.st.yy, s: sp.st.ys };
+    Object.assign(countEl.style, { left: `${big.x + big.s * 0.36}px`, top: `${big.y - big.s * 0.36}px` });
+  };
+  const count = (n) => {
+    if (n == null) { gsap.to(countEl, { autoAlpha: 0, duration: 0.2 }); return; }
+    if (!sp) return;   // reduced motion: no big circle to stamp
+    countEl.textContent = n; placeCount();
+    gsap.fromTo(countEl, { autoAlpha: 1, scale: 1.6 }, { scale: 1, duration: 0.35, ease: 'back.out(2)' });
+    g.audio.tone && g.audio.tone(880 + 90 * n, 'triangle', 0.005, 0.12, 0.18);
+  };
+  const spot = async (side) => {
+    if (inset || solo || !R || zoomed) return;
+    if (stage.reduced) return;
+    const win = winEl(), whoEl = win && win.querySelector('.twin-who');
+    if (side && !sp) {
+      // first zoom: remember the side-by-side layout, lay the lens out big once (scaled back to where it is)
+      const top = 182, SB = Math.round(Math.min(H - top - 40, 500)), cyB = top + SB / 2;
+      const A = { rs: S, rx: R.cx, ry: R.cy, rd: 0, ys: Y.size, yx: Y.cx, yy: Y.cy, yd: 0 };
+      sp = { A, st: { ...A }, SB, cyB, side: null };
+      L.ro.unobserve(L.glass);
+      Object.assign(L.el.style, { left: `${W / 2 - SB / 2}px`, top: `${cyB - SB / 2}px`, width: `${SB}px`, height: `${SB}px` });
+      app.classList.add('twinzoom');
+      gsap.to(footEl, { opacity: 0, duration: 0.25 }); footEl.style.pointerEvents = 'none';
+    }
+    if (!sp) return;
+    const { A, st, SB, cyB } = sp;
+    const apply = () => {
+      S = st.rs; R.cx = st.rx; R.cy = st.ry; R.size = S; drawR();
+      if (win) win.style.background = `rgba(4, 10, 32, ${0.62 * st.rd})`;
+      if (whoEl) whoEl.style.opacity = 1 - st.rd;
+      gsap.set(L.el, { x: st.yx - W / 2, y: st.yy - cyB, scale: st.ys / SB, opacity: 1 - 0.5 * st.yd });
+      L.titleEl.style.opacity = 1 - st.yd;
+      placeCount();
+    };
+    const TS = 150, gapT = 46;
+    let B;
+    if (side === 'y') B = { ys: SB, yx: W / 2, yy: cyB, yd: 0, rs: TS, rx: W / 2 - SB / 2 - gapT - TS / 2, ry: cyB, rd: 1 };
+    else if (side === 'r') B = { rs: SB, rx: W / 2, ry: cyB, rd: 0, ys: TS, yx: W / 2 + SB / 2 + gapT + TS / 2, yy: cyB, yd: 1 };
+    else B = { ...A };
+    count(null);
+    sp.side = side;
+    if (g.audio.whoosh) g.audio.whoosh();
+    await gsap.to(st, { ...B, duration: side ? 0.6 : 0.55, ease: side ? 'power3.inOut' : 'power2.inOut', onUpdate: apply });
+    apply();
+    if (side === 'y') { L.resize(); L.invalidate(); }   // big and at scale 1: draw the lens at its full size
+    if (!side) {
+      Object.assign(L.el.style, { left: `${A.yx - A.ys / 2}px`, top: `${A.yy - A.ys / 2}px`, width: `${A.ys}px`, height: `${A.ys}px` });
+      gsap.set(L.el, { x: 0, y: 0, scale: 1, opacity: 1 }); L.titleEl.style.opacity = '';
+      if (win) win.style.background = ''; if (whoEl) whoEl.style.opacity = '';
+      L.resize(); L.invalidate(); L.ro.observe(L.glass);
+      app.classList.remove('twinzoom');
+      footEl.style.pointerEvents = ''; gsap.to(footEl, { opacity: 1, duration: 0.35 });
+      sp = null;
+    }
+  };
+
   // The table and the controls, under both circles.
   const footEl = add(h('div', { class: 'twin-foot' }));
   if (foot) Object.assign(footEl.style, { left: `${foot.left}px`, width: `${foot.width}px`, bottom: `${foot.bottom}px` });
@@ -244,7 +310,7 @@ async function twinLayout(g, { robot = 'ROBOT', you = 'YOU', solo = false, inset
     unhide();
     if (camera && R) stage.shot(cam, 0.8, 'power2.inOut');
   };
-  return { L, arm, R, Y, aim, focus, rtag, clearR, rdot, row, set, on, rows, table, ctl, button, chips, tapper, next, clearCtl, close, matchCut };
+  return { L, arm, R, Y, aim, focus, spot, count, rtag, clearR, rdot, row, set, on, rows, table, ctl, button, chips, tapper, next, clearCtl, close, matchCut };
 }
 
 // ------------------------------------------------------------------ S3 · degrees of freedom, your arm first
@@ -331,67 +397,120 @@ export async function compareDOF(g) {
   if (!T) return;
   const { L } = T;
   rig.set({ base: 0, shoulder: 35, elbow: -45, grip: 10 }, 0.6);
-  T.aim(rig.planeToWorld(8, -1), 31, 1.2);
+  T.aim(rig.planeToWorld(9, -1), 34, 1.2);
   L.frame(WHOLE, 0); L.mode('xray', 0.9);
-  ui.goal('Your arm and the model arm', ['Tap the lit joint: both arms move it']);
+  ui.goal('Your arm and the model arm', ['Tap the lit joint: watch yours, then the model arm']);
   const tot = { r: 0, y: 0 };
   const whirr = () => { audio.whirr(2); const iv = setInterval(() => audio.whirr(2), 120); return () => clearInterval(iv); };
+  // One arm at a time (Draft 20): your arm big first, then the model arm. Each way to move is one step: Meera
+  // names it ("Twist.") and it moves on that word, its label at the joint and the count stamped on the circle.
+  const sp = g.speech || ui.speech;
+  const cue = (text) => {
+    if (!sp || !sp.enabled || !VOICE[text]) return wait(350);
+    audio.duckMusic && audio.duckMusic(2.5);
+    sp.speak(text);
+    return sp.whenDone();
+  };
+  const step = async (text, n, move, tagIt) => { tagIt && tagIt(); T.count(n); await Promise.all([cue(text), move()]); };
+  const YOURS = {
+    shoulder: async () => {
+      L.glow('shoulder', 1); const t = L.tag('Shoulder', 'J_shoulder', 'ok');
+      await step('Lift.', 1, async () => { await L.pose({ shFlex: 45 }, 0.7); await L.pose({ shFlex: 0 }, 0.5); }, () => t.set('way 1 · lift'));
+      await step('Swing out.', 2, async () => { await L.pose({ shAway: 45 }, 0.7); await L.pose({ shAway: 0 }, 0.5); }, () => t.set('way 2 · swing out'));
+      await L.pose({ elbow: 90 }, 0.45);   // bend first, so the twist is seen the moment it is named
+      await step('Twist.', 3, async () => { await L.pose({ shRot: 55 }, 0.55); await L.pose({ shRot: -30 }, 0.6); await L.pose({ shRot: 0 }, 0.45); }, () => t.set('way 3 · twist'));
+      await L.pose({ elbow: 0 }, 0.45);
+      t.set('shoulder · 3 ways'); L.glow('shoulder', 0);
+    },
+    elbow: async () => {
+      L.glow('elbow', 1); const t = L.tag('Elbow', 'J_elbow', 'ok');
+      await step('Bend and straighten.', 1, async () => { await L.pose({ elbow: 120 }, 1.0); await L.pose({ elbow: 0 }, 0.9); }, () => t.set('way 1 · bend, straighten'));
+      t.set('elbow · 1 way'); L.glow('elbow', 0);
+    },
+    hand: async () => {
+      const mid = () => L.arm.world('J_elbow').lerp(L.arm.world('J_wrist'), 0.5);
+      L.glow('radioulnar', 1); const f = L.tag('Forearm', mid, 'ok');
+      await step('Your forearm twists.', 1, async () => { await L.pose({ pron: 80 }, 0.8); await L.pose({ pron: -70 }, 1.0); await L.pose({ pron: 0 }, 0.6); }, () => f.set('forearm · twists'));
+      L.glow('radioulnar', 0); f.remove();
+      L.glow('wrist', 1); const w = L.tag('Wrist', 'J_wrist', 'ok');
+      await step('Wrist: up and down.', 2, async () => { await L.pose({ wristFlex: 60 }, 0.6); await L.pose({ wristFlex: -50 }, 0.8); await L.pose({ wristFlex: 0 }, 0.5); }, () => w.set('wrist · up and down'));
+      await step('Side to side.', 3, async () => { await L.pose({ wristDev: 25 }, 0.5); await L.pose({ wristDev: -18 }, 0.6); await L.pose({ wristDev: 0 }, 0.4); }, () => w.set('wrist · side to side'));
+      w.set('forearm 1 + wrist 2'); L.glow('wrist', 0);
+    },
+  };
   const ROBOT = {
     shoulder: async () => {
-      rig.glow('base', true); const b = T.rtag('base · turns', () => rig.planeToWorld(0, -7), 'ok low');
-      await rig.set({ base: -35 }, 0.6); await rig.set({ base: 35 }, 0.9); await rig.set({ base: 0 }, 0.6); rig.glow('base', false);
-      rig.glow('shoulder', true); const s = T.rtag('shoulder · lifts', () => rig.shoulderWorld(), 'ok');
-      await rig.set({ shoulder: 10 }, 0.6); await rig.set({ shoulder: 60 }, 0.8); await rig.set({ shoulder: 35 }, 0.6); rig.glow('shoulder', false);
-      b.set('base · 1 way'); s.set('shoulder · 1 way');
+      rig.glow('base', true); const b = T.rtag('Base', () => rig.planeToWorld(0, -7), 'ok low');
+      await step('The base turns.', 1, async () => { await rig.set({ base: -35 }, 0.6); await rig.set({ base: 35 }, 0.9); await rig.set({ base: 0 }, 0.6); }, () => b.set('base · turns'));
+      rig.glow('base', false); b.set('base · 1 way');
+      rig.glow('shoulder', true); const s = T.rtag('Shoulder', () => rig.shoulderWorld(), 'ok');
+      await step('The shoulder lifts.', 2, async () => { await rig.set({ shoulder: 10 }, 0.6); await rig.set({ shoulder: 60 }, 0.8); await rig.set({ shoulder: 35 }, 0.6); }, () => s.set('shoulder · lifts'));
+      rig.glow('shoulder', false); s.set('shoulder · 1 way');
     },
-    elbow: async () => { rig.glow('elbow', true); const e = T.rtag('elbow · bends', () => rig.elbow.getWorldPosition(new THREE.Vector3()), 'ok'); await rig.set({ elbow: -90 }, 0.6); await rig.set({ elbow: -10 }, 0.8); await rig.set({ elbow: -45 }, 0.6); rig.glow('elbow', false); e.set('elbow · 1 way'); },
-    hand: async () => { rig.glow('gripper', true); const p = T.rtag('gripper · opens, closes', () => rig.tipWorld(), 'ok'); await rig.set({ grip: 80 }, 0.5); await rig.set({ grip: 0 }, 0.5); await rig.set({ grip: 10 }, 0.4); rig.glow('gripper', false); p.set('gripper · 1 way'); },
-  };
-  const YOURS = {
-    shoulder: async () => { L.glow('shoulder', 1); const t = L.tag('Shoulder', 'J_shoulder', 'ok'); await moveYours(L, 'shoulder', (s) => t.set(s)); t.set('shoulder · 3 ways'); L.glow('shoulder', 0); },
-    elbow: async () => { L.glow('elbow', 1); const t = L.tag('Elbow', 'J_elbow', 'ok'); await moveYours(L, 'elbow', (s) => t.set(s)); t.set('elbow · 1 way'); L.glow('elbow', 0); },
+    elbow: async () => {
+      rig.glow('elbow', true); const e = T.rtag('Elbow', () => rig.elbow.getWorldPosition(new THREE.Vector3()), 'ok');
+      await step('The elbow bends.', 1, async () => { await rig.set({ elbow: -90 }, 0.6); await rig.set({ elbow: -10 }, 0.8); await rig.set({ elbow: -45 }, 0.6); }, () => e.set('elbow · bends'));
+      rig.glow('elbow', false); e.set('elbow · 1 way');
+    },
     hand: async () => {
-      L.glow('radioulnar', 1); const mid = () => L.arm.world('J_elbow').lerp(L.arm.world('J_wrist'), 0.5);
-      const f = L.tag('Forearm', mid, 'ok'); await moveYours(L, 'forearm', (s) => f.set(s)); f.set('forearm · 1 way'); L.glow('radioulnar', 0);
-      L.glow('wrist', 1); const w = L.tag('Wrist', 'J_wrist', 'ok'); await moveYours(L, 'wrist', (s) => w.set(s)); w.set('wrist · 2 ways'); L.glow('wrist', 0);
+      rig.glow('gripper', true); const p = T.rtag('Gripper', () => rig.tipWorld(), 'ok');
+      await step('The gripper opens and closes.', 1, async () => { await rig.set({ grip: 80 }, 0.6); await rig.set({ grip: 0 }, 0.6); await rig.set({ grip: 10 }, 0.4); }, () => p.set('gripper · opens, closes'));
+      rig.glow('gripper', false); p.set('gripper · 1 way');
     },
   };
   const ROW = {
-    shoulder: ['SHOULDER', 'base turns + shoulder lifts: <b>2</b>', 'lifts, swings out, twists: <b>3</b>', 2, 3],
-    elbow: ['ELBOW', 'bends: <b>1</b>', 'bends: <b>1</b>', 1, 1],
-    hand: ['HAND', 'gripper opens and closes: <b>1</b>', 'forearm twists 1 + wrist 2: <b>3</b>', 1, 3],
+    shoulder: ['SHOULDER', 'base turns + shoulder lifts: <b>2</b>', 'lifts, swings out, twists: <b>3</b>', 2, 3, 'Your shoulder moves three ways. The model arm moves two: its base turns and its shoulder lifts.'],
+    elbow: ['ELBOW', 'bends: <b>1</b>', 'bends: <b>1</b>', 1, 1, 'Both elbows move one way: bend and straighten.'],
+    hand: ['HAND', 'gripper opens and closes: <b>1</b>', 'forearm twists 1 + wrist 2: <b>3</b>', 1, 3, 'Your forearm and wrist move three ways. The gripper moves just one.'],
   };
   const run = async (k) => {
     T.clearR(); L.clearTags();
-    const [label, r, y, nr, ny] = ROW[k];
+    const [label, r, y, nr, ny, line] = ROW[k];
     T.rows.joint.k.textContent = label;
     T.set('joint', 'r', '<span class="dim">watch…</span>'); T.set('joint', 'y', '<span class="dim">watch…</span>');
+    // you first, big; then the model arm, big; then both side by side and the row fills in
+    await T.spot('y');
+    await YOURS[k]();
+    T.set('joint', 'y', y);
+    await wait(500);
+    await T.spot('r');
     const stop = whirr();
-    await Promise.all([ROBOT[k](), YOURS[k]()]);
-    stop();
+    try { await ROBOT[k](); } finally { stop(); }
+    T.set('joint', 'r', r);
+    await wait(500);
+    await T.spot(null);
     tot.r += nr; tot.y += ny;
-    T.set('joint', 'r', r); T.set('joint', 'y', y);
     T.set('total', 'r', `<b>${tot.r}</b>`); T.set('total', 'y', `<b>${tot.y}</b>`);
+    await ui.say('Meera', line);
   };
   const all = T.chips([['shoulder', 'Shoulder'], ['elbow', 'Elbow'], ['hand', 'Hand']], run);
   await all;
   T.clearR(); L.clearTags();
-  // The count, big: every joint moving at once on both arms, four ways against seven.
-  await T.focus(async () => {
-    const stop = whirr();
-    const RJ = ['base', 'shoulder', 'elbow', 'gripper'], YJ = ['shoulder', 'elbow', 'radioulnar', 'wrist'];
-    RJ.forEach((j) => rig.glow(j, true)); YJ.forEach((j) => L.glow(j, 1));
-    await Promise.all([
-      rig.set({ base: -30, shoulder: 60, elbow: -90, grip: 70 }, 1.3),
-      L.pose({ shFlex: 40, shAway: 30, shRot: 20, elbow: 80, pron: 60, wristFlex: 40, wristDev: 15 }, 1.3, 'sine.inOut'),
-    ]);
-    await Promise.all([
-      rig.set({ base: 0, shoulder: 35, elbow: -45, grip: 10 }, 1.1),
-      L.pose({ shFlex: 0, shAway: 0, shRot: 0, elbow: 0, pron: 0, wristFlex: 0, wristDev: 0 }, 1.1, 'sine.inOut'),
-    ]);
-    stop();
-    RJ.forEach((j) => rig.glow(j, false)); YJ.forEach((j) => L.glow(j, 0));
-  }, { hold: 1300, who: ['MODEL ARM · <b>4</b> ways', 'YOU · <b>7</b> ways'] });
+  // The count: every way to move, one at a time, counted aloud. Yours 1 to 7, then the model arm's 1 to 4.
+  const NUM = ['One.', 'Two.', 'Three.', 'Four.', 'Five.', 'Six.', 'Seven.'];
+  const YWAYS = [
+    ['shoulder', { shFlex: 35 }, { shFlex: 0 }], ['shoulder', { shAway: 35 }, { shAway: 0 }], ['shoulder', { elbow: 90, shRot: 45 }, { elbow: 0, shRot: 0 }],
+    ['elbow', { elbow: 90 }, { elbow: 0 }], ['radioulnar', { pron: 70 }, { pron: 0 }], ['wrist', { wristFlex: 45 }, { wristFlex: 0 }], ['wrist', { wristDev: 22 }, { wristDev: 0 }],
+  ];
+  const RWAYS = [['base', { base: -30 }, { base: 0 }], ['shoulder', { shoulder: 60 }, { shoulder: 35 }], ['elbow', { elbow: -90 }, { elbow: -45 }], ['gripper', { grip: 70 }, { grip: 10 }]];
+  await T.spot('y');
+  await cue('Now count with me.');
+  for (let i = 0; i < YWAYS.length; i++) {
+    const [j, to, back] = YWAYS[i];
+    L.glow(j, 1);
+    await step(NUM[i], i + 1, async () => { await L.pose(to, 0.45, 'sine.inOut'); await L.pose(back, 0.4, 'sine.inOut'); });
+    L.glow(j, 0);
+  }
+  await wait(500);
+  await T.spot('r');
+  for (let i = 0; i < RWAYS.length; i++) {
+    const [j, to, back] = RWAYS[i];
+    rig.glow(j, true); audio.whirr(2);
+    await step(NUM[i], i + 1, async () => { await rig.set(to, 0.45); await rig.set(back, 0.4); });
+    rig.glow(j, false);
+  }
+  await wait(600);
+  await T.spot(null);
   T.rows.joint.k.textContent = 'JOINTS';
   T.set('joint', 'r', 'base, shoulder, elbow, gripper'); T.set('joint', 'y', 'shoulder 3, elbow 1, forearm 1, wrist 2');
   T.set('total', 'r', '<b>4 degrees of freedom</b>'); T.set('total', 'y', '<b>7 degrees of freedom</b>');
