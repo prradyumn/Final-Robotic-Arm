@@ -1,6 +1,1 @@
-import { gsap, Power0, Power1, Power2, Power3, Power4, Linear, Quad, Cubic, Quart, Quint, Strong, Elastic, Back, SteppedEase, Bounce, Sine, Expo, Circ, TweenLite, TimelineLite, TimelineMax } from "./gsap-core.js";
-import { CSSPlugin } from "./CSSPlugin.js";
-var gsapWithCSS = gsap.registerPlugin(CSSPlugin) || gsap,
-    // to protect from tree shaking
-TweenMaxWithCSS = gsapWithCSS.core.Tween;
-export { gsapWithCSS as gsap, gsapWithCSS as default, CSSPlugin, TweenMaxWithCSS as TweenMax, TweenLite, TimelineMax, TimelineLite, Power0, Power1, Power2, Power3, Power4, Linear, Quad, Cubic, Quart, Quint, Strong, Elastic, Back, SteppedEase, Bounce, Sine, Expo, Circ };
+import{gsap as i,Power0 as a,Power1 as o,Power2 as t,Power3 as n,Power4 as p,Linear as s,Quad as w,Cubic as S,Quart as u,Quint as g,Strong as P,Elastic as c,Back as l,SteppedEase as m,Bounce as T,Sine as x,Expo as C,Circ as d,TweenLite as f,TimelineLite as E,TimelineMax as L}from"./gsap-core.js";import{CSSPlugin as r}from"./CSSPlugin.js";var e=i.registerPlugin(r)||i,M=e.core.Tween;export{e as gsap,e as default,r as CSSPlugin,M as TweenMax,f as TweenLite,L as TimelineMax,E as TimelineLite,a as Power0,o as Power1,t as Power2,n as Power3,p as Power4,s as Linear,w as Quad,S as Cubic,u as Quart,g as Quint,P as Strong,c as Elastic,l as Back,m as SteppedEase,T as Bounce,x as Sine,C as Expo,d as Circ};

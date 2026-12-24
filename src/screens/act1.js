@@ -144,8 +144,9 @@ export async function s2(g) {
   const reason = h('input', { class: 'num', style: 'width:100%;text-align:left;font:700 18px Poppins;padding:0 14px', placeholder: 'Why? (optional, one line)', maxlength: 120, 'aria-label': 'Reason' });
   const lock = h('button', { class: 'btn', disabled: true }, 'Lock it');
   const cards = labels.map((l) => {
-    const b = h('button', { class: 'choice', style: 'display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 10px;font:600 18px Chakra;text-align:center' });
-    b.innerHTML = `<svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#23284A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[l]}"/></svg>${l}`;
+    // SKAI icon card (skai.css .choice.icon): an amber line icon on the navy card, the label in white.
+    const b = h('button', { class: 'choice icon' });
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[l]}"/></svg><span>${l}</span>`;
     b.onclick = () => { pick = l; cards.forEach((c) => c.classList.toggle('sel', c === b)); lock.disabled = false; audio.click(); setTimeout(() => ui.coach(lock, { key: 'lock', text: 'Happy with it? Press Lock it to save your guess.' }), 250); };
     return b;
   });
@@ -155,9 +156,10 @@ export async function s2(g) {
     h('h2', {}, 'Navnagar needs Vajrabahu back.'), h('p', {}, 'What should his new arm have most?'),
     h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0' }, cards),
     h('div', { style: 'display:flex;gap:12px;align-items:center' }, reason, lock)));
-  ui.speech.say('Navnagar needs Vajrabahu back. What should his new arm have most?');
+  // the question is read aloud by the reader once it is on screen (reader.js)
   const gl2 = ui.goal('Make your first guess', ['Tap the card you think matters most', 'Press Lock it']);
-  setTimeout(() => ui.coach(cards[0], { key: 'card', text: 'Tap the card you think matters most. You can change it before locking.' }), 600);
+  // No coach on a card: it put a hand on one answer of a guess with no wrong answer and dimmed the other three.
+  // The nudge rings all four together if nobody taps (a question never gets a hand).
   cards.forEach((b) => b.addEventListener('click', () => gl2.tick(0)));
   await done;
   audio.good();
@@ -229,13 +231,14 @@ export async function s3(g) {
       busy.on = false;
     }, `${k} joint`);
   }
-  // Worked example: Meera taps the base.
+  // Worked example: Meera shows what the base does, but nothing is counted for you. All four rings keep pulsing
+  // until you tap them yourself (Prady, 24 Dec: the base looked already done).
   await wait(400);
-  busy.on = true; await animateJoint('base'); tapped.add('base'); spots.base.done(); busy.on = false;
+  busy.on = true; await animateJoint('base'); busy.on = false;
   await ui.say('Meera', 'The base turns left and right. One movement. One degree of freedom.', { focus: J.base.w });
-  ui.say('Meera', 'Tap the shoulder, elbow and gripper. Then type the total.', { wait: false, focus: [J.shoulder.w, J.elbow.w, J.gripper.w] });
-  gl3 = ui.goal('Count the joints', ['Tap the 3 pulsing rings on the arm', 'Type how many ways the model arm can move', 'Press Check']);
-  ui.coach(spots.shoulder.el, { key: 'ring', r: 40, text: 'Tap a glowing ring. Watch that joint move on its own.' });
+  ui.say('Meera', 'Your turn. Tap all four rings, base to gripper. Then type the total.', { wait: false, focus: [J.base.w, J.shoulder.w, J.elbow.w, J.gripper.w] });
+  gl3 = ui.goal('Count the joints', ['Tap the 4 pulsing rings on the arm', 'Type how many ways the model arm can move', 'Press Check']);
+  ui.coach(spots.base.el, { key: 'ring', r: 40, text: 'Tap a glowing ring. Watch that joint move on its own.' });
 
   const num = h('input', { class: 'num', inputmode: 'numeric', 'aria-label': 'Total degrees of freedom', placeholder: '?' });
   const minus = h('button', { class: 'chip', 'aria-label': 'minus one', onclick: () => { num.value = Math.max(0, (+num.value || 0) - 1); } }, '−');

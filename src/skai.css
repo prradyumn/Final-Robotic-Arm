@@ -85,17 +85,6 @@ body { font-family: 'Poppins', system-ui, sans-serif; }
 #hud .sk-bulb .r { left: 26.3%; top: 14.7%; width: 58.8%; height: 56.3%; }
 #hud .sk-bulb .b { left: 39.8%; top: 30.6%; width: 30.5%; height: 52.5%; }
 
-/* Lohdaitya threat chip: the clock's cream plate, centred; the full gauge opens on a stomp */
-#hud .dist { top: 14px; height: 47.7px; padding: 0 16px; gap: 10px; background: var(--sk-cream); border: 0; border-radius: 11px;
-  box-shadow: 0 2px 0 var(--sk-tan), 0 6px 14px rgba(7, 24, 72, .25); }
-.dist svg { stroke: #D9480F; width: 22px; height: 22px; }
-.dist .lbl { font: 700 13px 'Chakra'; letter-spacing: .14em; color: var(--sk-brown); }
-.dist .bar { width: 200px; height: 10px; background: #EAD3AA; border-radius: 5px; }
-.dist .bar i { background: repeating-linear-gradient(-45deg, var(--sk-orange) 0 8px, #E0571F 8px 16px); border-radius: 5px; }
-.dist .km { font: 600 22px/1 'Fredoka'; color: var(--sk-royal); min-width: 0; }
-.dist.near { box-shadow: 0 0 0 2.6px #E0571F, 0 0 18px rgba(224, 87, 31, .55); border-color: transparent; }
-.dist.near .km { color: #C2410C; }
-.dist .bar.hit { box-shadow: 0 0 0 3px rgba(224, 87, 31, .6), 0 0 14px rgba(224, 87, 31, .7); }
 
 /* ------------------------------------------------------------ buttons ------------------------------------------------------------------ */
 .btn { height: 58px; padding: 0 32px; border: 2.6px solid #FAFBFC; border-radius: 15px; background: var(--sk-plate); color: #fff;
@@ -219,6 +208,11 @@ body { font-family: 'Poppins', system-ui, sans-serif; }
 .choices > .choice:not(.pic)::after { content: ''; position: absolute; right: 18px; top: 50%; width: 23.5px; height: 23.5px; margin-top: -11.75px; background: url('assets/skai/radio.svg') center / contain no-repeat; }
 .choices > .choice.sel:not(.pic)::after { background: radial-gradient(circle, var(--sk-orange) 0 5.5px, transparent 6px), url('assets/skai/radio.svg') center / contain no-repeat; }
 .choice.pic svg { background: var(--sk-cream); border-radius: 10px; }
+/* Icon cards (S2): the icon in the SKAI amber on a soft amber disc, the label in white; picked = amber disc, navy icon */
+.card .choice.icon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; min-height: 156px; padding: 20px 10px 18px; font: 600 19px/1.2 'Chakra'; color: #fff; text-align: center; }
+.card .choice.icon svg { flex: none; box-sizing: content-box; width: 40px; height: 40px; padding: 14px; border-radius: 50%; color: var(--sk-edge); background: rgba(253, 174, 53, .14); box-shadow: inset 0 0 0 1.5px rgba(253, 174, 53, .45); transition: background .15s, color .15s; }
+.card .choice.icon:hover svg { background: rgba(253, 174, 53, .22); }
+.card .choice.icon.sel svg { color: var(--sk-navy-dk); background: var(--sk-amber); box-shadow: none; }
 .choice.pic.sel { background: linear-gradient(168deg, #1A3C8D 5%, #071848 97%); }
 .idea-res { color: #9DE7B4; } .idea-res.bad { color: #FFB4A2; }
 .pickchip { border: 2px solid var(--sk-navy-dk); border-radius: 10px; font-family: 'Poppins'; }
@@ -299,6 +293,24 @@ body { font-family: 'Poppins', system-ui, sans-serif; }
 .sk-modal .mv.now { background: var(--sk-amber); border-color: #fff; box-shadow: 0 3px 0 #A86A00; }
 .sk-modal .mv.now b, .sk-modal .mv.now span { color: var(--sk-navy-dk); }
 .sk-modal .mv.now small { color: #4A3300; }
+/* the mission in three steps: one cell, so the panel keeps the tallest step's size */
+.sk-modal .mpages { display: grid; }
+.sk-modal .mpage { grid-area: 1 / 1; align-self: center; visibility: hidden; opacity: 0; }
+.sk-modal .mpage.on { visibility: visible; opacity: 1; }
+.sk-modal .mpage .mk-k { color: var(--sk-edge); }
+.sk-modal .mpage .mk-sub { color: var(--sk-light); }
+.sk-modal .mpage h2 { margin: 6px 0 12px; font: 700 34px/1.15 'Chakra'; }
+.sk-modal .mpage h2.big { margin: 10px 0 18px; font-size: 44px; }
+.sk-modal .mpage h2.big + .mlead { font-size: 24px; }
+.sk-modal .mlead { margin: 0; max-width: 620px; font: 500 21px/1.5 'Poppins'; color: #DCE6FA; }
+.sk-modal .mneeds { display: flex; gap: 16px; margin-top: 8px; }
+.sk-modal .mneed { flex: 1; display: flex; align-items: center; gap: 12px; padding: 26px 20px; border-radius: 14px; background: rgba(255, 255, 255, .07); border: 1.5px solid rgba(100, 164, 212, .55); font: 600 22px/1.3 'Poppins'; color: #fff; }
+.sk-modal .mneed em { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--sk-amber); color: var(--sk-navy-dk); font: 700 21px 'Fredoka'; font-style: normal; }
+.sk-modal .mk-sub { margin-top: 22px; }
+.sk-modal .mdots { display: flex; gap: 9px; align-items: center; margin-right: auto; }
+.sk-modal .mdots i { width: 11px; height: 11px; border-radius: 50%; background: rgba(255, 255, 255, .28); transition: background .2s, width .2s; cursor: pointer; }
+.sk-modal .mdots i.on { width: 28px; border-radius: 6px; background: var(--sk-amber); cursor: default; }
+.sk-modal .sk-actions .btn[hidden] { display: none; }
 
 /* ---------------------------------------------------------------- cover ---------------------------------------------------------------- */
 /* One painted hero on deep navy (right), the title block on the empty left: nothing else competes. */

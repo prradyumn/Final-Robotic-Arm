@@ -276,7 +276,7 @@ function choose(ui, q, titles, tried) {
   ui.cardLayer.append(el);
   gsap.fromTo(el, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'power3.out' });
   gsap.fromTo(btns, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, stagger: 0.08, delay: 0.15 });
-  ui.speech.say(q.q);
+  // the question is read aloud by the reader once it is on screen (reader.js)
   return pick.then((k) => new Promise((r) => gsap.to(el, { opacity: 0, y: 20, duration: 0.25, onComplete: () => { el.remove(); r(k); } })));
 }
 
@@ -542,11 +542,15 @@ export async function s11(g) {
   const s = ik(8, 12, 10, 1.5);
   await rig.set({ shoulder: s.shoulder, elbow: s.elbow, grip: 0 }, 1.0);
   stage.shot({ pos: [-20, 30, 48], look: [8, 8, 0], fov: 32 }, 3);
-  audio.whirr(3); await rig.set({ grip: 45 }, 0.6);
-  const follow = () => { const t = rig.tipWorld(); core.position.set(t.x, t.y, t.z); };
+  // the jaws close on the core's sides and stop there; it rides between the pads
+  core.scale.setScalar(rig.jawGap(45).gap / 2.6);   // a core the jaws meet exactly at the 45° grip
+  core.position.copy(rig.gripWorld(0));   // centred between the open pads before they close
+  rig.hold(rig.jawGap(45).gap); audio.whirr(3); await rig.set({ grip: 45 }, 0.6);
+  const follow = () => core.position.copy(rig.gripWorld());
   gsap.ticker.add(follow);
   await rig.set({ shoulder: s.shoulder + 35, elbow: s.elbow + 30 }, 1.2);
   gsap.ticker.remove(follow);
+  rig.release();
   await gsap.to(core.position, { y: -30, duration: 1.0, ease: 'power2.in', onUpdate: () => stage.invalidate() });
   audio.splash();
   // Suit-up close-ups (Draft 13): the arm docks on his shoulder, then the fist closes. Then the ghat.
@@ -634,7 +638,6 @@ export async function s12(g) {
   const guess = ev.data.firstGuess || 'More strength';
   ev.event('first_guess_revealed', { guess });
   const env = ui.customCard(h('div', { style: 'width:560px;text-align:center' }, h('div', { style: 'font:600 13px Chakra;letter-spacing:.1em' }, 'YOUR ENVELOPE FROM S2'), h('h2', { style: 'margin-top:8px' }, `You said the arm needed: ${guess}.`)));
-  ui.speech.say(`You said the arm needed: ${guess}.`);
   await wait(2600);
   if (guess === 'More strength') await ui.say('Vajrabahu', 'I thought so too.');
   await env.close();

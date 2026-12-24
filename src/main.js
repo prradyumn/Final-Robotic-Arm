@@ -5,6 +5,7 @@ import { UI, h } from './core/ui.js';
 import { Audio, Speech } from './core/audio.js';
 import { Evidence } from './core/log.js';
 import { Game } from './core/game.js';
+import { startReader } from './core/reader.js';
 import { SCREENS, DAWN } from './config.js';
 import { s1, s2, s3, s4, s5, s6 } from './screens/act1.js';
 import { s7, s8, s9 } from './screens/act3.js';
@@ -86,6 +87,10 @@ const g = new Game({ stage, rig, ui, audio, speech, ev, A });
   audio.good = (...a) => { good(...a); ui.burst(); };
   audio.buzz = (...a) => { buzz(...a); stage.shake(0.25, 0.3); }; }
 window.__game = g; window.__gsap = gsap;
+// On-screen text with a recording is read aloud (reader.js), after any line in a bubble and never during a cut-scene.
+speech.busy = () => !ui.say_.classList.contains('hidden') || app.classList.contains('suiting') || app.classList.contains('quiet') || !ui.story.classList.contains('hidden') || !!app.querySelector('.cine');
+speech.onRead = (secs) => audio.duckMusic(secs + 0.3);
+startReader(app, speech);
 
 addEventListener('unhandledrejection', (e) => console.error('UNHANDLED', e.reason && (e.reason.stack || e.reason)));
 const RUN = { s1, s2, s3, s4, s5, s6, s7, s8, s9, s10, s11, s12, s13 };
@@ -103,7 +108,7 @@ const gradeEl = document.getElementById('grade');
 function grade(phase) {
   const g2 = GRADE[phase]; if (!g2 || gradeEl.dataset.phase === phase) return;
   gradeEl.dataset.phase = phase;
-  gsap.to(gradeEl, { opacity: 0, duration: 0.6, onComplete: () => { gradeEl.style.background = g2; gsap.to(gradeEl, { opacity: 1, duration: 1.2 }); } });
+  gsap.to(gradeEl, { autoAlpha: 0, duration: 0.6, onComplete: () => { gradeEl.style.background = g2; gsap.to(gradeEl, { autoAlpha: 1, duration: 1.2 }); } });
 }
 async function play(fromId) {
   const start = SCREENS.findIndex((s) => s.id === (fromId === 's9d' ? 's9' : fromId));
@@ -157,7 +162,7 @@ function title() {
     h('div', { class: 'cv-copy' },
       h('h1', {}, 'Vajrabahu’s', h('br'), h('span', {}, 'Arm')),
       h('div', { class: 'cv-form' }, name, h('div', { class: 'cv-go' }, start))),
-    h('div', { class: 'cv-ver' }, 'DRAFT 17 · NUDGES & FAST LOAD · 22 DEC'));
+    h('div', { class: 'cv-ver' }, 'DRAFT 18 · SMOOTH FRAMES & GRIPPER · 24 DEC'));
   app.querySelector('#overlay').append(scr);
   bootDone();
   // While the student types a name: the opening's street and Lohdaitya download and build (the slowest part

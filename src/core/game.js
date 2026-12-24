@@ -38,6 +38,32 @@ function woodTexture() {
 }
 
 const rgb = (c) => ({ r: c.r, g: c.g, b: c.b });
+
+// A blurred painted plate, baked once into a picture. A live CSS blur on a full-screen layer that drifts with the
+// camera re-ran the blur on every move: smooth on a Mac, stutter and flicker on many GPUs and in Safari. Same look:
+// the same Gaussian and brightness, in the image's own pixels (blur ÷ cover scale), so 'cover' shows it as before.
+// Resolves to null where canvas filters are missing (older Safari): the CSS filter then stays.
+const plates = new Map();
+function bakePlate(url, blur, dim, w, h) {
+  const key = `${url}|${blur}|${dim}`;
+  if (!plates.has(key)) plates.set(key, new Promise((done) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const x = c.getContext('2d'), s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+        const f = `blur(${(blur / s).toFixed(2)}px) brightness(${1 - dim})`;
+        x.filter = f;
+        if (x.filter === 'none' || !x.filter) return done(null);
+        x.drawImage(img, 0, 0);
+        c.toBlob((b) => done(b ? URL.createObjectURL(b) : null), 'image/webp', 0.95);
+      } catch { done(null); }
+    };
+    img.onerror = () => done(null);
+    img.src = url;
+  }));
+  return plates.get(key);
+}
 // Single-painting characters that talk through the sprite puppet (see world.sprite): face points in the
 // picture's uv (v up), measured on the 258 x 720 painting.
 const PUPPETS = {
@@ -151,8 +177,9 @@ export class Game {
     let last = 0;
     const loop = (t) => {
       requestAnimationFrame(loop);
-      if (!this.raining || this.stage.reduced) return;
-      if (low && t - last < 33) return; last = t;
+      // Not while the 3D street is up: its sky makes the WebGL canvas opaque and this canvas sits under it.
+      if (!this.raining || this.stage.reduced || (this.world && this.world.covered)) return;
+      if (low && t - last < 29) return; last = t;   // 30 fps with slack (see Stage.tick)
       const s = cv.width / 1280;
       g.clearRect(0, 0, cv.width, cv.height);
       g.strokeStyle = 'rgba(185,205,255,0.32)'; g.lineWidth = Math.max(1, s * 1.2);
@@ -262,8 +289,17 @@ export class Game {
     if (url && this.inWorld) this.leaveWorld();
     // Outdoor monsoon scenes get rain; indoor ones stay dry.
     this.rain(!!url && (this.dayK || 0) < 0.75 && [this.A.s4_mandi, this.A.s7_rickshaw, this.A.s9_clinic, this.A.s10_gate, this.A.gate_clean, this.A.s11_ghat, this.A.ghat_clean].includes(url));
-    this.plate.style.backgroundImage = url ? `url(${url})` : 'none';
-    this.plate.style.filter = `blur(${blur}px) brightness(${1 - dim})`;
+    const p = this.plate, tok = (this._plateTok = (this._plateTok || 0) + 1);
+    p.style.backgroundImage = url ? `url(${url})` : 'none';
+    // Sharp plates keep only a brightness filter (a cheap colour matrix, and it also dims what S10 puts inside).
+    if (!url || !blur) { p.style.filter = url && dim ? `brightness(${1 - dim})` : 'none'; return; }
+    // Blurred: the live CSS filter for the moment it takes to bake (~0.1 s), then the baked picture. A plate holding
+    // its own elements (S10's lightning, the painted fallback figure) keeps the live filter, which blurs them too.
+    p.style.filter = `blur(${blur}px) brightness(${1 - dim})`;
+    bakePlate(url, blur, dim, p.offsetWidth || 1280, p.offsetHeight || 720).then((baked) => {
+      if (!baked || this._plateTok !== tok || p.children.length) return;
+      p.style.backgroundImage = `url(${baked})`; p.style.filter = 'none';
+    });
   }
   // The workshop is Meera's handcart in the night mandi: the arm lives on the bench on her cart.
   // Falls back to the painted lab only if the 3D district cannot load.
@@ -282,7 +318,7 @@ export class Game {
   dawn(k, dur = 3) {
     this.dayK = k;
     this.world.timeOfDay(k, dur);
-    gsap.to('#dawn', { opacity: 0.55 * k, duration: Math.max(0.01, dur), ease: 'sine.inOut' });
+    gsap.to('#dawn', { autoAlpha: 0.55 * k, duration: Math.max(0.01, dur), ease: 'sine.inOut' });   // hidden at 0: a soft-light layer costs a full-screen blend even when clear
     if (this.inWorld) this.dayLights(dur);
     if (this.world) this.world.dry = this.dry;
     if (this.dry) { this.audio.rain(false); if (this.raining) this.rain(false); }
@@ -374,7 +410,28 @@ export class Game {
     this.world.show(name, opts);
     this.world.setThreat(this.km);
     this.dayLights(0);
+    await this.warm();
     return true;
+  }
+  // Compile the visible scene's shaders and upload its textures before its first frame, in parallel where the
+  // browser can (KHR_parallel_shader_compile): drawing the street for the first time compiled ~40 programs in one
+  // blocking frame (0.5-3 s on Windows, where ANGLE turns every shader into HLSL) and the page froze. Compiled in the
+  // real state (fog, night environment, the bloom target on the high tier), so the first draw reuses every program.
+  async warm() {
+    const s = this.stage, r = s.renderer;
+    s.paused = true;
+    try {
+      const prev = r.getRenderTarget();
+      r.setRenderTarget(s.composer ? s.composer.readBuffer : null);
+      const ready = r.compileAsync(s.scene, s.camera);   // the compile itself runs now; the wait below is for the GPU
+      r.setRenderTarget(prev);
+      const seen = new Set();
+      s.scene.traverseVisible((o) => {
+        for (const m of [].concat(o.material || [])) for (const v of Object.values(m)) if (v && v.isTexture && !seen.has(v)) { seen.add(v); r.initTexture(v); }
+      });
+      await Promise.race([ready, new Promise((res) => setTimeout(res, 4000))]);
+    } catch (e) { console.warn('warm', e); }
+    finally { s.paused = false; s.invalidate(); }
   }
   leaveWorld() {
     if (!this.inWorld) return;
@@ -448,7 +505,7 @@ export class Game {
   // Puppets: the jaw follows the speaker's voice, a blink every few seconds, the head drifts a little.
   puppets(t) {
     const talkNow = this.speaker && performance.now() < (this.speakUntil || 0);
-    let lvl = this.ui.speech.level(t);
+    let lvl = this.ui.speech.reading ? 0 : this.ui.speech.level(t);   // a card read aloud moves no character's jaw
     if (talkNow && !lvl && !this.audio.on) lvl = Math.max(0, 0.3 + 0.45 * Math.sin(t * 15) * Math.sin(t * 4.1));   // sound off: still talks while the line shows
     const face = this.ui.say_ && this.ui.say_.querySelector('.face');
     if (face) { const tf = talkNow || lvl ? `translateY(${(-2 * lvl).toFixed(2)}px) scale(${(1 + 0.03 * lvl).toFixed(3)})` : ''; if (tf !== this._faceTf) { face.style.transform = tf; this._faceTf = tf; } }
@@ -468,6 +525,7 @@ export class Game {
   // Task views: vignette in, rain out (it reads as noise over a precise task).
   focus(on = true) { this.vign.classList.toggle('on', on); if (this.world && this.world.rain) { this.world.rain.visible = !on && !!this.inWorld && !this.world.rainStopped; this.stage.invalidate(); } }
   clearSet() {
+    if (this.rig.release) this.rig.release();   // no screen inherits a held grip
     this.focus(false);
     stopBreathing(this);
     this.set.clear();

@@ -124,7 +124,9 @@ export class World {
     const lm = async (part) => {
       const url = this.A[`${name}_${part}_lm`]; if (!url) return null;
       const t = await tl.loadAsync(url); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = this.low ? 1 : 4; return t;
+      // 4x anisotropic on every tier: at 1 the road and walls, seen at a slant, read tiny mips where the atlas
+      // islands (3 px apart) smear into each other. Hardware aniso is cheap on every GPU of the last decade.
+      t.anisotropy = 4; return t;
     };
     const [gltf, near, far, lights] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(glbUrl), lm('near'), lm('far'), lightsP]);
     const root = new THREE.Group(); root.name = name;
@@ -528,6 +530,10 @@ export class World {
   blur() { gsap.killTweensOf(this.uBlur); this.uBlur.value = 0; }
 
   tick(time) {
+    // While the street shows, its sky (alpha 1) makes the WebGL canvas fully opaque, so the plate, vignette, screen
+    // rain and film grain under it can't be seen; #app.inworld takes them out of compositing (style.css).
+    const covered = this.group.visible && this.sky.visible;
+    if (covered !== this.covered) { this.covered = covered; document.getElementById('app').classList.toggle('inworld', covered); }
     if (!this.group.visible) return;
     this.t = time;
     if (this.shaftMat) this.shaftMat.uniforms.t.value = time;
@@ -539,8 +545,9 @@ export class World {
     for (const p of [this.haloSmall, this.haloBig]) if (p) { p.material.uniforms.vh.value = vh; p.material.uniforms.t.value = time; }
     // The street is alive (halos twinkle, puddle rings, shafts, Lohdaitya's pose): redraw at a steady rate while it
     // shows: every frame while it rains on the high tier, else 30 fps (20 on low). Off-screen it costs nothing.
+    // (4 ms of slack, as in Stage.tick: without it 20 fps on 60 Hz came out as an uneven 50/67 ms mix.)
     const every = this.rain.visible && !this.low ? 0 : this.low ? 1 / 20 : 1 / 30;
-    if (time - (this._inv || 0) >= every) { this._inv = time; this.stage.invalidate(); }
+    if (time - (this._inv || 0) >= every - 0.004) { this._inv = time; this.stage.invalidate(); }
   }
 
   // ---------------------------------------------------------------- sprite characters

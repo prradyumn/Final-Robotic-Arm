@@ -1,7 +1,11 @@
 // Copies three.js (core + only the addons the game imports) and GSAP from node_modules into vendor/.
 // vendor/ is committed, so the game runs with no install; run this only to update a library:
 //   npm install three@latest gsap@latest && npm run vendor
+// Every vendored .js is then minified in place with esbuild (same code: names shortened, comments and
+// whitespace gone, licence comments kept), which roughly halves what a player downloads and parses.
+// `npm run vendor -- --readable` keeps the plain copies for debugging inside three.js or GSAP.
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -49,6 +53,20 @@ for (const spec of addonRoots) addAddon(path.join(NM, 'three', spec.slice('three
 const VG = path.join(OUT, 'vendor', 'gsap');
 for (const f of ['index.js', 'gsap-core.js', 'CSSPlugin.js']) copy(path.join(NM, 'gsap', f), path.join(VG, f));
 for (const f of ['LICENSE.md', 'README.md']) if (fs.existsSync(path.join(NM, 'gsap', f))) { copy(path.join(NM, 'gsap', f), path.join(VG, f)); break; }
+
+// ---------- minify every vendored file in place ----------
+const VD = path.join(OUT, 'vendor');
+const vendored = [];
+(function walk(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) walk(p); else if (e.name.endsWith('.js')) vendored.push(p);
+  }
+})(VD);
+if (!process.argv.includes('--readable')) {
+  execFileSync('npx', ['--yes', 'esbuild@0.27.0', ...vendored, '--minify', '--legal-comments=inline', '--charset=utf8',
+    `--outbase=${VD}`, `--outdir=${VD}`, '--allow-overwrite', '--log-level=warning'], { stdio: 'inherit' });
+}
 
 const ver = (pkg) => JSON.parse(fs.readFileSync(path.join(NM, pkg, 'package.json'), 'utf8')).version;
 console.log(`vendor/ ready: three ${ver('three')} (+${seen.size} addon files), gsap ${ver('gsap')}`);

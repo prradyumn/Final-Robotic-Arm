@@ -139,8 +139,13 @@ export class Stage {
   set live(v) {}
 
   tick() {
+    if (this.paused) return;   // Game.warm: shaders still compiling for the next scene
     const now = performance.now();
-    if (this.minFrame && now - this.last < this.minFrame) return;
+    // 4 ms of slack under the cap. Frames arrive on vsync, but this runs up to ~1 ms early or late, so a strict
+    // "at least minFrame" test randomly skipped one more vsync: 30 fps on a 60 Hz screen came out as an uneven
+    // mix of 33 and 50 ms frames (the background lurched on every camera move on the low tier, ~every non-Mac
+    // device). With the slack every refresh rate gets an even cadence (60 Hz: 30 / 60 fps, 120 Hz: 30 / 60).
+    if (this.minFrame && now - this.last < this.minFrame - 4) return;
     // DOM-only tweens (data 'dom') and the arm lens (data 'lens', it renders itself) never redraw the 3D scene.
     const animating = !this.dirty && !this.live && gsap.globalTimeline.getChildren(true, true, false).some((t) => t.data !== 'lens' && t.data !== 'dom' && t.isActive());
     if (!(this.dirty || animating || this.live)) { this.last = 0; return; }

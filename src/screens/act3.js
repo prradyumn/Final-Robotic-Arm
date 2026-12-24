@@ -262,7 +262,7 @@ export async function s8(g) {
   dial.append(anaya, body, needle);
   // Grip test: two steel jaws and a cloth doll. Too loose it slips, too tight it squeezes (red), 45° holds.
   const grip = (() => {
-    const W = 470, H = 160, cx = 235, cy = 82, R = 50;
+    const W = 470, H = 160, cx = 235, cy = 82;
     const el = svg('svg', { width: '100%', height: H, viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Grip test with a cloth doll', style: 'overflow:hidden;border-radius:12px' });
     el.append(svg('rect', { x: 0, y: 0, width: W, height: H, rx: 12, fill: '#1B1F3B' }), svg('line', { x1: 20, y1: 146, x2: W - 20, y2: 146, stroke: '#3A3F6B', 'stroke-width': 3 }));
     const warn = svg('rect', { x: 0, y: 0, width: W, height: H, rx: 12, fill: 'none', stroke: '#F0644A', 'stroke-width': 8, opacity: 0 }); 
@@ -286,9 +286,13 @@ export async function s8(g) {
       gsap.killTweensOf(st); Object.assign(st, { off: 150, sx: 1, my: fresh ? -150 : 0, rot: 0 }); warn.setAttribute('opacity', 0); draw();
       return fresh ? gsap.to(st, { my: 0, duration: 0.6, ease: 'bounce.out', onUpdate: draw }) : null;
     };
-    const offFor = (a) => (a <= 45 ? 150 - (150 - R) * (a / 45) : Math.max(14, R - (a - 45) * 0.8));
+    // Contact is real (Prady, 24 Dec: the jaws sank into the doll): a jaw's pad stops at the doll's side (half-width
+    // D). Below 45° the jaws stop just short of it and it slips; at 45° they meet it; tighter, the doll is squeezed
+    // to exactly the gap between the pads, never overlapped.
+    const D = 34;
+    const offFor = (a) => (a < 45 ? 150 - (150 - (D + 7)) * (a / 45) : a === 45 ? D : Math.max(D * 0.55, D - (a - 45) * 0.9));
     const close = async (a) => {
-      await gsap.to(st, { off: offFor(a), sx: Math.min(1, Math.max(0.5, offFor(a) / R)), duration: 0.45, ease: 'power2.in', onUpdate: draw });
+      await gsap.to(st, { off: offFor(a), sx: Math.min(1, offFor(a) / D), duration: 0.45, ease: 'power2.in', onUpdate: draw });
       if (a < 45) { await gsap.to(st, { my: 150, rot: 40, duration: 0.55, ease: 'power2.in', onUpdate: draw }); audio.thud(); return 'slip'; }
       if (a > 45) { audio.buzz(); await gsap.fromTo(warn, { attr: { opacity: 1 } }, { attr: { opacity: 0.2 }, duration: 0.25, yoyo: true, repeat: 3 }); return 'squeeze'; }
       await gsap.to(st, { my: -18, duration: 0.5, ease: 'back.out(2)', onUpdate: draw });   // firm: lift it
@@ -310,7 +314,7 @@ export async function s8(g) {
   const angleLbl = h('div', { class: 'mono', style: 'font-size:26px;text-align:center' }, '0°');
   // The signal idea in degrees only (review #17): each signal names an angle; the motor turns there and holds.
   const mini = (deg) => { const d = document.createElement('div'); const a = (180 - deg) * Math.PI / 180, x = 40 + 30 * Math.cos(a), y = 40 - 30 * Math.sin(a);
-    d.innerHTML = `<svg viewBox="0 0 80 46" width="80" height="46" aria-hidden="true"><path d="M8 40 A32 32 0 0 1 72 40" fill="none" stroke="#5a6190" stroke-width="3"/><line x1="40" y1="40" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#FFC83D" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="40" r="4" fill="#FFF8EC"/></svg>`; return d.firstChild; };
+    d.innerHTML = `<svg viewBox="0 0 80 46" width="80" height="46" aria-hidden="true"><path d="M8 40 A32 32 0 0 1 72 40" fill="none" stroke="#9AAEDD" stroke-width="3"/><line x1="40" y1="40" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#FFC83D" stroke-width="5" stroke-linecap="round"/><circle cx="40" cy="40" r="4" fill="#FFF8EC"/></svg>`; return d.firstChild; };
   const sigRow = (deg) => h('div', { style: 'display:flex;align-items:center;gap:10px' }, h('span', { class: 'tag', style: 'font:800 15px Poppins' }, `“turn to ${deg}°”`), h('b', {}, '→'), mini(deg));
   const sigPic = h('div', { style: 'background:#1B1F3B;border-radius:14px;padding:12px 14px;color:#FFF8EC' },
     h('b', { style: 'font:600 15px Chakra;letter-spacing:.08em;color:#FFC83D' }, 'THE CONTROLLER’S SIGNAL'),
@@ -734,7 +738,8 @@ export async function s9(g) {
     const p = rig.planeToWorld(PICK.x, PICK.y), d = rig.planeToWorld(DROP.x, DROP.y);
     const shelf = block(3, p.y - 1, 3, 0x6b4a32); shelf.position.set(p.x, (p.y - 1) / 2, 0);
     const counter = block(5, d.y - 1.35, 4, 0x9a6b3e); counter.position.set(d.x + 0.6, (d.y - 1.35) / 2, 0);
-    inhM = inhaler(); inhM.scale.setScalar(1.3); inhM.position.set(p.x, p.y + 0.05, 0);
+    // sized so the jaws meet its sides exactly at 45°, the safe grip; its base rests on the shelf top (p.y - 1)
+    const sc = rig.jawGap(45).gap / 1.1; inhM = inhaler(); inhM.scale.setScalar(sc); inhM.position.set(p.x, p.y - 1 + 0.8 * sc, 0);
     g.set.add(shelf, counter, inhM);
     if (A.anaya_34) anayaRun = g.addCard(A.anaya_34, { h: 7.5, aspect: 259 / 720, x: d.x + 2.3, y: d.y - 1.35, z: -1 });
     stage.cut({ pos: [-24, 22, 58], look: [7, 6, 0], fov: 30 });
@@ -815,11 +820,18 @@ export async function s9(g) {
   const pinOf = CONFIG.s9.servoPins, axPin = (a) => CONFIG.s9.axisPins[a.replace('-', '')];
   let attached = false, t0 = performance.now(), runs = 1, done = false, lastTick = 0, gentle = false, clockOn = false, farWarn = 0;
   const p0 = rig.planeToWorld(PICK.x, PICK.y);
-  const home = () => inhM.position.set(p0.x, p0.y + 0.05, 0);
+  const home = () => { inhM.position.set(p0.x, p0.y - 1 + 0.8 * inhM.scale.y, 0); inhM.quaternion.identity(); };
+  // Carried, the inhaler lies between the jaw pads, along the jaws; the jaws stop on its sides (rig.hold), so
+  // they never sink into it however far the hand is closed (Prady, 24 Dec). It lets go where they leave it.
+  // sized to the jaw gap at 45°, the safe grip: the jaws touch it exactly when the hand reaches 45°
+  const INH_D = rig.jawGap(45).gap, along = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);
+  let holdAt = 45;
+  const carry = () => { inhM.position.copy(rig.gripWorld()); rig.wrist.getWorldQuaternion(inhM.quaternion).multiply(along); };
+  const take = () => { attached = true; holdAt = rig.hold(INH_D); if (rig.angles.grip < holdAt) rig.set({ grip: holdAt }, 0.15); carry(); };   // snap: the jaws close onto it
   const resetRun = () => {
     if (cur.length > 20) lastRun = cur;
     cur = [];
-    attached = false; home(); t0 = performance.now();
+    attached = false; rig.release(); home(); t0 = performance.now();
     rig.set({ base: 0, shoulder: 50, elbow: -60, grip: 30 }, 0.4);
     [0, 1, 2, 3].forEach((i) => gl.mark(i, false));
     if (lastRun) {
@@ -832,7 +844,7 @@ export async function s9(g) {
   reset.onclick = () => { resetRun(); runs++; ev.event('retry_unprompted'); };
   ready.onclick = () => { audio.click(); clockOn = true; ready.remove(); resetRun(); ui.toast('Clock on: 90 seconds. Go!', 1800); ev.event('run_clock_started'); };
   g.setHints([{ text: 'Open the hand first, then move it right over the inhaler.' }, { text: 'Close the hand on the inhaler, lift it over Anaya’s hands, then open the hand.' }, { text: 'Watch one run.', show: () => g.hints.assist() }], async () => {
-    const s1 = ik(8, 12, PICK.x, PICK.y); await rig.set({ shoulder: s1.shoulder, elbow: s1.elbow, grip: 0 }, 1); await rig.set({ grip: 45 }, 0.5); attached = true; audio.snap();
+    const s1 = ik(8, 12, PICK.x, PICK.y); await rig.set({ shoulder: s1.shoulder, elbow: s1.elbow, grip: 0 }, 1); await rig.set({ grip: 45 }, 0.5); take(); audio.snap();
     const s2 = ik(8, 12, DROP.x, DROP.y + 1.5); await rig.set({ shoulder: s2.shoulder, elbow: s2.elbow }, 1.4); await rig.set({ grip: 0 }, 0.4);
   });
   const finished = signal();
@@ -879,20 +891,20 @@ export async function s9(g) {
       inhMat.emissive.setHex(!attached && near ? 0x1a8f80 : 0x000000);
       marker.el.classList.toggle('hot', attached && over);
       if (!attached && rig.angles.grip >= 40) {
-        if (near) { attached = true; audio.snap(); gl.tick(2); ui.toast('Got it!', 1000); }
+        if (near) { take(); audio.snap(); gl.tick(2); ui.toast('Got it!', 1000); }
         else if (now - farWarn > 2500 && tip.distanceTo(inhM.position) < 9) { farWarn = now; ui.toast('Get closer first.', 1400); }
       }
       if (attached) {
         if (over) gl.tick(3);
-        if (rig.angles.grip < 40) {
-          attached = false;
+        if (rig.angles.grip < Math.min(40, holdAt)) {
+          attached = false; rig.release(); inhM.quaternion.identity();
           if (over) { gentle = tip.y - 1.0 - (d.y - 0.3) < 1.2; inhM.position.set(tip.x, tip.y - 1.0, 0); done = true; gl.tick(4); finished.resolve(true); }
           else {
             gsap.to(inhM.position, { y: 0.9, duration: 0.5, ease: 'bounce.out', onUpdate: () => stage.invalidate() });
             ui.toast(Math.abs(tip.x - d.x) < 5 && Math.abs(tip.y - d.y) < 6 ? 'So close! Line it up over her hands.' : 'It dropped. Try again.', 1800);
             ui.addLog('S9 · run', 'Inhaler dropped.', 'warn'); setTimeout(resetRun, 1200); g.fail();
           }
-        } else inhM.position.set(tip.x, tip.y - 1.0, tip.z);
+        } else carry();
         stage.invalidate();
       }
       if (clockOn) {

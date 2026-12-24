@@ -364,15 +364,46 @@ export class Audio {
 
 // Read-aloud with the device's own voice (works offline on most devices).
 export class Speech {
-  constructor() { this.last = ''; this.auto = true; this.voice = null; this.enabled = soundPref();
+  constructor() { this.last = ''; this.auto = true; this.voice = null; this.enabled = soundPref(); this.queue = []; this.reading = null;
     const pick = () => { const v = speechSynthesis.getVoices(); this.voice = v.find((x) => /en[-_]IN/i.test(x.lang)) || v.find((x) => /^en/i.test(x.lang)) || null; };
     if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pick; }
   }
   // Only recorded character lines play by themselves; any other text (questions, hints, cards) is kept for
   // the read-aloud button, so the device's robotic voice never cuts into the story.
-  say(text) { this.last = text; if (this.auto && this.enabled && VOICE[text]) this.speak(text); }
-  speak(text) {
+  say(text) { this.last = text; this._said = { text, t: performance.now() }; if (this.auto && this.enabled && VOICE[text]) this.speak(text); }
+  // On-screen text with a recording (a card's question, a result, a toast: Prady, 24 Dec, "the user is not able
+  // to understand many things without voiceover") is read in a queue. It waits until no line plays and the bubble
+  // has been gone a moment (busy()), so it never cuts a character off; a character line that cuts a read puts it
+  // back in front, to be read again after if it is still on screen (alive()). Unrecorded text stays silent.
+  read(text, alive = () => true) {
+    if (!text || !VOICE[text] || !this.enabled || !this.auto) return;
+    if (this._said && this._said.text === text && performance.now() - this._said.t < 15000) return;   // a character just said it
+    if ((this.reading && this.reading.text === text) || this.queue.some((q) => q.text === text)) return;
+    this.queue.push({ text, alive });
+    this.pump();
+  }
+  async pump() {
+    if (this._pumping) return;
+    this._pumping = true;
+    const idle = () => !(this.clip && !this.clip.paused && !this.clip.ended) && !('speechSynthesis' in window && speechSynthesis.speaking) && !(this.busy && this.busy());
+    try {
+      while (this.queue.length) {
+        for (let calm = 0; calm < 450;) { await new Promise((r) => setTimeout(r, 150)); calm = idle() ? calm + 150 : 0; }
+        const q = this.queue.shift();
+        if (!q.alive() || !this.enabled) continue;
+        this.reading = q;
+        this.speak(q.text, true);
+        const a = this.clip;
+        if (a && this.onRead) a.addEventListener('loadedmetadata', () => this.onRead(a.duration), { once: true });
+        await this.whenDone();
+        if (this.reading === q) this.reading = null;
+      }
+    } finally { this._pumping = false; }
+  }
+  speak(text, fromReader = false) {
     if (!text) return;
+    // a character line (or a tap on Read aloud) cuts a read: it goes back in front of the queue
+    if (!fromReader && this.reading) { const q = this.reading; this.reading = null; if (q.text !== text && q.alive()) { this.queue.unshift(q); setTimeout(() => this.pump(), 0); } }
     if (this.clip) { this.clip.pause(); this.clip = null; }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     // A recorded line plays instead of the device voice; a clip that fails to play falls back to it.
@@ -430,6 +461,6 @@ export class Speech {
     if ('speechSynthesis' in window && speechSynthesis.speaking) return Math.max(0, 0.3 + 0.45 * Math.sin(t * 15) * Math.sin(t * 4.1));
     return 0;
   }
-  stop() { this._held = null; if (this.clip) { this.clip.pause(); this.clip = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+  stop() { this._held = null; this.queue.length = 0; this.reading = null; if (this.clip) { this.clip.pause(); this.clip = null; } if ('speechSynthesis' in window) speechSynthesis.cancel(); }
   repeat() { this.enabled = true; this.speak(this.last); }
 }

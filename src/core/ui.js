@@ -70,8 +70,6 @@ export class UI {
     this.mkHex = h('div', { class: 'hex none' }, '—');
     this.mkName = h('b', {}, "VAJRABAHU'S ARM");
     this.mkSub = h('small', {}, 'No arm yet');
-    this.barFill = h('i', { style: 'width:100%' });
-    this.kmText = h('span', { class: 'km' }, '30.0 km');
     // top left
     const exit = h('button', { class: 'sk-exit', 'aria-label': 'Leave the mission', title: 'Leave the mission' }, img('exit.svg'));
     exit.onclick = () => { this.audio.click(); this.confirmExit(); };
@@ -108,10 +106,8 @@ export class UI {
       h('div', { class: 'sk-anchor' }, this.soundBtn, pop(this.soundBtn, this.readBtn, muteBtn)),
       h('div', { class: 'sk-anchor' }, this.infoBtn, pop(this.infoBtn, this.missionBtn, this.logBtn)),
       clock);
-    // The threat is a small chip (eye + km); it opens into the full gauge when he stomps closer, or on hover.
-    const steps = h('span'); steps.innerHTML = ICON.steps;
-    this.dist = h('div', { class: 'dist mini' }, steps, h('span', { class: 'lbl' }, 'LOHDAITYA'), h('div', { class: 'bar' }, this.barFill), this.kmText);
-    this.dist.addEventListener('pointerenter', () => this.peekThreat(2500));
+    // No distance chip (Prady, 24 Dec: "not needed"): Lohdaitya's approach is shown by the robot himself on the
+    // skyline (setDistance → onKm) and by Meera's lines, not by a gauge.
     // progress rail: one segment per screen, filled from the bottom
     this.railN = h('b', {}, '0/13');
     this.railSegs = h('div', { class: 'segs' });
@@ -120,7 +116,7 @@ export class UI {
     // hint bulb
     this.hintBtn = h('button', { class: 'sk-bulb', 'aria-label': 'Hint', title: 'Hint' }, img('hint_disc.svg', 'd'), img('hint_rays.svg', 'r'), img('hint_bulb.svg', 'b'));
     this.mkBox = h('div', { class: 'mk' }, this.mkHex, h('div', { class: 'mktxt' }, this.mkName, this.mkSub));
-    this.hud.append(this.mkBox, exit, logo, this.dist, keys, rail, this.hintBtn);
+    this.hud.append(this.mkBox, exit, logo, keys, rail, this.hintBtn);
     this.setProgress(0, 13);
   }
   // Rail: done screens out of total, filled from the bottom (the template's slanted segments, one per screen).
@@ -165,12 +161,7 @@ export class UI {
       [['Stay', false, 'ghost'], ['Leave', true]], { label: 'Leave the mission' });
     if (v) { location.hash = ''; location.reload(); }
   }
-  peekThreat(ms = 4000) {
-    if (!this.dist) return;
-    this.dist.classList.remove('mini'); clearTimeout(this._distT);
-    this._distT = setTimeout(() => { if (!this.dist.classList.contains('near')) this.dist.classList.add('mini'); }, ms);
-  }
-  showHud(on = true) { const was = this.hud.classList.contains('hidden'); this.hud.classList.toggle('hidden', !on); if (on && was) this.peekThreat(3500); }
+  showHud(on = true) { this.hud.classList.toggle('hidden', !on); }
   setMk(mk, sub) {
     this.audio.music({ Rig: 1, Mk1: 1, Mk2: 2, Mk3: 3, Mk4: 4 }[mk] || 0);   // the score grows with the arm
     if (mk && /^Mk\d/.test(mk)) this._mkNow = mk;
@@ -185,17 +176,10 @@ export class UI {
     }
     this._mk = mk;
   }
-  setDistance(km, start = 30) {
-    this.kmText.textContent = `${km.toFixed(1)} km`;
-    if (this.dist) { const near = km < 5; this.dist.classList.toggle('near', near); if (near) this.dist.classList.remove('mini'); }
-    if (this.onKm) this.onKm(km);
-    this.barFill.style.width = `${Math.max(0, Math.min(1, km / start)) * 100}%`;
-  }
-  // The distance bar flinches when Lohdaitya stomps.
+  // The distance has no gauge on screen; it still moves the robot on the skyline.
+  setDistance(km) { if (this.onKm) this.onKm(km); }
+  // The HUD jolts when Lohdaitya stomps.
   hudHit() {
-    const bar = this.barFill.parentElement;
-    this.peekThreat(4000);
-    bar.classList.add('hit'); clearTimeout(this._hit); this._hit = setTimeout(() => bar.classList.remove('hit'), 700);
     gsap.fromTo(this.hud, { y: 0 }, { y: 3, duration: 0.05, yoyo: true, repeat: 7, clearProps: 'y' });
   }
   setHintPips(n) { [...this.hintBtn.querySelectorAll('.pips i')].forEach((p, i) => p.classList.toggle('on', i < n)); }
@@ -538,24 +522,54 @@ export class UI {
     return new Promise((r) => setTimeout(() => gsap.to(el, { x: -20, opacity: 0, duration: 0.4, onComplete: () => { el.remove(); r(); } }), ms));
   }
   // The mission in one card: who, what he needs, your job, and the four versions. Opens again from the HUD.
+  // The mission in three short steps (Prady, 23 Dec: "too much text… one by one, click click click"): who he is,
+  // what he needs (three chips, one at a time), your job with the four versions arriving card by card. All steps
+  // share one grid cell, so the panel keeps its size; the modal's own button is the last step's.
   missionCard(now, button = 'Got it') {
     if (now) this._mkNow = now;
     const cur = this._mkNow || 'Mk1';
     this.mission = true;
     const old = this.overlay.querySelector('.sk-modal.mission'); if (old) old.remove();
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const V = [['Mk1', 'Reach', 'Can a stiff arm reach her?'], ['Mk2', 'Reach near and far', 'Add an elbow'], ['Mk3', 'Lift safely', 'Hold the load close'], ['Mk4', 'Hold gently, obey you', 'Servos + joysticks']];
-    const ver = h('div', { class: 'mvers' }, V.map(([k, t, s], i) => h('div', { class: `mv${k === cur ? ' now' : ''}` }, h('b', {}, k), h('span', {}, t), h('small', {}, s), i < 3 ? h('i', {}, '→') : null)));
-    const body = h('div', { class: 'mcard' },
-      h('div', { class: 'mk-k' }, 'YOUR MISSION'),
-      h('h2', {}, 'Build Vajrabahu a robotic arm he can wear'),
-      h('div', { class: 'mrows' },
-        h('div', {}, h('b', {}, 'WHO'), h('span', {}, 'Vajrabahu protects Navnagar. Saving a bus on the falling bridge, he lost the use of his right arm.')),
-        h('div', {}, h('b', {}, 'HE NEEDS'), h('span', {}, 'An arm that reaches far and near, lifts safely and holds a child gently.')),
-        h('div', {}, h('b', {}, 'YOUR JOB'), h('span', {}, 'You are the engineer. We test small versions on Meera’s bench first, then he wears the real one.'))),
-      h('div', { class: 'mk-k', style: 'margin-top:14px' }, 'FOUR VERSIONS · “Mk” MEANS MARK, A VERSION NUMBER'),
-      ver);
+    const ver = V.map(([k, t, s], i) => h('div', { class: `mv${k === cur ? ' now' : ''}` }, h('b', {}, k), h('span', {}, t), h('small', {}, s), i < 3 ? h('i', {}, '→') : null));
+    const needs = ['Reach far and near', 'Lift safely', 'Hold a child gently'].map((t, i) => h('div', { class: 'mneed' }, h('em', {}, String(i + 1)), h('span', {}, t)));
+    const pages = [
+      h('div', { class: 'mpage' }, h('div', { class: 'mk-k' }, 'YOUR MISSION · WHO'), h('h2', { class: 'big' }, 'Vajrabahu protects Navnagar.'),
+        h('p', { class: 'mlead' }, 'Saving a bus on the falling bridge, he lost the use of his right arm.')),
+      h('div', { class: 'mpage' }, h('div', { class: 'mk-k' }, 'YOUR MISSION · HE NEEDS'), h('h2', { class: 'big' }, 'An arm he can wear, that can…'), h('div', { class: 'mneeds' }, needs)),
+      h('div', { class: 'mpage' }, h('div', { class: 'mk-k' }, 'YOUR MISSION · YOUR JOB'), h('h2', {}, 'You are the engineer.'),
+        h('p', { class: 'mlead' }, 'We test small versions on Meera’s bench first, then he wears the real one.'),
+        h('div', { class: 'mk-k mk-sub' }, 'FOUR VERSIONS · “Mk” MEANS MARK, A VERSION NUMBER'), h('div', { class: 'mvers' }, ver)),
+    ];
+    const body = h('div', { class: 'mcard' }, h('div', { class: 'mpages' }, pages));
     const p = this.modal(body, [[button, true]], { label: 'Your mission' });
-    this.overlay.lastElementChild.classList.add('mission');   // modal() appends synchronously
+    const el = this.overlay.lastElementChild; el.classList.add('mission');   // modal() appends synchronously
+    const row = el.querySelector('.sk-actions'), done = row.querySelector('.btn');
+    const dots = h('div', { class: 'mdots', 'aria-hidden': 'true' }, pages.map(() => h('i')));
+    const next = h('button', { class: 'btn mnext' }, 'Next');
+    row.prepend(dots); row.insertBefore(next, done);
+    let at = -1;
+    const show = (n) => {
+      if (n === at || n < 0 || n >= pages.length) return;
+      const prev = pages[at], pg = pages[n], dir = n > at ? 1 : -1;
+      at = n;
+      [...dots.children].forEach((d, k) => d.classList.toggle('on', k === n));
+      next.hidden = n === pages.length - 1; done.hidden = !next.hidden;
+      (next.hidden ? done : next).focus({ preventScroll: true });
+      if (prev) {
+        if (reduced) prev.classList.remove('on');
+        else gsap.fromTo(prev, { x: 0, opacity: 1 }, { x: -28 * dir, opacity: 0, duration: 0.2, ease: 'power2.in', data: 'dom', onComplete: () => { if (pages[at] !== prev) prev.classList.remove('on'); gsap.set(prev, { clearProps: 'transform,opacity' }); } });
+      }
+      pg.classList.add('on');
+      if (reduced) return;
+      gsap.fromTo(pg, { x: 28 * dir, opacity: 0 }, { x: 0, opacity: 1, duration: 0.35, delay: prev ? 0.12 : 0, ease: 'power3.out', data: 'dom', clearProps: 'transform' });
+      const items = pg.querySelectorAll('.mneed, .mv');   // the list arrives one by one
+      if (items.length) gsap.fromTo(items, { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, stagger: 0.28, delay: prev ? 0.35 : 0.25, ease: 'back.out(1.6)', data: 'dom', clearProps: 'transform' });
+    };
+    next.onclick = () => { this.audio.click(); show(at + 1); };
+    [...dots.children].forEach((d, k) => (d.onclick = () => { if (k < at) { this.audio.click(); show(k); } }));   // back, never ahead
+    show(0);
     return p.then(() => {});
   }
   // Labels pinned to 3D points, re-projected every render.

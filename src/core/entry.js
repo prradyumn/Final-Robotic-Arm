@@ -172,8 +172,9 @@ const flatQuad = (size, tex, { color = 0xffffff, opacity = 1, additive = true, f
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2 }));
 };
 
-// Start loading the sheet early (S1 calls this on entering the world) so the dive never shows a blank card.
-export function preloadEntry(g) { preloadLoh(); if (g.A.sheet_loh_land) g.world.sheet(g.A.sheet_loh_land, 4, 4); }
+// Start loading the 3D robot early (the cover calls this in idle time). The painted landing sheet (~570 KB) is
+// only the fallback, so it is fetched only if the robot is still not ready 1.5 s into the entry (see below).
+export function preloadEntry() { preloadLoh(); }
 // The rigged robot's shots: framed for a ~20 m 3D body (the sprite's frames had margin around him).
 const SHOT3D = {
   impact: { pos: [-900, 1700, -2300], look: [300, 550, -5000], fov: 46 },
@@ -197,7 +198,13 @@ export async function lohdaityaEntry(g, beat = (p) => p) {
     ? { url: A.sheet_loh_land, cols: 4, rows: 4, frames: 16, H: 2800, aspect: 490.75 / 499.75, eye: (f) => EYE[f], foot: (f) => FOOT[f] }
     : { url: A.lohdaitya_cut, cols: 1, rows: 1, frames: 1, H: 2700, aspect: 0.8, eye: () => [0.661, 0.23], foot: () => 0 };
   // The rigged 3D robot if it loads in time; the painted sheet otherwise.
+  const backup = setTimeout(() => { if (A.sheet_loh_land) world.sheet(A.sheet_loh_land, 4, 4); }, 1500);
   const R3 = await Promise.race([makeLoh({ env: stage.envNight }), new Promise((r) => setTimeout(() => r(null), 4000))]);
+  clearTimeout(backup);
+  if (!R3 && A.sheet_loh_land) {   // fallback: give the painted sheet up to 3 s so the dive never opens on a blank card
+    const t = world.sheet(A.sheet_loh_land, 4, 4);
+    for (let i = 0; i < 60 && !(t.image && t.image.complete); i++) await new Promise((r) => setTimeout(r, 50));
+  }
   const SH = R3 ? { ...SHOT, ...SHOT3D } : SHOT;
   if (R3) { S.H = 2000; S.aspect = 0.8; }
   const W = S.H * S.aspect;

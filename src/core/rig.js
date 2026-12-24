@@ -272,8 +272,53 @@ export class Rig {
     this.shoulder.rotation.z = d(this.angles.shoulder);
     this.elbow.rotation.z = d(this.angles.elbow);
     const g = this.angles.grip; // 0 open → 90 fully closed
-    this.fingers.forEach((f) => (f.pivot.rotation.z = -f.s * d(35 - g * 0.38)));
+    // Open spreads the jaws outward in a V, closed brings them parallel; they never cross (Prady, 24 Dec: the
+    // jaws made an X). The sign was the wrong way round, so "open" crossed them and "closing" spread them.
+    // Holding something, the jaws stop where they meet it, however far the hand is told to close.
+    const gs = this.holdGrip != null ? Math.min(g, this.holdGrip) : g;
+    this.fingers.forEach((f) => (f.pivot.rotation.z = f.s * d(35 - gs * 0.38)));
     this.stage.invalidate();
+  }
+
+  // The jaw pads: the tip end of the upper finger in its pivot's space (the shown look's meshes), cached per look.
+  _pads() {
+    const key = this.looks ? this.lookN : 0;
+    if (this._padKey === key && this._padPts) return this._padPts;
+    const f = this.fingers.find((q) => q.s === 1), pv = f.pivot, rz = pv.rotation.z;
+    pv.rotation.z = 0; this.root.updateMatrixWorld(true);
+    const inv = pv.matrixWorld.clone().invert(), m = new THREE.Matrix4(), v = new THREE.Vector3(), pts = [];
+    pv.traverse((o) => {
+      if (!o.isMesh || !o.geometry || (o.material && o.material.visible === false)) return;
+      for (let p = o; p && p !== pv; p = p.parent) if (!p.visible) return;
+      m.multiplyMatrices(inv, o.matrixWorld);
+      const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 1500));
+      for (let i = 0; i < pos.count; i += step) { v.fromBufferAttribute(pos, i).applyMatrix4(m); pts.push(v.x, v.y); }
+    });
+    pv.rotation.z = rz; this.root.updateMatrixWorld(true);
+    let xmax = -1e9; for (let i = 0; i < pts.length; i += 2) xmax = Math.max(xmax, pts[i]);
+    const pad = []; for (let i = 0; i < pts.length; i += 2) if (pts[i] > xmax - 0.8) pad.push(pts[i], pts[i + 1]);
+    this._padKey = key; this._padPts = { pad, py: pv.position.y, px: pv.position.x };
+    return this._padPts;
+  }
+  // Gap between the two jaw pads (cm) at a grip value, and the point midway between them (wrist space x).
+  jawGap(grip) {
+    const { pad, py, px } = this._pads(), t = THREE.MathUtils.degToRad(35 - grip * 0.38), c = Math.cos(t), sn = Math.sin(t);
+    let lo = 1e9, xs = 0, n = 0;
+    for (let i = 0; i < pad.length; i += 2) { const x = pad[i], y = pad[i + 1]; lo = Math.min(lo, py + x * sn + y * c); xs += px + x * c - y * sn; n++; }
+    return { gap: 2 * lo, x: n ? xs / n : 2.4 };
+  }
+  // Hold an object w cm across: the jaws close on it and stop there. Returns the grip value where they meet.
+  hold(w) {
+    let stop = 0;
+    for (let gr = 0; gr <= 90; gr += 1) { if (this.jawGap(gr).gap < w) break; stop = gr; }
+    this.holdGrip = stop; this.apply();
+    return stop;
+  }
+  release() { this.holdGrip = null; this.apply(); }
+  // The point midway between the jaw pads, in world space: where a held object sits.
+  gripWorld(grip = this.holdGrip != null ? Math.min(this.angles.grip, this.holdGrip) : this.angles.grip) {
+    this.root.updateMatrixWorld(true);
+    return this.wrist.localToWorld(new THREE.Vector3(this.jawGap(grip).x, 0, 0));
   }
 
   // Tip in the arm's own plane, cm from the shoulder pivot (x out, y up).

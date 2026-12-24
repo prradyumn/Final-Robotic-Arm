@@ -15,9 +15,10 @@ async def main():
         for i in range(N):
             await pg.wait_for_timeout(1800)
             await pg.screenshot(path=f'/tmp/s1_{TIER}_{i:02d}.jpg', type='jpeg', quality=70)
-            btn = pg.locator("button", has_text="I'll build it")
-            if await btn.count() and await btn.first.is_visible():
-                await btn.first.click()
+            for label in ('Next', "I'll build it"):   # the mission card is three steps (Next, Next, I'll build it)
+                btn = pg.locator('.sk-modal.mission button', has_text=label)
+                if await btn.count() and await btn.first.is_visible():
+                    await btn.first.click(); break
         print('screen', await pg.evaluate("() => window.__game && window.__game.ev.data.screen"))
         print('errors', errs[:8])
         await b.close()

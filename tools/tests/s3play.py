@@ -27,11 +27,11 @@ async def main():
         await pg.locator('.hot[aria-label="shoulder joint"]').wait_for(timeout=150000)
         await pg.wait_for_function("(document.querySelector('#goal .gt')||{}).textContent === 'Count the joints'", timeout=150000)
         await pg.wait_for_timeout(1500); await pg.screenshot(path=f'{OUT}/s3_d_robot.jpg', type='jpeg', quality=70)
-        print('total box before taps:', await pg.locator('input.num').count())
-        for n, k in enumerate(['shoulder','elbow','gripper']):
+        print('total box before taps:', await pg.locator('input.num').count(), '· done rings before taps (want 0):', await pg.locator('.hot.done').count())
+        for n, k in enumerate(['base','shoulder','elbow','gripper']):
             for _ in range(6):   # a tap while the last joint is still moving is ignored, so retry
                 bb = await pg.locator(f'.hot[aria-label="{k} joint"]').bounding_box(); await pg.mouse.click(bb['x']+bb['width']/2, bb['y']+bb['height']/2)
-                try: await pg.wait_for_function(f"document.querySelectorAll('.hot.done').length >= {n + 2}", timeout=6000); break
+                try: await pg.wait_for_function(f"document.querySelectorAll('.hot.done').length >= {n + 1}", timeout=6000); break
                 except Exception: pass
             await pg.wait_for_timeout(2500)
         print('done rings:', await pg.locator('.hot.done').count(), 'total box:', await pg.locator('input.num').count())

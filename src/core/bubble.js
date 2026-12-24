@@ -17,7 +17,7 @@ const WIDTHS = [300, 400, 520, 660];   // text widths tried, design px
 const FACE = 76;                        // docked portrait, design px
 const SAFE = { l: 14, t: 58, r: 84, b: 14 };   // clear of the SKAI frame: top strip, progress rail on the right
 // What a bubble must not cover (the line's own focus and the robot arm are added by the caller).
-const KEEP = '#hud .sk-exit, #hud .sk-logo, #hud .sk-keys, #hud .sk-clock, #hud .sk-rail, #hud .sk-bulb, #hud .dist, #hint:not(.hidden), '
+const KEEP = '#hud .sk-exit, #hud .sk-logo, #hud .sk-keys, #hud .sk-clock, #hud .sk-rail, #hud .sk-bulb, #hint:not(.hidden), '
   + '#tray > *, .card, .decide, .mon, .twin-win, .twin-ring, .twin-foot, .twin-ctl, .twin-door, #pins .pin, .panelbox, .parts-row, '
   + '.namecard, .reply-panel, .inset-panel, .part-card, .cine-cap';
 
