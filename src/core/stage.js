@@ -153,15 +153,21 @@ export class Stage {
     this.last = now;
     this.dirty = false;
     const c = this.camera;
-    const sk = this.shakeAmt || 0;
-    const px = (this.parallax.on ? this.parallax.x * this.parallax.amount : 0) + (Math.random() - 0.5) * sk;
-    const py = (this.parallax.on ? -this.parallax.y * this.parallax.amount * 0.5 : 0) + (Math.random() - 0.5) * sk;
+    // Shake: a smooth wobble (two sines, ~9 and ~13 Hz), not a new random spot every frame, and the camera and its
+    // target move together. A jitter around a fixed target pivoted the view on the arm, so the far street whipped
+    // while the arm stood still: "the background shakes heavily" (Prady, 24 Dec).
+    const sk = this.shakeAmt || 0, ts = now / 1000;
+    const px = (this.parallax.on ? this.parallax.x * this.parallax.amount : 0) + sk * 0.5 * Math.sin(ts * 57) * Math.cos(ts * 23);
+    const py = (this.parallax.on ? -this.parallax.y * this.parallax.amount * 0.5 : 0) + sk * 0.5 * Math.sin(ts * 83 + 1.3);
     c.position.x += px; c.position.y += py;
     const lk = this.leanK, lt = this._lt.copy(this.target), ld = this._ld.set(0, 0, 0);
+    lt.x += px; lt.y += py;
     if (lk > 0.001 && this.leanF) {
       const P = this.leanF(); if (P && P.isVector3) this._lp.copy(P);
-      ld.copy(this._lp).sub(c.position).multiplyScalar(0.1 * lk);   // a tenth of the way in
-      lt.lerp(this._lp, 0.32 * lk);                                   // and a third of the way round
+      // a gentle lean: a twentieth of the way in, a tenth of the way round (it was a third: every line swung the
+      // street ~30 px toward its point and snapped back, the same background shake)
+      ld.copy(this._lp).sub(c.position).multiplyScalar(0.05 * lk);
+      lt.lerp(this._lp, 0.1 * lk);
       c.position.add(ld);
     }
     c.lookAt(lt);
@@ -190,7 +196,7 @@ export class Stage {
   lean(fn, dur = 0.8) {
     if (this.reduced) return;
     if (fn) this.leanF = fn;
-    gsap.to(this, { leanK: fn ? 1 : 0, duration: fn ? dur : 0.35, ease: 'sine.inOut', overwrite: true, onUpdate: () => this.invalidate(), onComplete: () => { if (!fn) this.leanF = null; } });
+    gsap.to(this, { leanK: fn ? 1 : 0, duration: fn ? Math.max(dur, 1.2) : 0.9, ease: 'sine.inOut', overwrite: true, onUpdate: () => this.invalidate(), onComplete: () => { if (!fn) this.leanF = null; } });
   }
 
   // shot: { pos:[x,y,z], look:[x,y,z], fov }
