@@ -1,0 +1,1255 @@
+[
+[
+"meera_d18_s3_001",
+"Meera",
+"clear teacher",
+"Your turn. Tap all four rings, base to gripper. Then type the total.",
+"Your turn. Tap all four rings, base to gripper. Then type the total."
+],
+[
+"meera_d18_s7_002",
+"Meera",
+"clear teacher",
+"All the kit’s motors are the same size. We have to make the job easier instead.",
+"All the kit’s motors are the same size. We have to make the job easier instead."
+],
+[
+"meera_d18_s7_003",
+"Meera",
+"clear teacher",
+"Lifting faster doesn’t make the beam any lighter. The moment stays the same.",
+"Lifting faster doesn’t make the beam any lighter. The moment stays the same."
+],
+[
+"meera_d18_s7_004",
+"Meera",
+"clear teacher",
+"You called both. Down, but still over the limit.",
+"You called both. Down, but still over the limit."
+],
+[
+"meera_d18_s7_005",
+"Meera",
+"clear teacher",
+"Closer made it smaller, but still over the limit.",
+"Closer made it smaller, but still over the limit."
+],
+[
+"meera_d18_all_006",
+"Meera",
+"clear teacher",
+"Stuck? Tap Hint for a clue. You get three, each one a bit bigger.",
+"Stuck? Tap Hint for a clue. You get three, each one a bit bigger."
+],
+[
+"meera_d18_all_007",
+"Meera",
+"clear teacher",
+"No hint needed here. Take your time.",
+"No hint needed here. Take your time."
+],
+[
+"meera_d18_all_008",
+"Meera",
+"clear teacher",
+"Lohdaitya stops to tear down an empty flyover. +3 km.",
+"Lohdaitya stops to tear down an empty flyover. That buys us three kilometres."
+],
+[
+"meera_d18_s2_009",
+"Meera",
+"clear teacher",
+"Navnagar needs Vajrabahu back. What should his new arm have most?",
+"Navnagar needs Vajrabahu back. What should his new arm have most?"
+],
+[
+"meera_d18_s2_010",
+"Meera",
+"clear teacher",
+"Happy with it? Press Lock it to save your guess.",
+"Happy with it? Press Lock it to save your guess."
+],
+[
+"meera_d18_s2_011",
+"Meera",
+"clear teacher",
+"Saved. You'll see it again.",
+"Saved. You'll see it again."
+],
+[
+"meera_d18_s3_012",
+"Meera",
+"clear teacher",
+"Tap the lit joint below.",
+"Tap the lit joint below."
+],
+[
+"meera_d18_s3_013",
+"Meera",
+"clear teacher",
+"Your elbow moves one way: bend and straighten. One way to move = 1 degree of freedom.",
+"Your elbow moves one way: bend and straighten. One way to move is one degree of freedom."
+],
+[
+"meera_d18_s3_014",
+"Meera",
+"clear teacher",
+"Your wrist moves 2 ways: up and down, side to side. 2 degrees of freedom.",
+"Your wrist moves two ways: up and down, and side to side. Two degrees of freedom."
+],
+[
+"meera_d18_s3_015",
+"Meera",
+"clear teacher",
+"Your forearm twists: one way to move, 1 degree of freedom.",
+"Your forearm twists: one way to move, one degree of freedom."
+],
+[
+"meera_d18_s3_016",
+"Meera",
+"clear teacher",
+"Your shoulder is one joint that moves 3 ways: lift, swing out, twist. 3 degrees of freedom.",
+"Your shoulder is one joint that moves three ways: lift, swing out, and twist. Three degrees of freedom."
+],
+[
+"meera_d18_s3_017",
+"Meera",
+"clear teacher",
+"7 degrees of freedom from shoulder to wrist (fingers not counted).",
+"Seven degrees of freedom from shoulder to wrist, not counting the fingers."
+],
+[
+"meera_d18_s3_018",
+"Meera",
+"clear teacher",
+"Hold your upper arm still with your other hand. Bend your elbow: it only bends and straightens.",
+"Hold your upper arm still with your other hand. Bend your elbow: it only bends and straightens."
+],
+[
+"meera_d18_s3_019",
+"Meera",
+"clear teacher",
+"Tap the lit joint button under your arm.",
+"Tap the lit joint button under your arm."
+],
+[
+"meera_d18_s3_020",
+"Meera",
+"clear teacher",
+"Count the ways each joint moves: one way is one degree of freedom.",
+"Count the ways each joint moves: one way is one degree of freedom."
+],
+[
+"meera_d18_s3_021",
+"Meera",
+"clear teacher",
+"Watch the joints you haven’t tapped yet.",
+"Watch the joints you haven’t tapped yet."
+],
+[
+"meera_d18_s3_022",
+"Meera",
+"clear teacher",
+"Tap a glowing ring. Watch that joint move on its own.",
+"Tap a glowing ring. Watch that joint move on its own."
+],
+[
+"meera_d18_s3_023",
+"Meera",
+"clear teacher",
+"Base · 1 way to move · 1 degree of freedom",
+"Base: one way to move. One degree of freedom."
+],
+[
+"meera_d18_s3_024",
+"Meera",
+"clear teacher",
+"Shoulder · 1 way to move · 1 degree of freedom",
+"Shoulder: one way to move. One degree of freedom."
+],
+[
+"meera_d18_s3_025",
+"Meera",
+"clear teacher",
+"Elbow · 1 way to move · 1 degree of freedom",
+"Elbow: one way to move. One degree of freedom."
+],
+[
+"meera_d18_s3_026",
+"Meera",
+"clear teacher",
+"Gripper · 1 way to move · 1 degree of freedom",
+"Gripper: one way to move. One degree of freedom."
+],
+[
+"meera_d18_s3_027",
+"Meera",
+"clear teacher",
+"How many ways can the model arm move? Type it or use + and −, then press Check.",
+"How many ways can the model arm move? Type it, or use plus and minus, then press Check."
+],
+[
+"meera_d18_s3_028",
+"Meera",
+"clear teacher",
+"Which parts can move on their own?",
+"Which parts can move on their own?"
+],
+[
+"meera_d18_s3_029",
+"Meera",
+"clear teacher",
+"Look for the rings still pulsing: those joints are not counted yet.",
+"Look for the rings still pulsing: those joints are not counted yet."
+],
+[
+"meera_d18_s3_030",
+"Meera",
+"clear teacher",
+"Watch all four move, one after another.",
+"Watch all four move, one after another."
+],
+[
+"meera_d18_s3_031",
+"Meera",
+"clear teacher",
+"Count again: every joint you tapped moved on its own.",
+"Count again: every joint you tapped moved on its own."
+],
+[
+"meera_d18_s3_032",
+"Meera",
+"clear teacher",
+"More than that: count every joint that moves on its own.",
+"More than that: count every joint that moves on its own."
+],
+[
+"meera_d18_s3_033",
+"Meera",
+"clear teacher",
+"4 joints, 4 movements, 4 degrees of freedom.",
+"Four joints, four movements, four degrees of freedom."
+],
+[
+"meera_d18_s3_034",
+"Meera",
+"clear teacher",
+"Each way to move is one degree of freedom, and each one needs its own motor. So 4 ways = 4 motors.",
+"Each way to move is one degree of freedom, and each one needs its own motor. So four ways means four motors."
+],
+[
+"meera_d18_s4_035",
+"Meera",
+"clear teacher",
+"Lab printer: 2 joints ready. The rest takes time.",
+"The lab printer has two joints ready. The rest takes time."
+],
+[
+"meera_d18_s4_036",
+"Meera",
+"clear teacher",
+"Drag a lever to move that joint. Each lever is one joint. Keys A/D and W/S work too.",
+"Drag a lever to move that joint. Each lever is one joint. The keys A and D, and W and S, work too."
+],
+[
+"meera_d18_s4_037",
+"Meera",
+"clear teacher",
+"A vendor pulls Anaya clear. She is safe.",
+"A vendor pulls Anaya clear. She is safe."
+],
+[
+"meera_d18_s5_038",
+"Meera",
+"clear teacher",
+"Which shows why Mk1 missed? Look at where every ghost path ends.",
+"Which picture shows why Mark One missed? Look at where every ghost path ends."
+],
+[
+"meera_d18_s5_039",
+"Meera",
+"clear teacher",
+"Look at where every ghost path ends.",
+"Look at where every ghost path ends."
+],
+[
+"meera_d18_s5_040",
+"Meera",
+"clear teacher",
+"The radius of the dashed arc is now labelled.",
+"The radius of the dashed arc is now labelled."
+],
+[
+"meera_d18_s5_041",
+"Meera",
+"clear teacher",
+"Anaya sits inside the arc. Can the tip ever leave it?",
+"Anaya sits inside the arc. Can the tip ever leave it?"
+],
+[
+"meera_d18_s5_042",
+"Meera",
+"clear teacher",
+"Mk1 missed because its tip is always 20 cm from the shoulder, so it can’t reach anything closer.",
+"Mark One missed because its tip is always twenty centimetres from the shoulder, so it can’t reach anything closer."
+],
+[
+"meera_d18_s5_043",
+"Meera",
+"clear teacher",
+"Not too weak: it lifted the beam all the way up with no sag.",
+"Not too weak: it lifted the beam all the way up with no sag."
+],
+[
+"meera_d18_s5_044",
+"Meera",
+"clear teacher",
+"Not too slow: faster, the tip still follows the same 20 cm arc.",
+"Not too slow: even faster, the tip still follows the same twenty centimetre arc."
+],
+[
+"meera_d18_s5_045",
+"Meera",
+"clear teacher",
+"The tip can’t get closer than 20 cm. What could we change so it can? Try an idea on the arm.",
+"The tip can’t get closer than twenty centimetres. What could we change so it can? Try an idea on the arm."
+],
+[
+"meera_d18_s5_046",
+"Meera",
+"clear teacher",
+"Which idea changes the shape of the arm, not its size or power?",
+"Which idea changes the shape of the arm, not its size or power?"
+],
+[
+"meera_d18_s5_047",
+"Meera",
+"clear teacher",
+"Your own arm reaches close by bending. Where?",
+"Your own arm reaches close by bending. Where?"
+],
+[
+"meera_d18_s5_048",
+"Meera",
+"clear teacher",
+"Try the bend.",
+"Try the bend."
+],
+[
+"meera_d18_s6_049",
+"Meera",
+"clear teacher",
+"Reach out far, then touch your shoulder. Your elbow does both.",
+"Reach out far, then touch your shoulder. Your elbow does both."
+],
+[
+"meera_d18_s6_050",
+"Meera",
+"clear teacher",
+"Try to bend your elbow backwards. It stops when your arm is straight.",
+"Try to bend your elbow backwards. It stops when your arm is straight."
+],
+[
+"meera_d18_s6_051",
+"Meera",
+"clear teacher",
+"Drag the elbow along the beam to choose where it bends.",
+"Drag the elbow along the beam to choose where it bends."
+],
+[
+"meera_d18_s6_052",
+"Meera",
+"clear teacher",
+"Which target is outside the yellow zone?",
+"Which target is outside the yellow zone?"
+],
+[
+"meera_d18_s6_053",
+"Meera",
+"clear teacher",
+"What happens to the empty middle as the elbow moves toward the middle of the arm?",
+"What happens to the empty middle as the elbow moves toward the middle of the arm?"
+],
+[
+"meera_d18_s6_054",
+"Meera",
+"clear teacher",
+"Watch the worked example again, with the empty middle labelled.",
+"Watch the worked example again, with the empty middle labelled."
+],
+[
+"meera_d18_s6_055",
+"Meera",
+"clear teacher",
+"The inhaler sits outside the reach zone.",
+"The inhaler sits outside the reach zone."
+],
+[
+"meera_d18_s6_056",
+"Meera",
+"clear teacher",
+"Now touch the inhaler too.",
+"Now touch the inhaler too."
+],
+[
+"meera_d18_s6_057",
+"Meera",
+"clear teacher",
+"Now reach Anaya too.",
+"Now reach Anaya too."
+],
+[
+"meera_d18_s6_058",
+"Meera",
+"clear teacher",
+"Drive the tip onto both targets.",
+"Drive the tip onto both targets."
+],
+[
+"meera_d18_s6_059",
+"Meera",
+"clear teacher",
+"The kit uses 8 cm.",
+"The kit uses eight centimetres."
+],
+[
+"meera_d18_s7_060",
+"Meera",
+"clear teacher",
+"How strongly a force turns something around a pivot.",
+"A moment is how strongly a force turns something around a pivot."
+],
+[
+"meera_d18_s7_061",
+"Meera",
+"clear teacher",
+"Hold a full water bottle straight out, then with your elbow tucked in. Feel your shoulder.",
+"Hold a full water bottle straight out, then with your elbow tucked in. Feel your shoulder."
+],
+[
+"meera_d18_s7_062",
+"Meera",
+"clear teacher",
+"What would help the motor lift the beam? Pick one idea to test.",
+"What would help the motor lift the beam? Pick one idea to test."
+],
+[
+"meera_d18_s7_063",
+"Meera",
+"clear teacher",
+"If the beam hangs at 16 cm instead of 20 cm, will the moment go up or down?",
+"If the beam hangs at sixteen centimetres instead of twenty, will the moment go up or down?"
+],
+[
+"meera_d18_s7_064",
+"Meera",
+"clear teacher",
+"At 16 cm, will the motor be able to lift it? Its limit is 18 N·cm.",
+"At sixteen centimetres, will the motor be able to lift it? Its limit is eighteen newton centimetres."
+],
+[
+"meera_d18_s7_065",
+"Meera",
+"clear teacher",
+"At 16 cm: 19.2 N·cm. Down from 24, but still over 18.",
+"At sixteen centimetres: nineteen point two newton centimetres. Down from twenty-four, but still over eighteen."
+],
+[
+"meera_d18_s7_066",
+"Meera",
+"clear teacher",
+"Pick a spot on the arm to hang the beam. Get the meter below the line.",
+"Pick a spot on the arm to hang the beam. Get the meter below the line."
+],
+[
+"meera_d18_s7_067",
+"Meera",
+"clear teacher",
+"Drag the hang point along the arm. Watch the meter.",
+"Drag the hang point along the arm. Watch the meter."
+],
+[
+"meera_d18_s7_068",
+"Meera",
+"clear teacher",
+"Still over the limit. Try hanging it closer to the shoulder.",
+"Still over the limit. Try hanging it closer to the shoulder."
+],
+[
+"meera_d18_s7_069",
+"Meera",
+"clear teacher",
+"The beam rises. The driver crawls out.",
+"The beam rises. The driver crawls out."
+],
+[
+"meera_d18_s7_070",
+"Meera",
+"clear teacher",
+"Is the meter above or below the dashed limit line?",
+"Is the meter above or below the dashed limit line?"
+],
+[
+"meera_d18_s7_071",
+"Meera",
+"clear teacher",
+"Force stays 1.2 N. Only the distance can change. Which way makes it smaller?",
+"The force stays one point two newtons. Only the distance can change. Which way makes it smaller?"
+],
+[
+"meera_d18_s7_072",
+"Meera",
+"clear teacher",
+"Try 14 cm from the shoulder.",
+"Try fourteen centimetres from the shoulder."
+],
+[
+"meera_d18_s7_073",
+"Meera",
+"clear teacher",
+"Why did it lift?",
+"Why did it lift?"
+],
+[
+"meera_d18_s8_074",
+"Meera",
+"clear teacher",
+"An ordinary motor: it drifts…",
+"An ordinary motor drifts."
+],
+[
+"meera_d18_s8_075",
+"Meera",
+"clear teacher",
+"Each signal names an angle. The motor turns there and holds it.",
+"Each signal names an angle. The motor turns there and holds it."
+],
+[
+"meera_d18_s8_076",
+"Meera",
+"clear teacher",
+"Same signal, same angle. It pushes back.",
+"Same signal, same angle. It pushes back."
+],
+[
+"meera_d18_s8_077",
+"Meera",
+"clear teacher",
+"1. Turn the base until the arm faces Anaya.",
+"One. Turn the base until the arm faces Anaya."
+],
+[
+"meera_d18_s8_078",
+"Meera",
+"clear teacher",
+"Not facing her yet. Where on the dial does she stand?",
+"Not facing her yet. Where on the dial does she stand?"
+],
+[
+"meera_d18_s8_079",
+"Meera",
+"clear teacher",
+"Where is Anaya on the dial?",
+"Where is Anaya on the dial?"
+],
+[
+"meera_d18_s8_080",
+"Meera",
+"clear teacher",
+"She is at the 0° mark. Slide the angle all the way down.",
+"She is at the zero degree mark. Slide the angle all the way down."
+],
+[
+"meera_d18_s8_081",
+"Meera",
+"clear teacher",
+"Watch the arm turn to 0°.",
+"Watch the arm turn to zero degrees."
+],
+[
+"meera_d18_s8_082",
+"Meera",
+"clear teacher",
+"Now the hand: its closing angle",
+"Now the hand, and how far it closes."
+],
+[
+"meera_d18_s8_083",
+"Meera",
+"clear teacher",
+"2. Close the hand on the doll. Not too loose, not too tight.",
+"Two. Close the hand on the doll. Not too loose, not too tight."
+],
+[
+"meera_d18_s8_084",
+"Meera",
+"clear teacher",
+"Too loose and it slips. Too tight and it squeezes. Try between.",
+"Too loose and it slips. Too tight and it squeezes. Try between."
+],
+[
+"meera_d18_s8_085",
+"Meera",
+"clear teacher",
+"It slipped at 30° and squeezed at 60°. What is halfway?",
+"It slipped at thirty degrees and squeezed at sixty. What is halfway?"
+],
+[
+"meera_d18_s8_086",
+"Meera",
+"clear teacher",
+"Watch: 45° holds it firmly.",
+"Watch: forty-five degrees holds it firmly."
+],
+[
+"meera_d18_s9_087",
+"Meera",
+"clear teacher",
+"Make a fist slowly. Your brain sent that signal down a nerve like this one.",
+"Make a fist slowly. Your brain sent that signal down a nerve like this one."
+],
+[
+"meera_d18_s9_088",
+"Meera",
+"clear teacher",
+"you push it to give a direction.",
+"The joystick: you push it to give a direction."
+],
+[
+"meera_d18_s9_089",
+"Meera",
+"clear teacher",
+"the small computer that decides.",
+"The Nano: the small computer that decides."
+],
+[
+"meera_d18_s9_090",
+"Meera",
+"clear teacher",
+"the motor that turns to an angle.",
+"The servo: the motor that turns to an angle."
+],
+[
+"meera_d18_s9_091",
+"Meera",
+"clear teacher",
+"Quick check Which part decides what the motor does?",
+"Quick check. Which part decides what the motor does?"
+],
+[
+"meera_d18_s9_092",
+"Meera",
+"clear teacher",
+"Quick check What carries the Nano’s command to the motor?",
+"Quick check. What carries the Nano’s command to the motor?"
+],
+[
+"meera_d18_s9_093",
+"Meera",
+"clear teacher",
+"The joystick only tells which way you pushed.",
+"The joystick only tells which way you pushed."
+],
+[
+"meera_d18_s9_094",
+"Meera",
+"clear teacher",
+"The servo turns, but it only does what it is told.",
+"The servo turns, but it only does what it is told."
+],
+[
+"meera_d18_s9_095",
+"Meera",
+"clear teacher",
+"The joystick talks to the Nano, not to the motor.",
+"The joystick talks to the Nano, not to the motor."
+],
+[
+"meera_d18_s9_096",
+"Meera",
+"clear teacher",
+"Your kit is wired: no wire, no signal.",
+"Your kit is wired: no wire, no signal."
+],
+[
+"meera_d18_s9_097",
+"Meera",
+"clear teacher",
+"Put the signal chain in order Tap the cards in the order the signal travels.",
+"Put the signal chain in order. Tap the cards in the order the signal travels."
+],
+[
+"meera_d18_s9_098",
+"Meera",
+"clear teacher",
+"Place all three cards first.",
+"Place all three cards first."
+],
+[
+"meera_d18_s9_099",
+"Meera",
+"clear teacher",
+"The signal stops at the gap.",
+"The signal stops at the gap."
+],
+[
+"meera_d18_s9_100",
+"Meera",
+"clear teacher",
+"Which part decides what the servo does?",
+"Which part decides what the servo does?"
+],
+[
+"meera_d18_s9_101",
+"Meera",
+"clear teacher",
+"Watch where the signal dot stops.",
+"Watch where the signal dot stops."
+],
+[
+"meera_d18_s9_102",
+"Meera",
+"clear teacher",
+"The joystick only tells which way you pushed. The Nano decides. The servo turns.",
+"The joystick only tells which way you pushed. The Nano decides. The servo turns."
+],
+[
+"meera_d18_s9_103",
+"Meera",
+"clear teacher",
+"Wire the arm Right now nothing is connected.",
+"Wire the arm. Right now, nothing is connected."
+],
+[
+"meera_d18_s9_104",
+"Meera",
+"clear teacher",
+"Watch: Meera wires the base.",
+"Watch me wire the base."
+],
+[
+"meera_d18_s9_105",
+"Meera",
+"clear teacher",
+"Your turn, with help: wire the shoulder. Tap a pin, then the pin it connects to.",
+"Your turn, with help: wire the shoulder. Tap a pin, then the pin it connects to."
+],
+[
+"meera_d18_s9_106",
+"Meera",
+"clear teacher",
+"Now on your own: wire the elbow and the gripper.",
+"Now on your own: wire the elbow and the gripper."
+],
+[
+"meera_d18_s9_107",
+"Meera",
+"clear teacher",
+"Base servo turns ✓",
+"The base servo turns."
+],
+[
+"meera_d18_s9_108",
+"Meera",
+"clear teacher",
+"Shoulder servo turns ✓",
+"The shoulder servo turns."
+],
+[
+"meera_d18_s9_109",
+"Meera",
+"clear teacher",
+"Elbow servo turns ✓",
+"The elbow servo turns."
+],
+[
+"meera_d18_s9_110",
+"Meera",
+"clear teacher",
+"Gripper servo turns ✓",
+"The gripper servo turns."
+],
+[
+"meera_d18_s9_111",
+"Meera",
+"clear teacher",
+"Follow the row: each joint’s wires stay in its own row.",
+"Follow the row: each joint’s wires stay in its own row."
+],
+[
+"meera_d18_s9_112",
+"Meera",
+"clear teacher",
+"Joystick wires go into an A pin: that’s where the Nano listens.",
+"Joystick wires go into an A pin: that’s where the Nano listens."
+],
+[
+"meera_d18_s9_113",
+"Meera",
+"clear teacher",
+"Servos plug into a D pin: that’s where the Nano talks.",
+"Servos plug into a D pin: that’s where the Nano talks."
+],
+[
+"meera_d18_s9_114",
+"Meera",
+"clear teacher",
+"The Nano joins A and D inside. Wire the stick to an A pin, and a D pin to a servo.",
+"The Nano joins A and D inside. Wire the stick to an A pin, and a D pin to a servo."
+],
+[
+"meera_d18_s9_115",
+"Meera",
+"clear teacher",
+"Every wire goes through the Nano: stick → A pin, D pin → servo.",
+"Every wire goes through the Nano: stick to an A pin, then a D pin to the servo."
+],
+[
+"meera_d18_s9_116",
+"Meera",
+"clear teacher",
+"That one is already wired.",
+"That one is already wired."
+],
+[
+"meera_d18_s9_117",
+"Meera",
+"clear teacher",
+"The shoulder is the second row down.",
+"The shoulder is the second row down."
+],
+[
+"meera_d18_s9_118",
+"Meera",
+"clear teacher",
+"Stick wires go into an A pin. D pins go to a servo.",
+"Stick wires go into an A pin. D pins go to a servo."
+],
+[
+"meera_d18_s9_119",
+"Meera",
+"clear teacher",
+"L-Y ↕ to A1, then D5 to the shoulder servo.",
+"Left stick up-down to A one, then D five to the shoulder servo."
+],
+[
+"meera_d18_s9_120",
+"Meera",
+"clear teacher",
+"Same rule as the shoulder, one row at a time.",
+"Same rule as the shoulder, one row at a time."
+],
+[
+"meera_d18_s9_121",
+"Meera",
+"clear teacher",
+"Each stick goes to the A pin in its row; each D pin goes to the servo in its row.",
+"Each stick goes to the A pin in its row; each D pin goes to the servo in its row."
+],
+[
+"meera_d18_s9_122",
+"Meera",
+"clear teacher",
+"R-X to A2, D6 to the elbow. R-Y to A3, D9 to the gripper.",
+"Right stick side to side to A two, and D six to the elbow. Right stick up-down to A three, and D nine to the gripper."
+],
+[
+"meera_d18_s9_123",
+"Meera",
+"clear teacher",
+"Which stick moves which joint? Drag an arrow onto a joint (or tap an arrow, then a joint). Hold a stick in the middle and its joint stays still; push it and the joint turns.",
+"Which stick moves which joint? Drag an arrow onto a joint, or tap an arrow, then a joint. Hold a stick in the middle and its joint stays still. Push it, and the joint turns."
+],
+[
+"meera_d18_s9_124",
+"Meera",
+"clear teacher",
+"Drag an arrow onto the joint it should move.",
+"Drag an arrow onto the joint it should move."
+],
+[
+"meera_d18_s9_125",
+"Meera",
+"clear teacher",
+"Every joint has its own direction.",
+"Every joint has its own direction."
+],
+[
+"meera_d18_s9_126",
+"Meera",
+"clear teacher",
+"Each joint needs one direction. A joint turns grey once it has one.",
+"Each joint needs one direction. A joint turns grey once it has one."
+],
+[
+"meera_d18_s9_127",
+"Meera",
+"clear teacher",
+"A natural match: Left ↔ turns the base, Left ↕ lifts the shoulder, like your wiring rows.",
+"A natural match: left stick side to side turns the base, left stick up-down lifts the shoulder, like your wiring rows."
+],
+[
+"meera_d18_s9_128",
+"Meera",
+"clear teacher",
+"Right ↔ for the elbow, Right ↕ for the gripper.",
+"Right stick side to side for the elbow, right stick up-down for the gripper."
+],
+[
+"meera_d18_s9_129",
+"Meera",
+"clear teacher",
+"Get Anaya her inhaler Pick up the inhaler and put it in Anaya’s hands. You get 90 seconds once you start the clock. Retries are fine.",
+"Get Anaya her inhaler. Pick it up and put it in Anaya’s hands. You get ninety seconds once you start the clock. Retries are fine."
+],
+[
+"meera_d18_s9_130",
+"Meera",
+"clear teacher",
+"Push a stick: watch the signal travel.",
+"Push a stick: watch the signal travel."
+],
+[
+"meera_d18_s9_131",
+"Meera",
+"clear teacher",
+"Clock on: 90 seconds. Go!",
+"Clock on. Ninety seconds. Go!"
+],
+[
+"meera_d18_s9_132",
+"Meera",
+"clear teacher",
+"Got it!",
+"Got it!"
+],
+[
+"meera_d18_s9_133",
+"Meera",
+"clear teacher",
+"Get closer first.",
+"Get closer first."
+],
+[
+"meera_d18_s9_134",
+"Meera",
+"clear teacher",
+"So close! Line it up over her hands.",
+"So close! Line it up over her hands."
+],
+[
+"meera_d18_s9_135",
+"Meera",
+"clear teacher",
+"It dropped. Try again.",
+"It dropped. Try again."
+],
+[
+"meera_d18_s9_136",
+"Meera",
+"clear teacher",
+"Time! Try the run again.",
+"Time! Try the run again."
+],
+[
+"meera_d18_s9_137",
+"Meera",
+"clear teacher",
+"Open the hand first, then move it right over the inhaler.",
+"Open the hand first, then move it right over the inhaler."
+],
+[
+"meera_d18_s9_138",
+"Meera",
+"clear teacher",
+"Close the hand on the inhaler, lift it over Anaya’s hands, then open the hand.",
+"Close the hand on the inhaler, lift it over Anaya’s hands, then open the hand."
+],
+[
+"meera_d18_s9_139",
+"Meera",
+"clear teacher",
+"Watch one run.",
+"Watch one run."
+],
+[
+"meera_d18_s10_140",
+"Meera",
+"clear teacher",
+"Arm online. Watching for faults.",
+"Arm online. Watching for faults."
+],
+[
+"meera_d18_s10_141",
+"Meera",
+"clear teacher",
+"Pushing the elbow’s joystick up bends the elbow down, away from the core. What should you change?",
+"Pushing the elbow’s joystick up bends the elbow down, away from the core. What should you change?"
+],
+[
+"meera_d18_s10_142",
+"Meera",
+"clear teacher",
+"A stronger servo just turns the wrong way harder.",
+"A stronger servo just turns the wrong way harder."
+],
+[
+"meera_d18_s10_143",
+"Meera",
+"clear teacher",
+"Same wrong way: that wire only powers the joystick. The Nano’s map decides the direction.",
+"Same wrong way: that wire only powers the joystick. The Nano’s map decides the direction."
+],
+[
+"meera_d18_s10_144",
+"Meera",
+"clear teacher",
+"Up = +2°: the elbow now bends up, toward the core.",
+"Up now means plus two degrees. The elbow bends up, toward the core."
+],
+[
+"meera_d18_s10_145",
+"Meera",
+"clear teacher",
+"The arm grips a 1.5 N hatch cover 16 cm from the shoulder. The shoulder stalls. Why, and what fixes it?",
+"The arm grips a one point five newton hatch cover, sixteen centimetres from the shoulder. The shoulder stalls. Why, and what fixes it?"
+],
+[
+"meera_d18_s10_146",
+"Meera",
+"clear teacher",
+"Extending makes the moment bigger: 1.5 N × 20 cm = 30 N·cm.",
+"Extending makes the moment bigger: one point five newtons times twenty centimetres is thirty newton centimetres."
+],
+[
+"meera_d18_s10_147",
+"Meera",
+"clear teacher",
+"The joystick only sends a number. Same stall.",
+"The joystick only sends a number. Same stall."
+],
+[
+"meera_d18_s10_148",
+"Meera",
+"clear teacher",
+"1.5 N × 10 cm = 15 N·cm. Under the 18 N·cm limit.",
+"One point five newtons times ten centimetres is fifteen newton centimetres. Under the eighteen newton centimetre limit."
+],
+[
+"meera_d18_s10_149",
+"Meera",
+"clear teacher",
+"The gripper won’t move. The trace shows the R-X signal changing and the Nano’s command on D9 changing. Where is the fault?",
+"The gripper won’t move. The trace shows the R X signal changing, and the Nano’s command on D nine changing. Where is the fault?"
+],
+[
+"meera_d18_s10_150",
+"Meera",
+"clear teacher",
+"The joystick was already sending: its number changes.",
+"The joystick was already sending: its number changes."
+],
+[
+"meera_d18_s10_151",
+"Meera",
+"clear teacher",
+"The Nano was already sending its command: it decides correctly.",
+"The Nano was already sending its command: it decides correctly."
+],
+[
+"meera_d18_s10_152",
+"Meera",
+"clear teacher",
+"D9 → servo reconnected. The signal reaches the gripper.",
+"D nine to the servo, reconnected. The signal reaches the gripper."
+],
+[
+"meera_d18_s10_153",
+"Meera",
+"clear teacher",
+"Vajrabahu stands right against the core. It is 3 cm from the shoulder, and the hand can’t touch it. What helps?",
+"Vajrabahu stands right against the core. It is three centimetres from the shoulder, and the hand can’t touch it. What helps?"
+],
+[
+"meera_d18_s10_154",
+"Meera",
+"clear teacher",
+"Strength doesn’t change reach. Still out of range.",
+"Strength doesn’t change reach. Still out of range."
+],
+[
+"meera_d18_s10_155",
+"Meera",
+"clear teacher",
+"A longer forearm makes the hole bigger: 14 − 8 = 6 cm.",
+"A longer forearm makes the hole bigger: fourteen minus eight is six centimetres."
+],
+[
+"meera_d18_s10_156",
+"Meera",
+"clear teacher",
+"Core 10 cm from the shoulder: inside the 4–20 cm ring.",
+"The core is ten centimetres from the shoulder: inside the four to twenty centimetre ring."
+],
+[
+"meera_d18_s10_157",
+"Meera",
+"clear teacher",
+"Four faults fixed. The arm is honest.",
+"Four faults fixed. The arm is honest."
+],
+[
+"meera_d18_s10_158",
+"Meera",
+"clear teacher",
+"Look at the elbow.",
+"Look at the elbow."
+],
+[
+"meera_d18_s10_159",
+"Meera",
+"clear teacher",
+"Is the wire wrong, or the decision?",
+"Is the wire wrong, or the decision?"
+],
+[
+"meera_d18_s10_160",
+"Meera",
+"clear teacher",
+"Remember S9: the Nano decides what each push means.",
+"Remember the wiring: the Nano decides what each push means."
+],
+[
+"meera_d18_s10_161",
+"Meera",
+"clear teacher",
+"Look at the moment meter numbers.",
+"Look at the moment meter numbers."
+],
+[
+"meera_d18_s10_162",
+"Meera",
+"clear teacher",
+"What’s force × distance here?",
+"What is force times distance here?"
+],
+[
+"meera_d18_s10_163",
+"Meera",
+"clear teacher",
+"Remember S7: closer to the pivot, smaller moment.",
+"Remember the beam: closer to the pivot, smaller moment."
+],
+[
+"meera_d18_s10_164",
+"Meera",
+"clear teacher",
+"Look at the signal trace.",
+"Look at the signal trace."
+],
+[
+"meera_d18_s10_165",
+"Meera",
+"clear teacher",
+"Where does the signal stop?",
+"Where does the signal stop?"
+],
+[
+"meera_d18_s10_166",
+"Meera",
+"clear teacher",
+"Remember S9: joystick → Nano → servo. Find the broken link.",
+"Remember the chain: joystick, Nano, servo. Find the broken link."
+],
+[
+"meera_d18_s10_167",
+"Meera",
+"clear teacher",
+"Look at the reach ring.",
+"Look at the reach ring."
+],
+[
+"meera_d18_s10_168",
+"Meera",
+"clear teacher",
+"Is 3 cm inside the shaded ring?",
+"Is three centimetres inside the shaded ring?"
+],
+[
+"meera_d18_s10_169",
+"Meera",
+"clear teacher",
+"Remember S6: the ring has a hole in the middle.",
+"Remember the reach zone: the ring has a hole in the middle."
+],
+[
+"meera_d18_s11_170",
+"Meera",
+"clear teacher",
+"Is three good tests enough to trust the arm? The tests you ran today:",
+"Is three good tests enough to trust the arm? Here are the tests you ran today."
+],
+[
+"meera_d18_s11_171",
+"Meera",
+"clear teacher",
+"Step 1 · Say your answer out loud first.",
+"Step one. Say your answer out loud first."
+],
+[
+"meera_d18_s11_172",
+"Meera",
+"clear teacher",
+"No microphone. Tap “I said it” instead.",
+"No microphone. Tap I said it, instead."
+],
+[
+"meera_d18_s12_173",
+"Meera",
+"clear teacher",
+"You said the arm needed: More strength.",
+"At the start, you said the arm needed more strength."
+],
+[
+"meera_d18_s12_174",
+"Meera",
+"clear teacher",
+"You said the arm needed: More joints.",
+"At the start, you said the arm needed more joints."
+],
+[
+"meera_d18_s12_175",
+"Meera",
+"clear teacher",
+"You said the arm needed: Faster motors.",
+"At the start, you said the arm needed faster motors."
+],
+[
+"meera_d18_s12_176",
+"Meera",
+"clear teacher",
+"You said the arm needed: Thicker metal.",
+"At the start, you said the arm needed thicker metal."
+],
+[
+"meera_d18_s13_177",
+"Meera",
+"clear teacher",
+"⚡ Power the servos from the battery pack, not the Nano’s 5 V pin.",
+"Power the servos from the battery pack, not the Nano’s five volt pin."
+],
+[
+"meera_d18_s13_178",
+"Meera",
+"clear teacher",
+"Mission complete Navnagar is safe. Your arm reaches, lifts and obeys.",
+"Mission complete. Navnagar is safe. Your arm reaches, lifts, and obeys."
+],
+[
+"meera_d18_s13_179",
+"Meera",
+"clear teacher",
+"Couldn't save the card here. Take a screenshot instead.",
+"Couldn't save the card here. Take a screenshot instead."
+]
+]

@@ -77,3 +77,15 @@ Prady: the bridge flashback had no voice. The two S1 caption lines are now spoke
 - `meera_d16_bridge`: "[softly, remembering] He held up the falling bridge until the bus got off."
 - `meera_d16_arm`: "[quiet, heavy] His right arm will never lift again."
 The S1 `caption()` (act1.js) plays any caption that has a `VOICE` entry and ducks music and rain under it; Skip stops it.
+
+## Draft 18 (24 Dec 2026): on-screen text read aloud
+
+Prady: "for each and every card label and where we are telling things and voiceover are missing, there should be voiceover".
+179 lines in Meera's voice (JSZ6mrlwqYAjKBo9OVaS, eleven_v4, tag `[clear teacher]`), 1 take each, flow 3F0nGOKLMRTMMibl5n1W:
+card questions with the line under them, results and feedback, toasts, coach tips, hints, the comparison explanations and
+"try it" lines, S10's questions and verdicts, plus five bubble lines that had none (S3 "Your turn…", S7's two "why not"
+replies and two prediction replies). List: `vo_lines_d18.json` (id, speaker, direction, on-screen key, spoken form; the
+spoken form spells out units and symbols). Takes: `vo_d18/<id>_1.mp3` with ElevenLabs word timings in `<id>_1.words.json`
+(every take matched its words exactly). Sessions: `vo_sessions_d18.json`. Same encode line as above, input
+`vo_d18/<id>_1.mp3`. The game plays them through `src/core/reader.js` (keys are the exact on-screen text).
+Spend: about 6,525 credits.
